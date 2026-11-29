@@ -19,6 +19,7 @@ import {
   X,
   Loader2,
   Sparkles,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -37,6 +38,8 @@ import {
   MEDIA_MAX_BYTES_BY_KIND,
 } from "@/lib/storage/upload-media";
 import { ReplyQuote } from "./reply-quote";
+import { CopilotCard } from "./copilot-card";
+import type { CopilotAnalysis } from "@/lib/ai/copilot";
 import { useChatMediaUrl } from "@/lib/storage/use-chat-media-url";
 
 /** Media content types an agent can send from the composer. */
@@ -129,6 +132,14 @@ export function MessageComposer({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
+  const [copilot, setCopilot] = useState<{
+    conversationId: string;
+    analysis: CopilotAnalysis;
+  } | null>(null);
+  const [copilotError, setCopilotError] = useState<{
+    conversationId: string;
+    message: string;
+  } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Media attachment state. `draft` holds an uploaded-but-not-yet-sent
@@ -230,35 +241,52 @@ export function MessageComposer({
     [adjustHeight]
   );
 
-  // Ask the AI assistant for a suggested reply and drop it into the
-  // composer for the agent to edit + send. Read-only server-side —
-  // nothing is sent until the agent hits Send.
-  const handleDraft = useCallback(async () => {
+  // Ask the copilot to analyze the thread. Read-only server-side:
+  // nothing is sent or stored until the agent picks a suggestion and
+  // hits Send.
+  const handleCopilot = useCallback(async () => {
     if (drafting) return;
     setDrafting(true);
+    setCopilotError(null);
     try {
-      const res = await fetch("/api/ai/draft", {
+      const res = await fetch("/api/ai/copilot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ conversation_id: conversationId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (data.code === "ai_not_configured") {
-          toast.error("El asistente de IA no está configurado aún — actívalo en Configuración → Asistente de IA.");
-        } else {
-          toast.error(data.error ?? "No se pudo redactar una respuesta.");
-        }
+        const message =
+          data.code === "ai_not_configured"
+            ? "El asistente de IA no está configurado aún — actívalo en Configuración → Asistente de IA."
+            : (data.error ?? "No se pudo analizar la conversación.");
+        setCopilotError({ conversationId, message });
+        toast.error(message);
         return;
       }
-      const draftText = typeof data.draft === "string" ? data.draft.trim() : "";
-      if (!draftText) {
-        toast.error("El asistente no devolvió una respuesta.");
+      const analysis = data.analysis as CopilotAnalysis | undefined;
+      if (!analysis || (!analysis.summary && analysis.suggestions.length === 0)) {
+        const message = "El copiloto no devolvió un análisis útil.";
+        setCopilotError({ conversationId, message });
+        toast.error(message);
         return;
       }
-      setText(draftText);
-      // Let the textarea grow to fit and drop the cursor at the end so
-      // the agent can tweak immediately.
+      setCopilot({ conversationId, analysis });
+    } catch {
+      const message = "No se pudo contactar al copiloto de IA.";
+      setCopilotError({ conversationId, message });
+      toast.error(message);
+    } finally {
+      setDrafting(false);
+    }
+  }, [drafting, conversationId]);
+
+  // Put a suggestion in the composer so the agent can edit and send.
+  const useSuggestion = useCallback(
+    (value: string) => {
+      setText(value);
+      setCopilot(null);
+      setCopilotError(null);
       requestAnimationFrame(() => {
         adjustHeight();
         const el = textareaRef.current;
@@ -267,12 +295,15 @@ export function MessageComposer({
           el.setSelectionRange(el.value.length, el.value.length);
         }
       });
-    } catch {
-      toast.error("No se pudo contactar al asistente de IA.");
-    } finally {
-      setDrafting(false);
-    }
-  }, [drafting, conversationId, adjustHeight]);
+    },
+    [adjustHeight],
+  );
+
+  // La conversación activa manda: un análisis de otro hilo no se pinta.
+  const activeCopilot =
+    copilot?.conversationId === conversationId ? copilot.analysis : null;
+  const activeCopilotError =
+    copilotError?.conversationId === conversationId ? copilotError.message : null;
 
   // Upload a captured file to chat-media and stage it as a draft.
   const stageUpload = useCallback(
@@ -456,6 +487,34 @@ export function MessageComposer({
         </div>
       )}
 
+      {activeCopilot ? (
+        <CopilotCard
+          analysis={activeCopilot}
+          refreshing={drafting}
+          onUse={useSuggestion}
+          onRefresh={() => void handleCopilot()}
+          onClose={() => {
+            setCopilot(null);
+            setCopilotError(null);
+          }}
+        />
+      ) : activeCopilotError ? (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-300" />
+          <p className="flex-1 text-xs text-rose-200">{activeCopilotError}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs text-rose-200 hover:text-rose-100"
+            onClick={() => void handleCopilot()}
+            disabled={drafting}
+          >
+            Reintentar
+          </Button>
+        </div>
+      ) : null}
+
       {/* Hidden file inputs driven by the attach menu. */}
       <input
         ref={imageInputRef}
@@ -582,9 +641,9 @@ export function MessageComposer({
             canAct={!readOnly}
             gateReason="send messages"
             disabled={drafting}
-            title={readOnly ? undefined : "Redactar respuesta con IA"}
+            title={readOnly ? undefined : "Copiloto IA: resumen y respuestas sugeridas"}
             className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-primary"
-            onClick={handleDraft}
+            onClick={() => void handleCopilot()}
           >
             {drafting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
