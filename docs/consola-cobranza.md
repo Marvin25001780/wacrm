@@ -291,3 +291,42 @@ creador de la PTP o un admin; los demás reciben `403`.
 
 El cierre masivo de vencidas vive en Supervisión. Detalle en
 `docs/promesas-cobranza.md`.
+
+## 15. Cockpit oscuro y métricas del día
+
+La consola se rediseñó como una mesa de trabajo oscura de tres columnas,
+aislada del resto del producto:
+
+- `.cobranza-cockpit` (en `globals.css`) redefine los tokens de color
+  dentro de su contenedor. El sidebar, el header y las demás rutas siguen
+  con el tema claro/índigo del negocio.
+- La barra superior resume la jornada del gestor y el estado de la cola
+  (`Actualizado HH:MM`, no un “en vivo” que no existe).
+- La columna izquierda mantiene la cola y su leyenda; el centro abre con
+  la ficha compacta (identidad, asignación, saldo, vencido, PTP y
+  prioridad) y sigue con WhatsApp, cuotas, promesas e historial; la
+  derecha conserva llamada, tipificación y “siguiente deudor”.
+
+### Qué significan los números
+
+| Tarjeta | Fuente real |
+|---|---|
+| Gestiones hoy | `collection_actions` del usuario, `created_at` desde la medianoche de Venezuela |
+| Contactos | esas gestiones con `level1_code` `contacted` o `third_party` |
+| PTP de hoy | `collection_promises` creadas por el usuario, sin cancelar |
+| Recuperado hoy | `collection_payments` con `created_by` = usuario, registrados hoy |
+
+`startOfTodayIso()` (`src/lib/collections/format.ts`) fija el corte con
+UTC-4, la zona de Venezuela, para que no dependa del reloj del equipo.
+Si una consulta falla, la tarjeta muestra **—**; mientras carga, **…**.
+Nunca se pinta un cero de relleno.
+
+El botón **Llamar** sigue usando el softphone real y se deshabilita si no
+está listo. No se agregaron botones de SMS, IA ni WebRTC simulados.
+
+El diálogo de pago se abre dentro del cockpit con
+`contentClassName="cobranza-cockpit"`, porque el portal de Base UI vive
+fuera del contenedor y, sin esa clase, heredaría el tema claro.
+
+Pruebas: `src/lib/collections/format.test.ts` cubre el corte del día
+(incluido el cruce de medianoche UTC).

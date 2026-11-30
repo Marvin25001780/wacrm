@@ -32,6 +32,18 @@ export function todayIso(now = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Instante ISO del inicio del día operativo en Venezuela.
+ *
+ * Venezuela está en UTC-4 todo el año (sin horario de verano), así que
+ * el inicio del día se puede fijar sin ambigüedad. Se usa para filtrar
+ * `created_at` de "hoy" en las métricas de la consola: el corte lo
+ * decide el negocio, no el reloj del equipo del gestor.
+ */
+export function startOfTodayIso(now = new Date()): string {
+  return new Date(`${todayIso(now)}T00:00:00-04:00`).toISOString();
+}
+
 export function formatUsd(value: number | null | undefined): string {
   const amount = Number(value) || 0;
   return new Intl.NumberFormat("es-VE", {

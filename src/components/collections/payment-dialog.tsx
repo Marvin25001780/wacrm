@@ -21,12 +21,15 @@ import {
   type CollectionInstallment,
 } from "@/types/collections";
 import { formatUsd, installmentBalance, todayIso } from "@/lib/collections/format";
+import { cn } from "@/lib/utils";
 
 interface PaymentDialogProps {
   installment: CollectionInstallment | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
+  /** Clase extra para el panel; la consola lo usa para heredar su tema. */
+  contentClassName?: string;
 }
 
 const selectClass =
@@ -37,6 +40,7 @@ export function PaymentDialog({
   open,
   onOpenChange,
   onSaved,
+  contentClassName,
 }: PaymentDialogProps) {
   const [amount, setAmount] = useState("");
   const [paidAt, setPaidAt] = useState(todayIso());
@@ -49,6 +53,9 @@ export function PaymentDialog({
 
   useEffect(() => {
     if (installment) {
+      // Reinicia el formulario al abrir otra cuota. Es un reset
+      // intencional, no un estado derivado que deba vivir en render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAmount(balance.toFixed(2));
       setPaidAt(todayIso());
       setMethod("transfer");
@@ -100,7 +107,12 @@ export function PaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-border bg-popover text-popover-foreground sm:max-w-md">
+      <DialogContent
+        className={cn(
+          "border-border bg-popover text-popover-foreground sm:max-w-md",
+          contentClassName
+        )}
+      >
         <DialogHeader>
           <DialogTitle className="text-popover-foreground">Registrar pago</DialogTitle>
           <DialogDescription className="text-muted-foreground">

@@ -13,10 +13,17 @@
 // así dos agentes no se pisan y el admin ve quién tiene qué.
 // ============================================================
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+} from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
+  Activity,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -24,6 +31,7 @@ import {
   ExternalLink,
   Gauge,
   Handshake,
+  Headphones,
   Loader2,
   MessageCircle,
   Phone,
@@ -37,7 +45,6 @@ import {
 } from "lucide-react";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { MetricCard } from "@/components/dashboard/metric-card";
 import { Panel } from "@/components/metrics/panel";
 import { ActionForm } from "@/components/collections/action-form";
 import { PaymentDialog } from "@/components/collections/payment-dialog";
@@ -86,6 +93,7 @@ import {
   formatUsd,
   installmentBalance,
   isInstallmentOverdue,
+  startOfTodayIso,
   todayIso,
 } from "@/lib/collections/format";
 import {
@@ -126,9 +134,23 @@ interface LinkedCall {
   seconds?: number | null;
 }
 
+/**
+ * Métricas reales de la jornada del gestor. Se calculan con lo que la
+ * base ya registra: tipificaciones (`collection_actions`), promesas
+ * (`collection_promises`) y pagos (`collection_payments`). `null`
+ * significa "no se pudo leer", nunca cero inventado.
+ */
+interface DayMetrics {
+  actions: number;
+  contacts: number;
+  promises: number;
+  recovered: number;
+}
+
 export default function ConsolaCobranzaPage() {
   const supabase = createClient();
   const { user, accountId, accountRole } = useAuth();
+  const userId = user?.id ?? null;
   const isAdmin = accountRole === "admin" || accountRole === "owner";
   const { startCall, callable, phase, wrapUp } = useTelephony();
 
@@ -159,6 +181,11 @@ export default function ConsolaCobranzaPage() {
   );
   const [actionChannel, setActionChannel] =
     useState<ActionChannelInput>("call");
+
+  // ---- Jornada ----
+  const [dayMetrics, setDayMetrics] = useState<DayMetrics | null>(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
 
   const selected = useMemo(
     () => rows.find((row) => row.debtor_id === selectedId) ?? null,
@@ -197,6 +224,7 @@ export default function ConsolaCobranzaPage() {
       setRows(list);
       setTotal(Number(json.total) || 0);
       setSlaMinutes(normalizeSlaMinutes(json.response_sla_minutes));
+      setLastUpdatedAt(new Date().toISOString());
       setSelectedId((current) => {
         if (current && list.some((row) => row.debtor_id === current)) {
           return current;
@@ -211,6 +239,80 @@ export default function ConsolaCobranzaPage() {
       setLoadingQueue(false);
     }
   }, [appliedSearch, offset, scope]);
+
+  /**
+   * Jornada del gestor. "Hoy" es el día operativo de Venezuela y cada
+   * número sale de una tabla real:
+   *   gestiones  collection_actions del usuario en el día
+   *   contactos  gestiones con tipificación de contacto
+   *   PTP        promesas creadas por el usuario (sin cancelar)
+   *   recuperado pagos registrados por el usuario
+   * Si una consulta falla, el bloque queda en "—" en vez de mentir con 0.
+   */
+  const loadDayMetrics = useCallback(async () => {
+    if (!userId || !accountId) {
+      setMetricsLoading(false);
+      return;
+    }
+
+    setMetricsLoading(true);
+    const since = startOfTodayIso();
+
+    const [actionsRes, promisesRes, paymentsRes] = await Promise.all([
+      supabase
+        .from("collection_actions")
+        .select("level1_code")
+        .eq("account_id", accountId)
+        .eq("user_id", userId)
+        .gte("created_at", since),
+      supabase
+        .from("collection_promises")
+        .select("id")
+        .eq("account_id", accountId)
+        .eq("created_by", userId)
+        .neq("status", "cancelled")
+        .gte("created_at", since),
+      supabase
+        .from("collection_payments")
+        .select("amount")
+        .eq("account_id", accountId)
+        .eq("created_by", userId)
+        .gte("created_at", since),
+    ]);
+
+    if (actionsRes.error || promisesRes.error || paymentsRes.error) {
+      console.warn("[cobranza/consola] métricas del día", {
+        actions: actionsRes.error,
+        promises: promisesRes.error,
+        payments: paymentsRes.error,
+      });
+      setDayMetrics(null);
+      setMetricsLoading(false);
+      return;
+    }
+
+    const actions = (actionsRes.data ?? []) as { level1_code: string | null }[];
+    const payments = (paymentsRes.data ?? []) as { amount: number | string }[];
+
+    setDayMetrics({
+      actions: actions.length,
+      contacts: actions.filter(
+        (row) =>
+          row.level1_code === "contacted" || row.level1_code === "third_party"
+      ).length,
+      promises: (promisesRes.data ?? []).length,
+      recovered: payments.reduce(
+        (sum, row) => sum + (Number(row.amount) || 0),
+        0
+      ),
+    });
+    setMetricsLoading(false);
+  }, [accountId, supabase, userId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadDayMetrics();
+  }, [loadDayMetrics]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -419,7 +521,11 @@ export default function ConsolaCobranzaPage() {
   async function handleSaved() {
     if (!selected) return;
     setLinkedCall(null);
-    await Promise.all([loadQueue(), loadDetail(selected.debtor_id)]);
+    await Promise.all([
+      loadQueue(),
+      loadDetail(selected.debtor_id),
+      loadDayMetrics(),
+    ]);
   }
 
   async function handleResolvePromise(
@@ -462,6 +568,7 @@ export default function ConsolaCobranzaPage() {
     await Promise.all([
       loadQueue(),
       selectedId ? loadDetail(selectedId) : Promise.resolve(),
+      loadDayMetrics(),
     ]);
   }
 
@@ -477,18 +584,37 @@ export default function ConsolaCobranzaPage() {
   const dialing = phase === "connecting" || phase === "ringing" || phase === "active";
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">
-            Consola de cobranza
-          </h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Tu cola del día, la ficha completa y la gestión en una sola
-            pantalla. La cola prioriza promesas vencidas y mora.
-          </p>
+    <div className="cobranza-cockpit -mx-4 -my-4 min-h-[calc(100vh-3.5rem)] bg-background px-4 py-4 text-foreground sm:-mx-6 sm:-my-6 sm:rounded-2xl sm:border sm:border-border sm:px-5 sm:py-5">
+      {/* ------------------------------------------------ Barra superior */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+            <Headphones className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              Mesa de cobranza
+            </p>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+              Consola del gestor
+            </h1>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground">
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                loadingQueue ? "bg-amber-400" : "bg-emerald-400"
+              )}
+            />
+            {loadingQueue
+              ? "Sincronizando…"
+              : lastUpdatedAt
+                ? `Actualizado ${formatClock(lastUpdatedAt)}`
+                : "Sin sincronizar"}
+          </span>
           {isAdmin ? (
             <Link
               href="/cobranza/supervision"
@@ -533,17 +659,52 @@ export default function ConsolaCobranzaPage() {
             Actualizar
           </Button>
         </div>
+      </header>
+
+      {/* ------------------------------------------------ Mi jornada */}
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <CockpitStat
+          label="Gestiones hoy"
+          value={metricText(dayMetrics?.actions, metricsLoading)}
+          hint="Tipificaciones registradas"
+          icon={Activity}
+        />
+        <CockpitStat
+          label="Contactos"
+          value={metricText(dayMetrics?.contacts, metricsLoading)}
+          hint="Gestiones con contacto"
+          icon={MessageCircle}
+        />
+        <CockpitStat
+          label="PTP de hoy"
+          value={metricText(dayMetrics?.promises, metricsLoading)}
+          hint="Promesas creadas"
+          icon={Handshake}
+        />
+        <CockpitStat
+          label="Recuperado hoy"
+          value={
+            dayMetrics
+              ? formatUsd(dayMetrics.recovered)
+              : metricsLoading
+                ? "…"
+                : "—"
+          }
+          hint="Pagos que registraste"
+          icon={Wallet}
+          tone="text-emerald-300"
+        />
       </div>
 
       {queueError ? (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
           {queueError}
         </div>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[310px_minmax(0,1fr)_360px]">
+      <div className="mt-4 grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_360px]">
         {/* ------------------------------------------------ Cola */}
-        <aside className="space-y-3 xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pr-1">
+        <aside className="space-y-3 xl:max-h-[calc(100vh-17rem)] xl:overflow-y-auto xl:pr-1">
           <div className="rounded-xl border border-border bg-card">
             <div className="border-b border-border px-3 py-3">
               <div className="flex items-center justify-between gap-2">
@@ -692,175 +853,183 @@ export default function ConsolaCobranzaPage() {
             </Panel>
           ) : (
             <>
-              <Panel
-                title={
-                  <span className="flex flex-wrap items-center gap-2">
-                    {selected.name}
-                    <StatusChip
-                      label={labelFor(COLLECTION_SEGMENTS, selected.segment)}
-                      tone={SEGMENT_TONE[selected.segment]}
-                    />
-                    <StatusChip
-                      label={labelFor(COLLECTION_DEBTOR_STATUSES, selected.status)}
-                      tone={DEBTOR_STATUS_TONE[selected.status as CollectionDebtorStatus]}
-                    />
-                  </span>
-                }
-                subtitle={
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span>{selected.document_number ?? "Sin cédula"}</span>
-                    <span>{selected.phone_primary ?? "Sin teléfono"}</span>
-                    {selected.email ? <span>{selected.email}</span> : null}
-                  </span>
-                }
-                actions={
-                  <>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => void callDebtor()}
-                      disabled={!callable || !selected.phone_primary || dialing}
-                    >
-                      {dialing ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Phone className="mr-2 h-4 w-4" />
-                      )}
-                      Llamar
-                    </Button>
-                    {selected.phone_primary ? (
-                      <a
-                        href={whatsappHref(selected.phone_primary)}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className={buttonVariants({ variant: "outline", size: "sm" })}
-                      >
-                        <MessageCircle className="mr-2 h-4 w-4" />
-                        WhatsApp
-                      </a>
-                    ) : null}
-                  </>
-                }
-              >
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground">
-                    <Clock className="h-3.5 w-3.5" />
-                    Última gestión:{" "}
-                    {selected.last_action_at
-                      ? formatDateTime(selected.last_action_at)
-                      : "nunca"}
-                  </span>
-                  {selected.last_level1 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground">
-                      {outcomeLabels.get(selected.last_level1) ?? selected.last_level1}
-                      {selected.last_level2
-                        ? ` · ${outcomeLabels.get(selected.last_level2) ?? selected.last_level2}`
-                        : ""}
-                    </span>
-                  ) : null}
-                  {selected.awaiting_reply ? (
-                    <WaitBadge
-                      minutes={selected.waiting_minutes}
-                      slaMinutes={slaMinutes}
-                      label="Respondió por WhatsApp"
-                      className="rounded-lg px-2.5 py-1"
-                    />
-                  ) : null}
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1",
-                      isMine
-                        ? "border-primary/40 bg-primary/10 text-primary"
-                        : claimedByOther
-                          ? "border-border bg-muted/40 text-muted-foreground"
-                          : "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                    )}
-                  >
-                    <UserCheck className="h-3.5 w-3.5" />
-                    {isMine
-                      ? "Tu deudor"
-                      : claimedByOther
-                        ? `Asignado a ${selected.agent_name ?? "otro gestor"}`
-                        : "Sin asignar"}
-                  </span>
+              <section className="overflow-hidden rounded-xl border border-border bg-card">
+                <div className="bg-gradient-to-br from-[#171c2e] via-card to-card px-4 pb-4 pt-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-sm font-semibold text-primary">
+                        {initials(selected.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="truncate text-lg font-semibold text-foreground">
+                            {selected.name}
+                          </h2>
+                          <StatusChip
+                            label={labelFor(COLLECTION_SEGMENTS, selected.segment)}
+                            tone={SEGMENT_TONE[selected.segment]}
+                          />
+                          <StatusChip
+                            label={labelFor(COLLECTION_DEBTOR_STATUSES, selected.status)}
+                            tone={DEBTOR_STATUS_TONE[selected.status as CollectionDebtorStatus]}
+                          />
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {[
+                            selected.document_number ?? "Sin cédula",
+                            selected.phone_primary ?? "Sin teléfono",
+                            selected.email,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-md border px-2 py-0.5",
+                              isMine
+                                ? "border-primary/40 bg-primary/10 text-primary"
+                                : claimedByOther
+                                  ? "border-border bg-muted/40 text-muted-foreground"
+                                  : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                            )}
+                          >
+                            <UserCheck className="h-3 w-3" />
+                            {isMine
+                              ? "Tu deudor"
+                              : claimedByOther
+                                ? `Asignado a ${selected.agent_name ?? "otro gestor"}`
+                                : "Sin asignar"}
+                          </span>
+                          {selected.awaiting_reply ? (
+                            <WaitBadge
+                              minutes={selected.waiting_minutes}
+                              slaMinutes={slaMinutes}
+                              label="Respondió por WhatsApp"
+                              className="rounded-md px-2 py-0.5"
+                            />
+                          ) : null}
+                          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-muted-foreground">
+                            <Clock className="h-3 w-3" />
+                            {selected.last_action_at
+                              ? formatDateTime(selected.last_action_at)
+                              : "Sin gestiones"}
+                          </span>
+                          {selected.last_level1 ? (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-muted-foreground">
+                              {outcomeLabels.get(selected.last_level1) ??
+                                selected.last_level1}
+                              {selected.last_level2
+                                ? ` · ${
+                                    outcomeLabels.get(selected.last_level2) ??
+                                    selected.last_level2
+                                  }`
+                                : ""}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
 
-                  <div className="ml-auto flex items-center gap-2">
-                    {!isMine ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!isMine ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void toggleClaim("claim")}
+                          disabled={claiming || !canClaim}
+                          title={
+                            canClaim
+                              ? "Tomar este deudor"
+                              : `Lo tiene ${selected.agent_name ?? "otro gestor"}`
+                          }
+                        >
+                          {claiming ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <UserCheck className="mr-2 h-4 w-4" />
+                          )}
+                          Tomar
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void toggleClaim("release")}
+                          disabled={claiming}
+                        >
+                          Soltar
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
-                        onClick={() => void toggleClaim("claim")}
-                        disabled={claiming || !canClaim}
-                        title={
-                          canClaim
-                            ? "Tomar este deudor"
-                            : `Lo tiene ${selected.agent_name ?? "otro gestor"}`
-                        }
+                        onClick={() => void callDebtor()}
+                        disabled={!callable || !selected.phone_primary || dialing}
                       >
-                        {claiming ? (
+                        {dialing ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
-                          <UserCheck className="mr-2 h-4 w-4" />
+                          <Phone className="mr-2 h-4 w-4" />
                         )}
-                        Tomar
+                        Llamar
                       </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void toggleClaim("release")}
-                        disabled={claiming}
-                      >
-                        Soltar
-                      </Button>
-                    )}
+                      {selected.phone_primary ? (
+                        <a
+                          href={whatsappHref(selected.phone_primary)}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className={buttonVariants({ variant: "outline", size: "sm" })}
+                        >
+                          <MessageCircle className="mr-2 h-4 w-4" />
+                          WhatsApp
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
+                  <HeroStat
+                    label="Saldo total"
+                    value={formatUsd(selected.balance)}
+                    hint={`${selected.open_installments} cuota${
+                      selected.open_installments === 1 ? "" : "s"
+                    } abierta${selected.open_installments === 1 ? "" : "s"}`}
+                  />
+                  <HeroStat
+                    label="Saldo vencido"
+                    value={formatUsd(selected.overdue_balance)}
+                    hint={
+                      days > 0 ? `${days} días de mora` : "Sin cuotas vencidas"
+                    }
+                    tone={selected.overdue_balance > 0 ? "text-red-300" : undefined}
+                  />
+                  <HeroStat
+                    label="Promesas abiertas"
+                    value={String(openPromises)}
+                    hint={
+                      nextPromise
+                        ? `Próxima: ${dueLabel(nextPromise, todayIso())}`
+                        : "Sin PTP vigente"
+                    }
+                  />
+                  <HeroStat
+                    label="Prioridad"
+                    value={String(Math.round(Number(selected.priority_score) || 0))}
+                    hint={queueRankLabel(selected.queue_rank)}
+                  />
+                </div>
+
                 {selected.priority_reason ? (
-                  <p className="mt-3 text-xs text-muted-foreground">
+                  <p className="border-t border-border bg-card px-4 py-2 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">Prioridad:</span>{" "}
                     {selected.priority_reason}
                   </p>
                 ) : null}
-              </Panel>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <MetricCard
-                  title="Saldo total"
-                  value={formatUsd(selected.balance)}
-                  icon={Wallet}
-                  subtitle={`${selected.open_installments} cuota${
-                    selected.open_installments === 1 ? "" : "s"
-                  } abierta${selected.open_installments === 1 ? "" : "s"}`}
-                />
-                <MetricCard
-                  title="Saldo vencido"
-                  value={formatUsd(selected.overdue_balance)}
-                  icon={Clock}
-                  subtitle={
-                    days > 0 ? `${days} días de mora` : "Sin cuotas vencidas"
-                  }
-                />
-                <MetricCard
-                  title="Promesas abiertas"
-                  value={String(openPromises)}
-                  icon={Handshake}
-                  subtitle={
-                    nextPromise
-                      ? `Próxima: ${dueLabel(nextPromise, todayIso())}`
-                      : "Sin PTP vigente"
-                  }
-                />
-                <MetricCard
-                  title="Prioridad"
-                  value={String(Math.round(Number(selected.priority_score) || 0))}
-                  icon={PhoneCall}
-                  subtitle={queueRankLabel(selected.queue_rank)}
-                />
-              </div>
+              </section>
 
               <WhatsappPanel
                 debtorId={selected.debtor_id}
@@ -1098,7 +1267,7 @@ export default function ConsolaCobranzaPage() {
         </section>
 
         {/* ------------------------------------------------ Gestión */}
-        <aside className="space-y-3 xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pl-1">
+        <aside className="space-y-3 xl:max-h-[calc(100vh-17rem)] xl:overflow-y-auto xl:pl-1">
           {!selected ? (
             <Panel title="Gestión">
               <p className="text-sm text-muted-foreground">
@@ -1126,10 +1295,23 @@ export default function ConsolaCobranzaPage() {
                   </Button>
                 }
               >
-                <div className="space-y-2 text-xs text-muted-foreground">
-                  <p className="text-foreground">
-                    {selected.phone_primary ?? "Sin teléfono registrado"}
-                  </p>
+                <div className="space-y-2.5 text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card-2 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Teléfono del deudor
+                      </p>
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {selected.phone_primary ?? "Sin teléfono registrado"}
+                      </p>
+                    </div>
+                    <PhoneCall
+                      className={cn(
+                        "h-4 w-4",
+                        callable ? "text-primary" : "text-muted-foreground"
+                      )}
+                    />
+                  </div>
                   {linkedCall ? (
                     <p className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
                       <PhoneCall className="h-3.5 w-3.5" />
@@ -1211,11 +1393,13 @@ export default function ConsolaCobranzaPage() {
       <PaymentDialog
         installment={payment}
         open={Boolean(payment)}
+        contentClassName="cobranza-cockpit"
         onOpenChange={(open) => {
           if (!open) setPayment(null);
         }}
         onSaved={() => {
           setPayment(null);
+          void loadDayMetrics();
           if (selected) {
             void Promise.all([loadQueue(), loadDetail(selected.debtor_id)]);
           }
@@ -1251,7 +1435,7 @@ function QueueItem({
         "w-full rounded-lg border p-2.5 text-left transition",
         active
           ? "border-primary/60 bg-primary/10"
-          : "border-border bg-muted/20 hover:border-border hover:bg-muted/50"
+          : "border-border bg-card-2/60 hover:border-primary/30 hover:bg-accent"
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -1322,6 +1506,98 @@ function StatusChip({ label, tone }: { label: string; tone: string }) {
       {label}
     </span>
   );
+}
+
+/** Tarjeta compacta de la jornada del gestor (barra superior). */
+function CockpitStat({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: ComponentType<{ className?: string }>;
+  tone?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          {label}
+        </p>
+        <Icon className={cn("h-3.5 w-3.5 text-muted-foreground", tone)} />
+      </div>
+      <p
+        className={cn(
+          "mt-1 text-xl font-semibold tabular-nums text-foreground",
+          tone
+        )}
+      >
+        {value}
+      </p>
+      <p className="truncate text-[11px] text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+/** Cifra dentro del bloque del deudor, separada por líneas de 1 px. */
+function HeroStat({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  tone?: string;
+}) {
+  return (
+    <div className="bg-card px-4 py-3">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p
+        className={cn(
+          "mt-1 text-base font-semibold tabular-nums text-foreground",
+          tone
+        )}
+      >
+        {value}
+      </p>
+      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+/**
+ * "…" mientras la primera lectura está en curso, "—" si la lectura
+ * falló y el número real cuando ya llegó. Nunca un 0 de relleno.
+ */
+function metricText(value: number | undefined, loading: boolean): string {
+  if (value === undefined) return loading ? "…" : "—";
+  return String(value);
+}
+
+function formatClock(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("es-VE", {
+    timeZone: "America/Caracas",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
 }
 
 // ------------------------------------------------------------
