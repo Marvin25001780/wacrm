@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Wallet, X } from "lucide-react";
 
 import { usePosRate } from "@/components/pos/rate-context";
 import { PosButton } from "@/components/pos/pos-shell";
+import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import {
+  IGTF_RATE,
   PAYMENT_METHODS,
+  creditCollectionPreview,
   formatBs,
   formatUsd,
   round2,
@@ -29,6 +32,10 @@ export interface CollectAccount {
   currency: "USD" | "VES";
 }
 
+function defaultMethodFor(currency: "USD" | "VES"): string {
+  return currency === "VES" ? "cash_bs" : "cash_usd";
+}
+
 export function CollectCreditDialog({
   sale,
   accounts,
@@ -41,25 +48,73 @@ export function CollectCreditDialog({
   onSaved: () => void;
 }) {
   const { rate } = usePosRate();
+  const { accountId: tenantId } = useAuth();
   const [amount, setAmount] = useState(
     toNumber(sale.balance_usd).toFixed(2),
   );
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
-  const [method, setMethod] = useState("cash_usd");
+  const [method, setMethod] = useState(
+    defaultMethodFor(accounts[0]?.currency ?? "USD"),
+  );
   const [reference, setReference] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [igtfSettings, setIgtfSettings] = useState({
+    enabled: true,
+    rate: IGTF_RATE,
+  });
   const [result, setResult] = useState<{
     collected: number;
+    igtf: number;
+    receivedUsd: number;
+    receivedNative: number;
+    currency: "USD" | "VES";
     balance: number;
   } | null>(null);
 
+  // El interruptor y la tasa de IGTF viven en Ajustes del POS. Se leen
+  // aquí para que la vista previa coincida con lo que hará el servidor.
+  useEffect(() => {
+    if (!tenantId) return;
+    let cancelled = false;
+
+    void (async () => {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from("pos_settings")
+        .select("igtf_enabled, igtf_rate")
+        .eq("account_id", tenantId)
+        .maybeSingle();
+      if (cancelled) return;
+      setIgtfSettings({
+        enabled: data?.igtf_enabled !== false,
+        rate: toNumber(data?.igtf_rate, IGTF_RATE) || IGTF_RATE,
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantId]);
+
   const account = accounts.find((row) => row.id === accountId) ?? null;
+  const currency = account?.currency ?? "USD";
   const value = round2(toNumber(amount));
-  const native =
-    account?.currency === "VES"
-      ? formatBs(usdToBs(value, rate))
-      : formatUsd(value);
+  const preview = creditCollectionPreview(value, currency, {
+    igtfEnabled: igtfSettings.enabled,
+    igtfRate: igtfSettings.rate,
+    rate,
+  });
+
+  function handleAccountChange(nextId: string) {
+    setAccountId(nextId);
+    const next = accounts.find((row) => row.id === nextId);
+    if (!next) return;
+    const current = PAYMENT_METHODS.find((row) => row.value === method);
+    if (current && current.currency !== next.currency) {
+      setMethod(defaultMethodFor(next.currency));
+    }
+  }
 
   async function submit() {
     if (!accountId) {
@@ -72,6 +127,10 @@ export function CollectCreditDialog({
     }
     if (value > toNumber(sale.balance_usd) + 0.005) {
       setError("El abono no puede superar el saldo.");
+      return;
+    }
+    if (currency === "VES" && rate <= 0) {
+      setError("Falta la tasa del día para cobrar en bolívares.");
       return;
     }
 
@@ -95,10 +154,18 @@ export function CollectCreditDialog({
 
     const payload = data as {
       collected_usd: number;
+      igtf_usd: number;
+      received_usd: number;
+      received_native: number;
+      account_currency: "USD" | "VES";
       balance_usd: number;
     };
     setResult({
       collected: toNumber(payload.collected_usd),
+      igtf: toNumber(payload.igtf_usd),
+      receivedUsd: toNumber(payload.received_usd),
+      receivedNative: toNumber(payload.received_native),
+      currency: payload.account_currency === "VES" ? "VES" : "USD",
       balance: toNumber(payload.balance_usd),
     });
     onSaved();
@@ -132,9 +199,17 @@ export function CollectCreditDialog({
               <Wallet className="h-5 w-5" />
             </span>
             <p className="mt-2 text-sm font-bold text-emerald-800">
-              Cobrado {formatUsd(result.collected)}
+              Abono aplicado: {formatUsd(result.collected)}
             </p>
             <p className="text-xs text-emerald-700">
+              {result.currency === "VES"
+                ? `Recibido ${formatBs(result.receivedNative)}`
+                : `Recibido ${formatUsd(result.receivedUsd)}`}
+              {result.igtf > 0
+                ? ` · IGTF ${formatUsd(result.igtf)}`
+                : ""}
+            </p>
+            <p className="mt-1 text-xs text-emerald-700">
               {result.balance > 0.005
                 ? `Queda un saldo de ${formatUsd(result.balance)}`
                 : "La venta quedó pagada por completo."}
@@ -145,7 +220,7 @@ export function CollectCreditDialog({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
                 <span className="text-xs font-bold text-slate-700">
-                  Monto a cobrar
+                  Abono al saldo
                 </span>
                 <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
                   <span className="text-sm text-slate-400">$</span>
@@ -157,7 +232,7 @@ export function CollectCreditDialog({
                   />
                 </div>
                 <span className="text-[10px] text-slate-400">
-                  {native} en la cuenta
+                  Reduce la deuda de la venta
                 </span>
               </label>
 
@@ -167,7 +242,7 @@ export function CollectCreditDialog({
                 </span>
                 <select
                   value={accountId}
-                  onChange={(event) => setAccountId(event.target.value)}
+                  onChange={(event) => handleAccountChange(event.target.value)}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#3f3fd8]"
                 >
                   {accounts.map((row) => (
@@ -207,6 +282,45 @@ export function CollectCreditDialog({
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#3f3fd8]"
                 />
               </label>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>Abono al saldo</span>
+                <span className="font-semibold text-slate-700">
+                  {formatUsd(preview.base)}
+                </span>
+              </div>
+              {currency === "USD" ? (
+                <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                  <span>
+                    IGTF{" "}
+                    {igtfSettings.enabled
+                      ? `${igtfSettings.rate}%`
+                      : "(desactivado)"}
+                  </span>
+                  <span className="font-semibold text-slate-700">
+                    {formatUsd(preview.igtf)}
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                  <span>Tasa aplicada</span>
+                  <span className="font-semibold text-slate-700">
+                    {rate > 0 ? `Bs ${rate.toFixed(2)} / USD` : "Falta la tasa"}
+                  </span>
+                </div>
+              )}
+              <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2">
+                <span className="text-xs font-bold text-slate-700">
+                  Total a recibir
+                </span>
+                <span className="text-base font-black text-[#3f3fd8]">
+                  {currency === "VES"
+                    ? formatBs(usdToBs(preview.base, rate))
+                    : formatUsd(preview.received)}
+                </span>
+              </div>
             </div>
 
             {error ? (

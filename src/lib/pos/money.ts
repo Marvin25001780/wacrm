@@ -46,6 +46,48 @@ export function igtfOf(amountUsd: number, rate = IGTF_RATE): number {
   return round2(amountUsd * (rate / 100));
 }
 
+/**
+ * Vista previa de un abono a una venta a crédito.
+ *
+ * El abono (`base`) reduce el saldo de la venta. El IGTF solo se cobra
+ * cuando el dinero entra a una cuenta en divisa (USD) y el negocio lo
+ * tiene activo; se suma al efectivo recibido y NO reduce la deuda.
+ */
+export interface CreditCollectionPreview {
+  /** Monto que reduce el saldo de la venta. */
+  base: number;
+  /** IGTF que se suma al efectivo recibido (solo cuentas USD). */
+  igtf: number;
+  /** Total en USD que entrega el cliente y entra a la cuenta. */
+  received: number;
+  /** Total en la moneda nativa de la cuenta (USD o VES). */
+  native: number;
+}
+
+export function creditCollectionPreview(
+  amountUsd: number,
+  currency: "USD" | "VES",
+  options: {
+    igtfEnabled?: boolean;
+    igtfRate?: number;
+    rate?: number;
+  } = {},
+): CreditCollectionPreview {
+  const base = round2(Math.max(0, toNumber(amountUsd)));
+  const igtf =
+    currency === "USD" && options.igtfEnabled !== false
+      ? igtfOf(base, options.igtfRate ?? IGTF_RATE)
+      : 0;
+  const received = round2(base + igtf);
+
+  return {
+    base,
+    igtf,
+    received,
+    native: currency === "VES" ? usdToBs(base, options.rate ?? 0) : received,
+  };
+}
+
 export interface CartLine {
   productId: string;
   name: string;
