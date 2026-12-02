@@ -143,6 +143,7 @@ export default function ComprobantesPage() {
   }>({ migration_pending: false, site_url_configured: false });
   const [capture, setCapture] = useState<CaptureStatus | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
 
   // --- Comprobantes ----------------------------------------------------
@@ -181,9 +182,15 @@ export default function ComprobantesPage() {
 
   const loadSettings = useCallback(async () => {
     setSettingsLoading(true);
+    setSettingsError(null);
+    // Sin límite, una petición colgada deja los dos paneles en
+    // "Cargando…" para siempre. A los 15 s se corta y se ofrece reintentar.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15_000);
     try {
       const res = await fetch("/api/cobranza/configuracion-pagos", {
         cache: "no-store",
+        signal: controller.signal,
       });
       const json = (await res.json()) as SettingsPayload & { error?: string };
       if (!res.ok) throw new Error(json.error ?? "No se pudo cargar.");
@@ -194,8 +201,16 @@ export default function ComprobantesPage() {
       });
       setCapture(json.capture ?? null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo cargar.");
+      const message =
+        err instanceof DOMException && err.name === "AbortError"
+          ? "El servidor tardó demasiado en responder. Reintenta en unos segundos."
+          : err instanceof Error
+            ? err.message
+            : "No se pudo cargar.";
+      setSettingsError(message);
+      toast.error(message);
     } finally {
+      window.clearTimeout(timer);
       setSettingsLoading(false);
     }
   }, []);
@@ -981,10 +996,25 @@ export default function ComprobantesPage() {
           </div>
         ) : null}
 
-        {settingsLoading || !settings ? (
+        {settingsLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Cargando datos de pago…
+          </div>
+        ) : !settings ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <span>
+              {settingsError ?? "No se pudieron cargar los datos de pago."}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void loadSettings()}
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Reintentar
+            </Button>
           </div>
         ) : (
           <>
@@ -1217,10 +1247,25 @@ export default function ComprobantesPage() {
           </div>
         </div>
 
-        {settingsLoading || !settings ? (
+        {settingsLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Cargando preferencias…
+          </div>
+        ) : !settings ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <span>
+              {settingsError ?? "No se pudieron cargar las preferencias."}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void loadSettings()}
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Reintentar
+            </Button>
           </div>
         ) : (
           <div className="space-y-4">
