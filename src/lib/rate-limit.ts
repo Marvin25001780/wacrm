@@ -182,6 +182,10 @@ export const RATE_LIMITS = {
   /** Comprobante público, per IP. Un deudor real envía uno o dos; 8/min
    *  frena el spam sin bloquear un reintento por error de dedo. */
   publicPaymentReceipt: { limit: 8, windowMs: 60_000 },
+  /** Portal del cliente, per IP. Cada apertura es una lectura del
+   *  estado de cuenta del deudor; 60/min cubre recargas y navegación
+   *  sin permitir enumerar tokens (que además son de 256 bits). */
+  publicPortal: { limit: 60, windowMs: 60_000 },
 } as const;
 
 /** Test-only helper. Clears the in-memory state so unit tests don't

@@ -858,6 +858,7 @@ Reutilizar:
 | `/cobranza/importar` | Stepper: archivo → mapeo → validación → commit → resumen. |
 | `/cobranza/comprobantes` | Enlaces de pago, bandeja de comprobantes pendientes y datos bancarios públicos (135/136). Ver `docs/enlaces-pago-y-comprobantes.md`. |
 | `/cobranza/conciliacion` | Importa el estado de cuenta del banco, cruza por referencia + monto + fecha y aprueba en lote lo conciliado (139). Ver `docs/conciliacion-bancaria.md`. |
+| `/portal/[token]` | Portal público del deudor: saldo, créditos, cuotas, pagos y datos de pago con un enlace firmado (140). Ver `docs/portal-cliente.md`. |
 | `/cobranza/reportes` | Aging, recuperación, PTP, canales, ranking, comisiones; export CSV. |
 | `/cobranza/configuracion` | Settings de cuenta, políticas por tramo, tipificaciones, comisiones. |
 

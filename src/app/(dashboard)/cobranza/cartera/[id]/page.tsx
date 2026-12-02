@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Clock,
   Handshake,
+  Link2,
   MessageCircle,
   Phone,
   TrendingUp,
@@ -24,6 +25,7 @@ import { Panel } from "@/components/metrics/panel";
 import { ActionForm } from "@/components/collections/action-form";
 import { CreditCard } from "@/components/collections/credit-card";
 import { PaymentDialog } from "@/components/collections/payment-dialog";
+import { PortalLinkDialog } from "@/components/collections/portal-link-dialog";
 import { PriorityBadge } from "@/components/collections/priority-badge";
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -97,6 +99,7 @@ export default function DebtorDetailPage() {
   const [paying, setPaying] = useState<CollectionInstallment | null>(null);
   const [busyPromise, setBusyPromise] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
+  const [portalOpen, setPortalOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!debtorId) return;
@@ -388,6 +391,16 @@ export default function DebtorDetailPage() {
               >
                 Consola
               </Link>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setPortalOpen(true)}
+                title="Enlace para que el deudor vea su estado de cuenta"
+              >
+                <Link2 className="mr-1.5 h-4 w-4" />
+                Portal
+              </Button>
               {whatsapp ? (
                 <a
                   href={`https://wa.me/${whatsapp}`}
@@ -655,6 +668,13 @@ export default function DebtorDetailPage() {
         open={Boolean(paying)}
         onOpenChange={(open) => !open && setPaying(null)}
         onSaved={load}
+      />
+
+      <PortalLinkDialog
+        open={portalOpen}
+        onOpenChange={setPortalOpen}
+        debtorId={debtor.id}
+        debtorName={debtor.name}
       />
     </div>
   );
