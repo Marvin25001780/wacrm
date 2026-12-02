@@ -61,6 +61,7 @@ export function DebtorChat({
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resyncToken, setResyncToken] = useState(0);
 
@@ -107,6 +108,53 @@ export function DebtorChat({
       }
     },
     [debtorId]
+  );
+
+  /**
+   * Cambio de canal del mismo contacto (WhatsApp, SMS, correo, etc.).
+   * Solo se ofrece cuando ese canal ya tiene un hilo; si no, el
+   * selector lo muestra deshabilitado como "Sin comunicación".
+   */
+  const openChannel = useCallback(
+    async (nextConversationId: string) => {
+      if (!nextConversationId) return;
+      if (nextConversationId === payload?.conversation?.id) return;
+
+      setSwitching(true);
+      setError(null);
+
+      try {
+        const params = new URLSearchParams({
+          debtor_id: debtorId,
+          conversation_id: nextConversationId,
+        });
+        const response = await fetch(
+          `/api/cobranza/whatsapp/chat?${params.toString()}`
+        );
+        const json = (await response.json().catch(() => ({}))) as {
+          conversation?: Conversation | null;
+          error?: string;
+        };
+
+        if (!response.ok || !json.conversation) {
+          setError(json.error ?? "No se pudo abrir ese canal.");
+          return;
+        }
+
+        setPayload((current) =>
+          current
+            ? { target: current.target, conversation: json.conversation ?? null }
+            : current
+        );
+        setMessages([]);
+        setResyncToken((token) => token + 1);
+      } catch {
+        setError("Sin conexión con el servidor.");
+      } finally {
+        setSwitching(false);
+      }
+    },
+    [debtorId, payload?.conversation?.id]
   );
 
   // Carga inicial / cambio de deudor. Si el botón WhatsApp ya pidió
@@ -242,6 +290,13 @@ export function DebtorChat({
 
       {error ? <Banner tone="red">{error}</Banner> : null}
 
+      {switching ? (
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Cambiando de canal…
+        </div>
+      ) : null}
+
       {conversation ? (
         <div className="flex h-[560px] min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card">
           <MessageThread
@@ -289,6 +344,9 @@ export function DebtorChat({
             }
             resyncToken={resyncToken}
             onRefresh={() => setResyncToken((token) => token + 1)}
+            onOpenChannel={(_channel, nextConversationId) => {
+              if (nextConversationId) void openChannel(nextConversationId);
+            }}
           />
         </div>
       ) : (

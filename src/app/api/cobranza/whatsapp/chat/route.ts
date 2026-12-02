@@ -31,10 +31,17 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const debtorId = url.searchParams.get('debtor_id');
     const create = url.searchParams.get('create') === '1';
+    const conversationParam = url.searchParams.get('conversation_id');
 
     if (!debtorId || !isUuid(debtorId)) {
       return NextResponse.json(
         { error: 'Falta el deudor o el identificador no es válido.' },
+        { status: 400 }
+      );
+    }
+    if (conversationParam && !isUuid(conversationParam)) {
+      return NextResponse.json(
+        { error: 'La conversación indicada no es válida.' },
         { status: 400 }
       );
     }
@@ -69,6 +76,33 @@ export async function GET(request: Request) {
         { error: 'No perteneces a este negocio.' },
         { status: 403 }
       );
+    }
+
+    // Cambio de canal dentro del hilo del deudor: el selector de la
+    // bandeja manda el id de la conversación de otro canal del MISMO
+    // contacto. Se valida contra el contacto del deudor para no abrir
+    // hilos de otra persona.
+    if (conversationParam) {
+      if (!target.contact_id) {
+        return NextResponse.json(
+          { error: 'El deudor no tiene un contacto vinculado.' },
+          { status: 404 }
+        );
+      }
+
+      const selected = await loadConversation(
+        ctx.supabase,
+        conversationParam,
+        target.contact_id
+      );
+      if (!selected) {
+        return NextResponse.json(
+          { error: 'Esa conversación no pertenece a este contacto.' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({ target, conversation: selected });
     }
 
     let conversationId = target.conversation_id;
@@ -133,13 +167,17 @@ export async function GET(request: Request) {
 
 async function loadConversation(
   supabase: SupabaseClient,
-  conversationId: string
+  conversationId: string,
+  contactId?: string
 ) {
-  const { data, error } = await supabase
+  let query = supabase
     .from('conversations')
     .select(CONVERSATION_SELECT)
-    .eq('id', conversationId)
-    .maybeSingle();
+    .eq('id', conversationId);
+
+  if (contactId) query = query.eq('contact_id', contactId);
+
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     console.error('[cobranza/whatsapp/chat] conversation', error.message);
