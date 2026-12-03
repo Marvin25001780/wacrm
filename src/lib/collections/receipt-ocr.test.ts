@@ -50,7 +50,7 @@ describe("parseReceiptOcrJson", () => {
     );
     expect(result.currency).toBe("VES");
     expect(result.confidence).toBe(0.9);
-    expect(canCaptureCurrency(result.currency)).toBe(false);
+    expect(canCaptureCurrency(result.currency)).toBe(true);
   });
 
   it("trata is_receipt como falso si no es explícito", () => {

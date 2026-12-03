@@ -151,9 +151,9 @@ function validDate(year: number, month: number, day: number): string | null {
 }
 
 /**
- * El comprobante se aplica en USD (la cartera es USD). Un pago en
- * bolívares necesita la tasa y la corrección de un humano, así que no
- * se captura automáticamente como si fuera dólares.
+ * ¿La moneda es dólares o no se pudo leer? Se mantiene para los
+ * contextos que solo aceptan USD; la captura de comprobantes ya
+ * acepta VES cuando el negocio tiene tasa registrada (141).
  */
 export function isUsdOrUnknown(currency: OcrCurrency | null): boolean {
   return currency === null || currency === "USD";

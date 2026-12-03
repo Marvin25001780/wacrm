@@ -206,4 +206,38 @@ describe("bankFingerprintBase", () => {
     });
     expect(first).not.toBe(second);
   });
+
+  it("mantiene la huella histórica de los movimientos en USD", () => {
+    const base = bankFingerprintBase({
+      bank: "Banesco",
+      movementDate: "2026-11-30",
+      reference: "001234",
+      amount: 100,
+    });
+    const explicit = bankFingerprintBase({
+      bank: "Banesco",
+      movementDate: "2026-11-30",
+      reference: "001234",
+      amount: 100,
+      currency: "USD",
+    });
+    expect(explicit).toBe(base);
+  });
+
+  it("separa un movimiento en bolívares del mismo monto en dólares", () => {
+    const usd = bankFingerprintBase({
+      bank: "Banesco",
+      movementDate: "2026-11-30",
+      reference: "001234",
+      amount: 100,
+    });
+    const ves = bankFingerprintBase({
+      bank: "Banesco",
+      movementDate: "2026-11-30",
+      reference: "001234",
+      amount: 100,
+      currency: "VES",
+    });
+    expect(ves).not.toBe(usd);
+  });
 });

@@ -856,7 +856,7 @@ Reutilizar:
 | `/cobranza/supervision` | Tablero del supervisor: carga y productividad por gestor, promesas por vencer, reparto de la cartera sin asignar y respuestas de WhatsApp pendientes por gestor, con SLA de primera respuesta (128/129). Implementada en la migración 126; ver `docs/supervision-cobranza.md`. |
 | `/cobranza/acuerdos` | Lista y calendario de PTP, filtros por estado y gestor, acciones de resolver. |
 | `/cobranza/importar` | Stepper: archivo → mapeo → validación → commit → resumen. |
-| `/cobranza/comprobantes` | Enlaces de pago, bandeja de comprobantes pendientes y datos bancarios públicos (135/136). Ver `docs/enlaces-pago-y-comprobantes.md`. |
+| `/cobranza/comprobantes` | Enlaces de pago, bandeja de comprobantes pendientes y datos bancarios públicos (135/136). Acepta pagos en USD y en bolívares con la tasa del negocio (141). Ver `docs/enlaces-pago-y-comprobantes.md` y `docs/cobros-bolivares.md`. |
 | `/cobranza/conciliacion` | Importa el estado de cuenta del banco, cruza por referencia + monto + fecha y aprueba en lote lo conciliado (139). Ver `docs/conciliacion-bancaria.md`. |
 | `/portal/[token]` | Portal público del deudor: saldo, créditos, cuotas, pagos y datos de pago con un enlace firmado (140). Ver `docs/portal-cliente.md`. |
 | `/cobranza/reportes` | Aging, recuperación, PTP, canales, ranking, comisiones; export CSV. |

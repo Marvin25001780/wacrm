@@ -45,6 +45,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 import { formatDate, formatUsd } from "@/lib/collections/format";
 import {
+  moneyPrimaryLabel,
+  moneySecondaryLabel,
+} from "@/lib/collections/exchange";
+import {
   DEFAULT_PAYMENT_SETTINGS,
   ocrConfidenceLabel,
   receiptCaptureSourceLabel,
@@ -582,7 +586,12 @@ export default function ComprobantesPage() {
                       {receipt.debtor_name ?? "Deudor"}
                     </td>
                     <td className="px-3 py-2 text-right text-foreground">
-                      {formatUsd(Number(receipt.amount))}
+                      <span className="block">{moneyPrimaryLabel(receipt)}</span>
+                      {moneySecondaryLabel(receipt) ? (
+                        <span className="block text-[10px] text-muted-foreground">
+                          {moneySecondaryLabel(receipt)}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                       {receipt.reference ?? "—"}
@@ -669,6 +678,13 @@ export default function ComprobantesPage() {
                   · {formatDate(reviewing.paid_at)}
                   {reviewing.notes ? ` · “${reviewing.notes}”` : ""}
                 </p>
+                {moneySecondaryLabel(reviewing) ? (
+                  <p className="mt-1 text-xs text-amber-300">
+                    El deudor pagó {moneyPrimaryLabel(reviewing)} ·{" "}
+                    {moneySecondaryLabel(reviewing)}. Se aplicará el equivalente
+                    en dólares a la cartera.
+                  </p>
+                ) : null}
                 {reviewing.file_signed_url ? (
                   <a
                     href={reviewing.file_signed_url}

@@ -52,6 +52,29 @@
 Rechazar solo cierra el comprobante; no toca la cartera. Repetir la misma
 decisión es idempotente y devuelve el estado actual.
 
+## Pagos en bolívares (bloque 141)
+
+La cartera sigue en **USD**. Cuando el deudor pagó en bolívares, el formulario
+público ofrece las dos monedas siempre que el negocio tenga una tasa
+registrada (la misma que usa el POS en `exchange_rates`):
+
+1. El deudor elige **USD** o **Bolívares** y escribe el monto en esa moneda.
+   La página muestra el equivalente y la tasa con su fuente (BCV o manual) y
+   su fecha.
+2. El servidor busca la última tasa con fecha ≤ la fecha del pago (si cayó
+   domingo, usa la del viernes) y convierte. El navegador nunca envía la tasa.
+3. El comprobante guarda `amount` (USD), `currency = 'VES'`,
+   `amount_original` (lo que pagó), `exchange_rate`, `rate_date` y
+   `rate_source`. La bandeja muestra ambas cifras.
+4. Aprobar aplica el equivalente en USD a las cuotas, igual que un pago en
+   dólares.
+
+Si no hay tasa, el enlace público **no ofrece bolívares** y avisa que se
+registre el monto en dólares. La captura automática (OCR o acción
+`register_receipt` del agente) también acepta VES, pero si falta la tasa
+devuelve `no_rate` y deja el mensaje para revisión humana: nunca inventa una
+conversión. Ver `docs/cobros-bolivares.md`.
+
 ## Variables de los recordatorios
 
 La plantilla de WhatsApp ahora admite una quinta variable:

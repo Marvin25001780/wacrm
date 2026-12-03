@@ -21,11 +21,11 @@ import {
   type ConversationMediaRow,
 } from '@/lib/ai/transcribe'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
+import { formatBs } from '@/lib/pos/money'
 import { formatUsd } from './format'
 import { fillReceiptAckText } from './payment-links-shared'
 import {
   detectImageMime,
-  isUsdOrUnknown,
   normalizeOcrCurrency,
   normalizeReceiptBank,
   normalizeReceiptDate,
@@ -75,6 +75,7 @@ function isMigrationPending(error: { code?: string } | null | undefined): boolea
     error &&
       (error.code === '42P01' ||
         error.code === '42703' ||
+        error.code === 'PGRST202' ||
         error.code === 'PGRST204' ||
         error.code === 'PGRST205'),
   )
@@ -275,7 +276,11 @@ export async function captureInboundReceipt(
 
     if (!ocr.isReceipt) return skip('not_a_receipt')
     if (ocr.amount === null) return skip('amount_unreadable')
-    if (!isUsdOrUnknown(ocr.currency)) return skip('currency_not_usd')
+
+    // VES también se captura: la RPC busca la tasa del negocio y
+    // convierte. Si no hay tasa devuelve `no_rate` y el mensaje se
+    // queda para revisión humana, sin inventar un monto en dólares.
+    const currency = ocr.currency ?? 'USD'
 
     const notes = [
       ocr.notes,
@@ -300,6 +305,10 @@ export async function captureInboundReceipt(
       p_notes: notes || null,
       p_confidence: ocr.confidence,
       p_ocr_raw: ocr.raw,
+      // La 141 añade la moneda. Sin ella, un pago en USD sigue
+      // funcionando con la firma de la 136; uno en VES necesita la
+      // migración y, si falta, queda para revisión humana.
+      ...(currency === 'VES' ? { p_currency: currency } : {}),
     })
 
     if (error) {
@@ -310,12 +319,25 @@ export async function captureInboundReceipt(
 
     const result = (data ?? {}) as {
       ok?: boolean
+      reason?: string
       receipt_id?: string
       duplicate?: boolean
+      amount_usd?: number
+      currency?: string
+      amount_original?: number
     }
 
+    if (result.ok === false) {
+      return skip(result.reason ?? 'capture_rejected')
+    }
+
+    const amountLabel =
+      result.currency === 'VES' && result.amount_original
+        ? `${formatBs(result.amount_original)} (${formatUsd(result.amount_usd ?? 0)})`
+        : formatUsd(ocr.amount)
+
     console.info(
-      `[receipt-capture] OCR ${result.duplicate ? 'duplicado' : 'capturado'} deudor=${debtor.id} monto=${ocr.amount} confianza=${ocr.confidence ?? 'n/d'}`,
+      `[receipt-capture] OCR ${result.duplicate ? 'duplicado' : 'capturado'} deudor=${debtor.id} moneda=${currency} monto=${ocr.amount} usd=${result.amount_usd ?? 'n/d'} confianza=${ocr.confidence ?? 'n/d'}`,
     )
 
     // Acuse al deudor. Solo si el equipo no asignó un humano al hilo:
@@ -323,7 +345,7 @@ export async function captureInboundReceipt(
     if (settings.ackEnabled && !conv.assigned_agent_id) {
       const ack = fillReceiptAckText(settings.ackText, {
         debtorName: debtor.name,
-        amountLabel: formatUsd(ocr.amount),
+        amountLabel,
         reference: ocr.reference,
       })
       if (ack) {
@@ -377,6 +399,7 @@ export interface AgentReceiptResult {
 
 export interface ParsedAgentReceipt {
   amount: number
+  currency: 'USD' | 'VES'
   reference: string | null
   bank: string | null
   paidAt: string | null
@@ -395,12 +418,13 @@ export function parseAgentReceiptValue(raw: unknown): ParsedAgentReceipt | strin
   }
 
   const currency = normalizeOcrCurrency(fields.currency)
-  if (!isUsdOrUnknown(currency)) {
-    return 'El pago está en otra moneda. Regístralo manualmente con la tasa aplicada.'
+  if (currency !== null && currency !== 'USD' && currency !== 'VES') {
+    return 'La moneda debe ser USD o VES.'
   }
 
   return {
     amount,
+    currency: currency ?? 'USD',
     reference: normalizeReceiptReference(fields.reference),
     bank: normalizeReceiptBank(fields.bank),
     paidAt: normalizeReceiptDate(fields.paid_at),
@@ -451,21 +475,57 @@ export async function captureReceiptFromAgent(
       p_notes: parsed.notes,
       p_confidence: null,
       p_ocr_raw: null,
+      ...(parsed.currency === 'VES' ? { p_currency: parsed.currency } : {}),
     })
 
     if (error) {
       if (isMigrationPending(error)) {
-        return { ok: false, detail: 'Falta aplicar la migración 136.' }
+        return {
+          ok: false,
+          detail:
+            parsed.currency === 'VES'
+              ? 'Falta aplicar la migración 141 para registrar pagos en bolívares.'
+              : 'Falta aplicar la migración 136.',
+        }
       }
       return { ok: false, detail: error.message }
     }
 
-    const result = (data ?? {}) as { receipt_id?: string; duplicate?: boolean }
+    const result = (data ?? {}) as {
+      ok?: boolean
+      reason?: string
+      receipt_id?: string
+      duplicate?: boolean
+      currency?: string
+      amount_usd?: number
+      amount_original?: number
+    }
+
+    if (result.ok === false) {
+      return {
+        ok: false,
+        detail:
+          result.reason === 'no_rate'
+            ? 'No hay tasa de cambio registrada para convertir el pago en bolívares. Pídele a un administrador que cargue la tasa del día.'
+            : 'No se pudo registrar el comprobante.',
+      }
+    }
+
+    const amountLabel =
+      parsed.currency === 'VES'
+        ? formatBs(parsed.amount)
+        : formatUsd(parsed.amount)
+
+    const amountDetail =
+      result.currency === 'VES' && result.amount_original
+        ? ` (≈ ${formatUsd(result.amount_usd ?? 0)})`
+        : ''
+
     return {
       ok: true,
       detail: result.duplicate
         ? `Ya existía el comprobante pendiente de ${debtor.name}.`
-        : `Comprobante de ${debtor.name} registrado y pendiente de revisión.`,
+        : `Comprobante de ${debtor.name} por ${amountLabel}${amountDetail} registrado y pendiente de revisión.`,
       receiptId: result.receipt_id,
     }
   } catch (error) {

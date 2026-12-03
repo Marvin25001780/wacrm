@@ -16,7 +16,6 @@
 // ============================================================
 
 import {
-  isUsdOrUnknown,
   normalizeOcrCurrency,
   normalizeReceiptBank,
   normalizeReceiptDate,
@@ -495,7 +494,7 @@ async function callAnthropic(args: ProviderCallArgs): Promise<string> {
   );
 }
 
-/** Solo comprobantes en USD (o moneda no identificada) se capturan solos. */
+/** Monedas que la captura reconoce; la tasa se valida en el servidor. */
 export function canCaptureCurrency(currency: OcrCurrency | null): boolean {
-  return isUsdOrUnknown(currency);
+  return currency === null || currency === "USD" || currency === "VES";
 }

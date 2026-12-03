@@ -56,6 +56,10 @@ export type PublicPaymentLink =
       currency: string;
       link_amount: number | string | null;
       total_balance: number | string;
+      /** Tasa BCV/manual vigente; null si el negocio no la cargó (141). */
+      exchange_rate?: number | string | null;
+      exchange_rate_date?: string | null;
+      exchange_rate_source?: string | null;
       instructions: PaymentInstructions;
       installments: PublicInstallment[];
     }
@@ -97,6 +101,12 @@ export interface CollectionReceipt {
   captured_at?: string | null;
   /** URL firmada del adjunto, resuelta por la API de la bandeja. */
   file_signed_url?: string | null;
+  /** Moneda original del pago (141). `amount` siempre está en USD. */
+  currency?: "USD" | "VES" | null;
+  amount_original?: number | string | null;
+  exchange_rate?: number | string | null;
+  rate_date?: string | null;
+  rate_source?: string | null;
 }
 
 /** Acuse por defecto cuando el deudor manda la foto del pago. */

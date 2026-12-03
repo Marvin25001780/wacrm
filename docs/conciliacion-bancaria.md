@@ -37,9 +37,9 @@ Nada se aprueba automáticamente al importar.
 
 | Regla | Motivo |
 |---|---|
-| Solo se cruzan movimientos en **USD** | La cartera es multimoneda pero el monto del comprobante se registra en USD; un movimiento en VES necesita tasa y revisión humana. |
+| Se cruzan movimientos en **USD** y en **bolívares** | El comprobante se guarda en USD; un movimiento en VES se convierte con la tasa del negocio para la fecha del movimiento (141). Sin tasa, la fila se omite y se avisa: nunca se inventa. |
 | Los **débitos** (monto ≤ 0) se descartan | Un estado de cuenta mezcla cargos y abonos. |
-| Reimportar el mismo archivo **no duplica** | Huella SHA-256 de banco + fecha + referencia + monto (o descripción si no hay referencia) con índice único por cuenta. |
+| Reimportar el mismo archivo **no duplica** | Huella SHA-256 de banco + fecha + referencia + monto (o descripción si no hay referencia) con índice único por cuenta; la moneda se añade solo cuando no es USD para no invalidar huellas anteriores. |
 | Ventana de **7 días** entre la fecha reportada y la del banco | Cubre fines de semana y desfases de abono sin cruzar pagos de otro mes. |
 | Si un movimiento falla al aprobar, se marca **Error** con el motivo | El resto del lote continúa; el admin ve qué corregir. |
 
@@ -52,7 +52,9 @@ Migración `139_collection_bank_reconciliation.sql`:
 - `collection_bank_movements` — un movimiento por fila válida, con
   `status` (`pending`, `matched`, `ambiguous`, `duplicate`, `approved`,
   `ignored`, `error`), `receipt_id`, `matched_receipt_ids`, `note`,
-  `fingerprint` y el `raw` original.
+  `fingerprint` y el `raw` original. En VES guarda además
+  `amount_original`, `exchange_rate` y `rate_date`; `amount` sigue
+  siendo el equivalente en USD que se cruza y se aprueba.
 - RLS: lectura para cualquier miembro; escritura solo admin.
 - Sin políticas para `anon`: el deudor nunca ve el estado de cuenta.
 
@@ -61,7 +63,7 @@ Migración `139_collection_bank_reconciliation.sql`:
 | Método | Ruta | Uso |
 |---|---|---|
 | `GET` | `/api/cobranza/conciliacion?status=` | Movimientos, importaciones recientes y conteos por estado. |
-| `POST` | `/api/cobranza/conciliacion/import` | `multipart/form-data` con `file` y `bank`. Devuelve importados, conciliados y omitidos. |
+| `POST` | `/api/cobranza/conciliacion/import` | `multipart/form-data` con `file` y `bank`. Devuelve importados, conciliados, omitidos y `skipped_no_rate` (filas en VES sin tasa). |
 | `POST` | `/api/cobranza/conciliacion/approve` | `{ movement_ids: [...] }` o `{ all: true }`. Devuelve aprobados y errores. |
 
 Si falta la migración, las rutas responden `409` con
@@ -77,6 +79,8 @@ referencia, además de la estabilidad de la huella.
 
 ## Pendiente (no comprometido)
 
-- Cruce de movimientos en VES con tasa del día.
+- Conciliación de estados de cuenta sin columna de moneda: hoy se
+  asumen dólares, así que un archivo en bolívares sin esa columna hay
+  que marcarlo a mano antes de importar.
 - Reglas por banco (algunos exportan columnas distintas cada mes).
 - Adjuntar el archivo original al historial de la importación.

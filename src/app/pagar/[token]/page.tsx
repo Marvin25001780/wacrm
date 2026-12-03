@@ -35,6 +35,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatUsd, todayIso } from "@/lib/collections/format";
 import {
+  formatRate,
+  rateSourceLabel,
+} from "@/lib/collections/exchange";
+import {
+  bsToUsd,
+  formatBs,
+  usdToBs,
+} from "@/lib/pos/money";
+import {
   instructionRows,
   paymentLinkReasonLabel,
   phoneDigits,
@@ -50,6 +59,11 @@ type LoadState =
 interface ReceiptResult {
   receipt_id: string;
   status: string;
+  amount_usd?: number;
+  currency?: "USD" | "VES";
+  amount_original?: number | null;
+  exchange_rate?: number | null;
+  rate_date?: string | null;
 }
 
 const card =
@@ -62,6 +76,7 @@ export default function PagarPage() {
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<"USD" | "VES">("USD");
   const [paidAt, setPaidAt] = useState(todayIso());
   const [reference, setReference] = useState("");
   const [bank, setBank] = useState("");
@@ -110,6 +125,23 @@ export default function PagarPage() {
     }
   }
 
+  /**
+   * Cambia la moneda del formulario conservando el mismo valor real.
+   * La tasa la pone el negocio; si no existe, solo se ofrece USD.
+   */
+  function changeCurrency(next: "USD" | "VES") {
+    if (next === currency) return;
+    if (state.status !== "ready") return;
+    const rate = Number(state.data.exchange_rate) || 0;
+    const numeric = Number(amount);
+    if (rate > 0 && Number.isFinite(numeric) && numeric > 0) {
+      const converted =
+        next === "VES" ? usdToBs(numeric, rate) : bsToUsd(numeric, rate);
+      setAmount(converted.toFixed(2));
+    }
+    setCurrency(next);
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!token || state.status !== "ready") return;
@@ -135,6 +167,7 @@ export default function PagarPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             amount: numeric,
+            currency,
             paid_at: paidAt || null,
             reference: reference.trim(),
             bank: bank.trim() || null,
@@ -192,6 +225,15 @@ export default function PagarPage() {
   }
 
   const data = state.data;
+  const rate = Number(data.exchange_rate) || 0;
+  const hasRate = rate > 0;
+  const amountNumber = Number(amount) || 0;
+  const amountUsd =
+    currency === "VES" ? bsToUsd(amountNumber, rate) : amountNumber;
+  const amountLabel =
+    currency === "VES" && hasRate
+      ? formatBs(amountNumber)
+      : formatUsd(amountNumber);
   const rows = instructionRows(data.instructions);
   const hasInstructions = Boolean(
     data.instructions.enabled &&
@@ -201,7 +243,7 @@ export default function PagarPage() {
   const whatsappText = encodeURIComponent(
     `Hola, quiero enviar mi comprobante de pago de ${data.debtor_name}.` +
       (reference.trim() ? ` Referencia: ${reference.trim()}.` : "") +
-      (Number(amount) > 0 ? ` Monto: ${formatUsd(Number(amount))}.` : ""),
+      (amountNumber > 0 ? ` Monto: ${amountLabel}.` : ""),
   );
 
   if (receipt) {
@@ -222,7 +264,21 @@ export default function PagarPage() {
                 {" · "}
                 Referencia: <span className="font-mono text-foreground">{reference.trim()}</span>
                 {" · "}
-                Monto: <span className="font-medium text-foreground">{formatUsd(Number(amount))}</span>
+                Monto:{" "}
+                <span className="font-medium text-foreground">
+                  {receipt.currency === "VES" && receipt.amount_original
+                    ? formatBs(Number(receipt.amount_original))
+                    : formatUsd(Number(receipt.amount_usd ?? amountUsd))}
+                </span>
+                {receipt.currency === "VES" &&
+                receipt.amount_usd != null &&
+                receipt.exchange_rate ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    (≈ {formatUsd(Number(receipt.amount_usd))} · tasa{" "}
+                    {formatRate(receipt.exchange_rate)})
+                  </span>
+                ) : null}
               </p>
               {supportDigits ? (
                 <a
@@ -269,6 +325,12 @@ export default function PagarPage() {
         <p className="mt-2 text-4xl font-semibold tracking-tight">
           {formatUsd(Number(data.total_balance) || 0)}
         </p>
+        {hasRate ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            ≈ {formatBs(usdToBs(Number(data.total_balance) || 0, rate))} · tasa{" "}
+            {formatRate(rate)} ({rateSourceLabel(data.exchange_rate_source)})
+          </p>
+        ) : null}
         <p className="mt-1 text-xs text-muted-foreground">
           {data.installments.length} cuota
           {data.installments.length === 1 ? "" : "s"} abierta
@@ -383,8 +445,38 @@ export default function PagarPage() {
             aria-hidden="true"
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="amount">Monto transferido (USD)</Label>
+            <div className="space-y-2 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="amount">
+                  Monto transferido ({currency === "VES" ? "Bs" : "USD"})
+                </Label>
+                {hasRate ? (
+                  <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => changeCurrency("USD")}
+                      className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                        currency === "USD"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      USD
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => changeCurrency("VES")}
+                      className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                        currency === "VES"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Bolívares
+                    </button>
+                  </div>
+                ) : null}
+              </div>
               <Input
                 id="amount"
                 type="number"
@@ -395,6 +487,22 @@ export default function PagarPage() {
                 onChange={(event) => setAmount(event.target.value)}
                 required
               />
+              {currency === "VES" && hasRate ? (
+                <p className="text-xs text-muted-foreground">
+                  ≈ {formatUsd(amountUsd)} · tasa {formatRate(rate)} (
+                  {rateSourceLabel(data.exchange_rate_source)}
+                  {data.exchange_rate_date
+                    ? ` · ${formatDate(data.exchange_rate_date)}`
+                    : ""}
+                  )
+                </p>
+              ) : null}
+              {!hasRate ? (
+                <p className="text-xs text-muted-foreground">
+                  El negocio no cargó la tasa del día, así que registra el monto
+                  en dólares. Si pagaste en bolívares, avísale a tu asesor.
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="paid_at">Fecha del pago</Label>

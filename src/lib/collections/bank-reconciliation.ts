@@ -281,7 +281,8 @@ function cellText(value: unknown): string {
 /**
  * Convierte las filas del archivo en movimientos. Se descartan las
  * filas sin fecha/monto válido y los débitos (monto ≤ 0); el resto se
- * conserva con su moneda para que la API filtre lo que no sea USD.
+ * conserva con su moneda para que la API convierta los bolívares y
+ * descarte las divisas que no sabe cruzar.
  */
 export function parseBankSheet(
   rows: Record<string, unknown>[]
@@ -412,6 +413,8 @@ export function matchBankMovement(
  * Base estable para la huella del movimiento. Se calcula en el
  * servidor con SHA-256 y evita duplicar al reimportar el mismo archivo.
  * Si no hay referencia se usa la descripción para distinguir filas.
+ * La moneda solo se añade cuando no es USD para no invalidar las
+ * huellas ya guardadas por importaciones anteriores.
  */
 export function bankFingerprintBase(input: {
   bank: string;
@@ -419,13 +422,19 @@ export function bankFingerprintBase(input: {
   reference: string | null;
   amount: number;
   description?: string | null;
+  currency?: string | null;
 }): string {
   const reference = normalizeBankReference(input.reference);
-  return [
+  const currency = String(input.currency ?? "USD").toUpperCase();
+  const parts = [
     normalizeHeader(input.bank),
     input.movementDate,
     reference,
     input.amount.toFixed(2),
     reference ? "" : normalizeHeader(input.description ?? ""),
-  ].join("|");
+  ];
+  // Solo se añade la moneda cuando no es USD: así las huellas de las
+  // importaciones anteriores en dólares siguen siendo válidas.
+  if (currency !== "USD") parts.push(currency);
+  return parts.join("|");
 }

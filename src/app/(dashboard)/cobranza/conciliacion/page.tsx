@@ -37,7 +37,9 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/hooks/use-auth";
 import { formatDate, formatUsd } from "@/lib/collections/format";
+import { formatRate } from "@/lib/collections/exchange";
 import type { BankMovementStatus } from "@/lib/collections/bank-reconciliation";
+import { formatBs } from "@/lib/pos/money";
 import { cn } from "@/lib/utils";
 
 type FilterStatus = BankMovementStatus | "all";
@@ -48,6 +50,9 @@ interface Movement {
   reference: string | null;
   amount: number;
   currency: string;
+  amount_original?: number | null;
+  exchange_rate?: number | null;
+  rate_date?: string | null;
   bank: string | null;
   description: string | null;
   status: BankMovementStatus;
@@ -210,6 +215,7 @@ export default function ConciliacionBancariaPage() {
         imported?: number;
         matched?: number;
         skipped?: number;
+        skipped_no_rate?: number;
         error?: string;
       };
 
@@ -223,6 +229,11 @@ export default function ConciliacionBancariaPage() {
           json.matched ?? 0
         } listos para aprobar`
       );
+      if ((json.skipped_no_rate ?? 0) > 0) {
+        toast.warning(
+          `${json.skipped_no_rate} movimiento(s) en bolívares se omitieron porque no hay tasa para su fecha. Carga la tasa y vuelve a importar.`
+        );
+      }
       if (fileRef.current) fileRef.current.value = "";
       setStatus("matched");
       setSelected(new Set());
@@ -494,7 +505,16 @@ export default function ConciliacionBancariaPage() {
                       {movement.reference ?? "—"}
                     </TableCell>
                     <TableCell className="text-right text-xs font-medium tabular-nums">
-                      {formatUsd(movement.amount)}
+                      <span className="block">{formatUsd(movement.amount)}</span>
+                      {movement.currency === "VES" &&
+                      Number(movement.amount_original) > 0 ? (
+                        <span className="block text-[10px] font-normal text-muted-foreground">
+                          {formatBs(Number(movement.amount_original))}
+                          {Number(movement.exchange_rate) > 0
+                            ? ` · tasa ${formatRate(movement.exchange_rate)}`
+                            : ""}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       <span
