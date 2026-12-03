@@ -183,6 +183,7 @@ const cobranzaNav: NavItem = {
     { href: "/cobranza/pagos", label: "Carga de pagos", icon: Wallet, minRole: "admin" },
     { href: "/cobranza/comprobantes", label: "Comprobantes", icon: Receipt, minRole: "admin" },
     { href: "/cobranza/conciliacion", label: "Conciliación", icon: Landmark, minRole: "admin" },
+    { href: "/cobranza/cierre", label: "Cierre diario", icon: CalendarCheck, minRole: "admin" },
     { href: "/cobranza/importar", label: "Carga masiva", icon: Upload, minRole: "admin" },
     { href: "/cobranza/reportes", label: "Reportes", icon: BarChart3, minRole: "admin" },
     { href: "/cobranza/configuracion", label: "Políticas", icon: Settings, minRole: "admin" },

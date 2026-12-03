@@ -858,6 +858,7 @@ Reutilizar:
 | `/cobranza/importar` | Stepper: archivo → mapeo → validación → commit → resumen. |
 | `/cobranza/comprobantes` | Enlaces de pago, bandeja de comprobantes pendientes y datos bancarios públicos (135/136). Acepta pagos en USD y en bolívares con la tasa del negocio (141) y permite anular un comprobante aprobado con motivo (142). Ver `docs/enlaces-pago-y-comprobantes.md`, `docs/cobros-bolivares.md` y `docs/correccion-de-pagos.md`. |
 | `/cobranza/conciliacion` | Importa el estado de cuenta del banco, cruza por referencia + monto + fecha y aprueba en lote lo conciliado (139). Ver `docs/conciliacion-bancaria.md`. |
+| `/cobranza/cierre` | Corte del día operativo: pagos aplicados, comprobantes aprobados con su monto en Bs y tasa, pendientes por revisar y movimientos del banco. Solo lectura (143). Ver `docs/cierre-diario.md`. |
 | `/portal/[token]` | Portal público del deudor: saldo, créditos, cuotas, pagos y datos de pago con un enlace firmado (140). Ver `docs/portal-cliente.md`. |
 | `/cobranza/reportes` | Aging, recuperación, PTP, canales, ranking, comisiones; export CSV. |
 | `/cobranza/configuracion` | Settings de cuenta, políticas por tramo, tipificaciones, comisiones. |
