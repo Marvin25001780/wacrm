@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Phone,
   TrendingUp,
+  Undo2,
   User,
   Wallet,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import { CreditCard } from "@/components/collections/credit-card";
 import { PaymentDialog } from "@/components/collections/payment-dialog";
 import { PortalLinkDialog } from "@/components/collections/portal-link-dialog";
 import { PriorityBadge } from "@/components/collections/priority-badge";
+import { VoidReasonDialog } from "@/components/collections/void-reason-dialog";
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -57,6 +59,7 @@ import {
   installmentBalance,
   todayIso,
 } from "@/lib/collections/format";
+import { paymentReceiptId } from "@/lib/collections/corrections";
 import {
   COLLECTION_CHANNELS,
   COLLECTION_DEBTOR_STATUSES,
@@ -97,6 +100,9 @@ export default function DebtorDetailPage() {
   const [loading, setLoading] = useState(true);
 
   const [paying, setPaying] = useState<CollectionInstallment | null>(null);
+  const [voidingPayment, setVoidingPayment] = useState<CollectionPayment | null>(
+    null,
+  );
   const [busyPromise, setBusyPromise] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [portalOpen, setPortalOpen] = useState(false);
@@ -238,6 +244,27 @@ export default function DebtorDetailPage() {
     } finally {
       setBusyPromise(null);
     }
+  }
+
+  async function voidPayment(reason: string) {
+    if (!voidingPayment) return;
+    const response = await fetch(
+      `/api/cobranza/payments/${voidingPayment.id}/void`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason }),
+      },
+    );
+    const json = (await response.json().catch(() => ({}))) as {
+      error?: string;
+    };
+    if (!response.ok) {
+      throw new Error(json.error ?? "No se pudo anular el pago.");
+    }
+    toast.success("Pago anulado; la cartera se recalculó.");
+    setVoidingPayment(null);
+    await load();
   }
 
   async function handleAssign() {
@@ -507,11 +534,13 @@ export default function DebtorDetailPage() {
                     <TableHead className="text-right">Monto</TableHead>
                     <TableHead>Método</TableHead>
                     <TableHead>Referencia</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {payments.map((payment) => {
                     const installment = installmentById.get(payment.installment_id);
+                    const receiptId = paymentReceiptId(payment);
                     return (
                       <TableRow key={payment.id}>
                         <TableCell>{formatDate(payment.paid_at)}</TableCell>
@@ -526,6 +555,31 @@ export default function DebtorDetailPage() {
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           {payment.reference ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {isAdmin ? (
+                            receiptId ? (
+                              <span
+                                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+                                title="Proviene de un comprobante aprobado. Anúlalo desde Comprobantes para revertir también su tasa."
+                              >
+                                <Link2 className="h-3 w-3" />
+                                Comprobante
+                              </span>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setVoidingPayment(payment)}
+                              >
+                                <Undo2 className="mr-1.5 h-3.5 w-3.5" />
+                                Anular
+                              </Button>
+                            )
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
@@ -675,6 +729,26 @@ export default function DebtorDetailPage() {
         onOpenChange={setPortalOpen}
         debtorId={debtor.id}
         debtorName={debtor.name}
+      />
+
+      <VoidReasonDialog
+        open={Boolean(voidingPayment)}
+        onOpenChange={(open) => {
+          if (!open) setVoidingPayment(null);
+        }}
+        title="Anular pago"
+        confirmLabel="Anular pago"
+        description={
+          voidingPayment ? (
+            <>
+              Se revertirán {formatUsd(Number(voidingPayment.amount) || 0)} de la
+              cuota{" "}
+              {installmentById.get(voidingPayment.installment_id)?.number ?? "—"}.
+              La cartera y la PTP se recalculan.
+            </>
+          ) : null
+        }
+        onConfirm={voidPayment}
       />
     </div>
   );

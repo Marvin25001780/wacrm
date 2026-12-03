@@ -68,7 +68,7 @@ export type PublicPaymentLink =
       reason: string;
     };
 
-export type ReceiptStatus = "pending" | "approved" | "rejected";
+export type ReceiptStatus = "pending" | "approved" | "rejected" | "voided";
 
 /** Cómo nació el comprobante (migración 136). */
 export type ReceiptCaptureSource = "link" | "agent" | "ocr" | "manual";
@@ -107,6 +107,10 @@ export interface CollectionReceipt {
   exchange_rate?: number | string | null;
   rate_date?: string | null;
   rate_source?: string | null;
+  /** Anulación con motivo (142). */
+  void_reason?: string | null;
+  voided_by?: string | null;
+  voided_at?: string | null;
 }
 
 /** Acuse por defecto cuando el deudor manda la foto del pago. */
@@ -202,6 +206,8 @@ export function receiptStatusLabel(status: ReceiptStatus): string {
       return "Aprobado";
     case "rejected":
       return "Rechazado";
+    case "voided":
+      return "Anulado";
   }
 }
 

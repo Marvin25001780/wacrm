@@ -307,6 +307,8 @@ export interface CollectionPayment {
   method?: CollectionPaymentMethod | null;
   reference?: string | null;
   source: CollectionPaymentSource;
+  /** Comprobante que originó el pago (142). */
+  receipt_id?: string | null;
   notes?: string | null;
   created_by?: string | null;
   created_at: string;

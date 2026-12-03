@@ -66,6 +66,23 @@ export async function POST(
         ? body.notes.trim().slice(0, 2000)
         : null;
 
+    // Un comprobante en bolívares ya se convirtió con la tasa del día.
+    // Cambiar el monto en USD o la fecha rompería esa relación: el
+    // monto y la tasa se corrigen rechazando y pidiendo un reenvío.
+    // Si la 141 no está aplicada, la consulta falla por columna y se
+    // asume USD (comportamiento anterior).
+    let receiptCurrency: "USD" | "VES" = "USD";
+    const { data: receiptMeta, error: metaError } = await ctx.supabase
+      .from("collection_receipts")
+      .select("currency")
+      .eq("id", id)
+      .eq("account_id", ctx.accountId)
+      .maybeSingle();
+    if (metaError && metaError.code !== "42703" && metaError.code !== "PGRST204") {
+      throw new Error(metaError.message);
+    }
+    if (receiptMeta?.currency === "VES") receiptCurrency = "VES";
+
     // Correcciones de la bandeja (136): el OCR puede leer mal el monto
     // o la referencia. Se aplican antes de aprobar, en la misma acción.
     const corrections =
@@ -89,6 +106,20 @@ export async function POST(
                 : null,
           }
         : null;
+
+    if (
+      corrections &&
+      receiptCurrency === "VES" &&
+      (corrections.amount !== null || corrections.paid_at !== null)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Este comprobante está en bolívares y se convirtió con la tasa registrada. Para cambiar el monto o la fecha, recházalo y pide que lo reenvíen.",
+        },
+        { status: 400 },
+      );
+    }
 
     if (
       corrections &&

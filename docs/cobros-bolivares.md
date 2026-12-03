@@ -86,6 +86,9 @@ Migración `141_collection_receipts_ves.sql`:
   a `authenticated`: solo la llaman las funciones públicas del cobro.
 - Un monto en VES se valida contra el saldo **después** de convertirlo a
   USD, así que no se puede abonar de más por redondear la tasa.
+- Si la tasa aplicada fue la equivocada, el admin puede anular el comprobante
+  aprobado con motivo (bloque 142): se revierten sus pagos y queda el rastro.
+  El monto en USD y la fecha de un comprobante en Bs no se editan a mano.
 
 ## Pruebas
 

@@ -142,6 +142,7 @@ describe("etiquetas y teléfonos", () => {
     expect(receiptStatusLabel("pending")).toBe("Pendiente");
     expect(receiptStatusLabel("approved")).toBe("Aprobado");
     expect(receiptStatusLabel("rejected")).toBe("Rechazado");
+    expect(receiptStatusLabel("voided")).toBe("Anulado");
   });
 
   it("deja solo dígitos para el enlace de WhatsApp", () => {

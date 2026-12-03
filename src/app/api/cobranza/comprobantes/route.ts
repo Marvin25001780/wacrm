@@ -4,11 +4,11 @@ import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import type { CollectionReceipt } from "@/lib/collections/payment-links-shared";
 import { signChatMediaUrl } from "@/lib/storage/chat-media";
 
-const STATUSES = ["pending", "approved", "rejected"] as const;
+const STATUSES = ["pending", "approved", "rejected", "voided"] as const;
 type ReceiptStatus = (typeof STATUSES)[number];
 
 /**
- * GET /api/cobranza/comprobantes?status=pending|approved|rejected|all
+ * GET /api/cobranza/comprobantes?status=pending|approved|rejected|voided|all
  *
  * Bandeja de comprobantes reportados por los deudores. Devuelve el
  * nombre del deudor y los conteos por estado para pintar las pestañas
@@ -33,30 +33,36 @@ export async function GET(request: Request) {
       .limit(100);
     if (status !== "all") query = query.eq("status", status);
 
-    const [listRes, pendingRes, approvedRes, rejectedRes] = await Promise.all([
-      query,
-      ctx.supabase
-        .from("collection_receipts")
-        .select("id", { count: "exact", head: true })
-        .eq("account_id", ctx.accountId)
-        .eq("status", "pending"),
-      ctx.supabase
-        .from("collection_receipts")
-        .select("id", { count: "exact", head: true })
-        .eq("account_id", ctx.accountId)
-        .eq("status", "approved"),
-      ctx.supabase
-        .from("collection_receipts")
-        .select("id", { count: "exact", head: true })
-        .eq("account_id", ctx.accountId)
-        .eq("status", "rejected"),
-    ]);
+    const [listRes, pendingRes, approvedRes, rejectedRes, voidedRes] =
+      await Promise.all([
+        query,
+        ctx.supabase
+          .from("collection_receipts")
+          .select("id", { count: "exact", head: true })
+          .eq("account_id", ctx.accountId)
+          .eq("status", "pending"),
+        ctx.supabase
+          .from("collection_receipts")
+          .select("id", { count: "exact", head: true })
+          .eq("account_id", ctx.accountId)
+          .eq("status", "approved"),
+        ctx.supabase
+          .from("collection_receipts")
+          .select("id", { count: "exact", head: true })
+          .eq("account_id", ctx.accountId)
+          .eq("status", "rejected"),
+        ctx.supabase
+          .from("collection_receipts")
+          .select("id", { count: "exact", head: true })
+          .eq("account_id", ctx.accountId)
+          .eq("status", "voided"),
+      ]);
 
     if (listRes.error) {
       if (listRes.error.code === "42P01" || listRes.error.code === "PGRST205") {
         return NextResponse.json({
           receipts: [],
-          counts: { pending: 0, approved: 0, rejected: 0 },
+          counts: { pending: 0, approved: 0, rejected: 0, voided: 0 },
           migration_pending: true,
         });
       }
@@ -90,6 +96,7 @@ export async function GET(request: Request) {
         pending: pendingRes.count ?? 0,
         approved: approvedRes.count ?? 0,
         rejected: rejectedRes.count ?? 0,
+        voided: voidedRes.count ?? 0,
       },
       migration_pending: false,
     });

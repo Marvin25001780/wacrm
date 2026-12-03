@@ -31,6 +31,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Undo2,
   X,
 } from "lucide-react";
 
@@ -43,6 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
+import { VoidReasonDialog } from "@/components/collections/void-reason-dialog";
 import { formatDate, formatUsd } from "@/lib/collections/format";
 import {
   moneyPrimaryLabel,
@@ -113,6 +115,7 @@ const STATUS_TABS: Array<{ value: ReceiptStatus | "all"; label: string }> = [
   { value: "pending", label: "Pendientes" },
   { value: "approved", label: "Aprobados" },
   { value: "rejected", label: "Rechazados" },
+  { value: "voided", label: "Anulados" },
   { value: "all", label: "Todos" },
 ];
 
@@ -124,6 +127,8 @@ function statusTone(status: ReceiptStatus): string {
       return "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
     case "rejected":
       return "border-red-500/40 bg-red-500/10 text-red-300";
+    case "voided":
+      return "border-border bg-muted text-muted-foreground";
   }
 }
 
@@ -157,6 +162,7 @@ export default function ComprobantesPage() {
     pending: 0,
     approved: 0,
     rejected: 0,
+    voided: 0,
   });
   const [receiptsLoading, setReceiptsLoading] = useState(true);
   const [receiptsMigrationPending, setReceiptsMigrationPending] =
@@ -164,6 +170,8 @@ export default function ComprobantesPage() {
 
   // --- Revisión --------------------------------------------------------
   const [reviewing, setReviewing] = useState<CollectionReceipt | null>(null);
+  const [voidingReceipt, setVoidingReceipt] =
+    useState<CollectionReceipt | null>(null);
   const [reviewNotes, setReviewNotes] = useState("");
   const [reviewInstallment, setReviewInstallment] = useState("");
   const [reviewAmount, setReviewAmount] = useState("");
@@ -414,9 +422,11 @@ export default function ComprobantesPage() {
 
   async function review(decision: "approve" | "reject") {
     if (!reviewing) return;
+    const isVes = reviewing.currency === "VES";
     const correctedAmount = Number(reviewAmount);
-    const amountToApply =
-      Number.isFinite(correctedAmount) && correctedAmount > 0
+    const amountToApply = isVes
+      ? Number(reviewing.amount)
+      : Number.isFinite(correctedAmount) && correctedAmount > 0
         ? correctedAmount
         : Number(reviewing.amount);
 
@@ -426,7 +436,7 @@ export default function ComprobantesPage() {
         : "las cuotas abiertas, de la más antigua a la más nueva";
       if (
         !window.confirm(
-          `Se aplicará ${formatUsd(amountToApply)} a ${where} de ${reviewing.debtor_name ?? "el deudor"}. Esta acción no se puede deshacer. ¿Continuar?`,
+          `Se aplicará ${formatUsd(amountToApply)} a ${where} de ${reviewing.debtor_name ?? "el deudor"}. Se guardará el rastro para poder anularlo con motivo. ¿Continuar?`,
         )
       ) {
         return;
@@ -446,10 +456,13 @@ export default function ComprobantesPage() {
             notes: reviewNotes.trim() || undefined,
             ...(decision === "approve"
               ? {
-                  amount: amountToApply,
+                  // En bolívares el monto y la tasa los fijó el
+                  // servidor al recibir el comprobante: no se editan.
+                  ...(isVes
+                    ? {}
+                    : { amount: amountToApply, paid_at: reviewPaidAt || undefined }),
                   reference: reviewReference.trim() || undefined,
                   bank: reviewBank.trim() || undefined,
-                  paid_at: reviewPaidAt || undefined,
                 }
               : {}),
           }),
@@ -473,10 +486,34 @@ export default function ComprobantesPage() {
     }
   }
 
+  async function voidReceipt(reason: string) {
+    if (!voidingReceipt) return;
+    const res = await fetch(
+      `/api/cobranza/comprobantes/${voidingReceipt.id}/void`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      },
+    );
+    const json = (await res.json()) as {
+      result?: { payments_deleted?: number };
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(json.error ?? "No se pudo anular el comprobante.");
+    }
+    toast.success(
+      `Comprobante anulado. Se revirtieron ${json.result?.payments_deleted ?? 0} pago(s).`,
+    );
+    setVoidingReceipt(null);
+    await loadReceipts(status);
+  }
+
   const tabCount = useCallback(
     (value: ReceiptStatus | "all") =>
       value === "all"
-        ? counts.pending + counts.approved + counts.rejected
+        ? counts.pending + counts.approved + counts.rejected + counts.voided
         : counts[value],
     [counts],
   );
@@ -632,6 +669,14 @@ export default function ComprobantesPage() {
                       >
                         {receiptStatusLabel(receipt.status)}
                       </span>
+                      {receipt.status === "voided" ? (
+                        <span
+                          className="mt-1 block max-w-[220px] truncate text-[10px] text-muted-foreground"
+                          title={receipt.void_reason ?? undefined}
+                        >
+                          {receipt.void_reason ?? "sin motivo registrado"}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-2 text-right">
                       {receipt.status === "pending" ? (
@@ -643,11 +688,25 @@ export default function ComprobantesPage() {
                         >
                           Revisar
                         </Button>
+                      ) : receipt.status === "approved" && canEdit ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setVoidingReceipt(receipt)}
+                        >
+                          <Undo2 className="mr-1.5 h-3.5 w-3.5" />
+                          Anular
+                        </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground">
-                          {receipt.reviewed_at
-                            ? formatDate(receipt.reviewed_at)
-                            : "—"}
+                          {receipt.status === "voided"
+                            ? receipt.voided_at
+                              ? `Anulado ${formatDate(receipt.voided_at)}`
+                              : "Anulado"
+                            : receipt.reviewed_at
+                              ? formatDate(receipt.reviewed_at)
+                              : "—"}
                         </span>
                       )}
                     </td>
@@ -709,14 +768,22 @@ export default function ComprobantesPage() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
-                <Label className="text-muted-foreground">Monto (USD)</Label>
+                <Label className="text-muted-foreground">
+                  {reviewing.currency === "VES"
+                    ? "Equivalente aplicado (USD)"
+                    : "Monto (USD)"}
+                </Label>
                 <Input
                   type="number"
                   min="0.01"
                   step="0.01"
-                  value={reviewAmount}
+                  value={
+                    reviewing.currency === "VES"
+                      ? String(Number(reviewing.amount) || 0)
+                      : reviewAmount
+                  }
                   onChange={(event) => setReviewAmount(event.target.value)}
-                  disabled={reviewingBusy}
+                  disabled={reviewingBusy || reviewing.currency === "VES"}
                 />
               </div>
               <div className="space-y-2">
@@ -745,13 +812,14 @@ export default function ComprobantesPage() {
                   type="date"
                   value={reviewPaidAt}
                   onChange={(event) => setReviewPaidAt(event.target.value)}
-                  disabled={reviewingBusy}
+                  disabled={reviewingBusy || reviewing.currency === "VES"}
                 />
               </div>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Corrige lo que el OCR haya leído mal antes de aprobar. El monto
-              siempre se aplica en USD.
+              {reviewing.currency === "VES"
+                ? "Comprobante en bolívares: el equivalente en USD y la tasa los calculó el servidor. Si el monto o la fecha están mal, recházalo y pide que lo reenvíen."
+                : "Corrige lo que el OCR haya leído mal antes de aprobar. El monto siempre se aplica en USD."}
             </p>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -1353,9 +1421,9 @@ export default function ComprobantesPage() {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Solo se capturan montos en USD (o sin moneda legible). Un
-              comprobante en bolívares se deja en el chat para que un humano
-              aplique la tasa y lo registre.
+              La captura acepta pagos en dólares y en bolívares. En bolívares se
+              usa la tasa del negocio; si no hay tasa registrada, el comprobante
+              queda para revisión humana y no se aplica nada.
             </p>
           </div>
         )}
@@ -1364,8 +1432,32 @@ export default function ComprobantesPage() {
       <p className="text-xs text-muted-foreground">
         La página pública no muestra documento, teléfono ni correo del deudor.
         Aprobar un comprobante registra el pago en la cartera con la referencia
-        bancaria; rechazarlo no toca saldos.
+        bancaria; rechazarlo no toca saldos. Un comprobante aprobado se puede
+        anular con motivo: se revierten sus pagos y queda el rastro en la
+        bitácora.
       </p>
+
+      <VoidReasonDialog
+        open={Boolean(voidingReceipt)}
+        onOpenChange={(open) => {
+          if (!open) setVoidingReceipt(null);
+        }}
+        title="Anular comprobante"
+        confirmLabel="Anular y revertir pagos"
+        description={
+          voidingReceipt ? (
+            <>
+              Se revertirán {moneyPrimaryLabel(voidingReceipt)}
+              {moneySecondaryLabel(voidingReceipt)
+                ? ` (${moneySecondaryLabel(voidingReceipt)})`
+                : ""}{" "}
+              de {voidingReceipt.debtor_name ?? "el deudor"} y la cartera
+              volverá a quedar como antes de aprobarlo.
+            </>
+          ) : null
+        }
+        onConfirm={voidReceipt}
+      />
     </div>
   );
 }

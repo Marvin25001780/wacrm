@@ -856,7 +856,7 @@ Reutilizar:
 | `/cobranza/supervision` | Tablero del supervisor: carga y productividad por gestor, promesas por vencer, reparto de la cartera sin asignar y respuestas de WhatsApp pendientes por gestor, con SLA de primera respuesta (128/129). Implementada en la migración 126; ver `docs/supervision-cobranza.md`. |
 | `/cobranza/acuerdos` | Lista y calendario de PTP, filtros por estado y gestor, acciones de resolver. |
 | `/cobranza/importar` | Stepper: archivo → mapeo → validación → commit → resumen. |
-| `/cobranza/comprobantes` | Enlaces de pago, bandeja de comprobantes pendientes y datos bancarios públicos (135/136). Acepta pagos en USD y en bolívares con la tasa del negocio (141). Ver `docs/enlaces-pago-y-comprobantes.md` y `docs/cobros-bolivares.md`. |
+| `/cobranza/comprobantes` | Enlaces de pago, bandeja de comprobantes pendientes y datos bancarios públicos (135/136). Acepta pagos en USD y en bolívares con la tasa del negocio (141) y permite anular un comprobante aprobado con motivo (142). Ver `docs/enlaces-pago-y-comprobantes.md`, `docs/cobros-bolivares.md` y `docs/correccion-de-pagos.md`. |
 | `/cobranza/conciliacion` | Importa el estado de cuenta del banco, cruza por referencia + monto + fecha y aprueba en lote lo conciliado (139). Ver `docs/conciliacion-bancaria.md`. |
 | `/portal/[token]` | Portal público del deudor: saldo, créditos, cuotas, pagos y datos de pago con un enlace firmado (140). Ver `docs/portal-cliente.md`. |
 | `/cobranza/reportes` | Aging, recuperación, PTP, canales, ranking, comisiones; export CSV. |
@@ -967,7 +967,7 @@ Detalle operativo en `docs/contactabilidad-cobranza.md`.
 - RLS en todas las tablas; ningún acceso cruzado entre cuentas.
 - `collection_import_batches` y `collection_import_rows` contienen PII: solo `agent+` puede leerlas; los archivos originales van a un bucket privado con URL firmada y retención configurable (30/90 días).
 - Adjuntar `audit_row()` a: `collection_debtors`, `collection_credits`, `collection_installments`, `collection_payments`, `collection_promises`, `collection_policies`, `collection_commission_rules`, `collection_import_batches`.
-- Borrado de pagos y cambios de política: solo admin, con motivo obligatorio.
+- Borrado de pagos y cambios de política: solo admin, con motivo obligatorio. Implementado en la 142: un pago suelto se anula con motivo y deja snapshot en `collection_money_corrections`; un comprobante aprobado se anula completo. Ver `docs/correccion-de-pagos.md`.
 - No registrar números de tarjeta ni datos bancarios completos.
 - Los logs de importación no deben imprimir filas completas en producción; solo conteos y códigos de error.
 
