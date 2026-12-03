@@ -14,7 +14,7 @@ import { pickExchangeRate, type ExchangeRateRow } from "@/lib/collections/exchan
 import { parseCollectionFile } from "@/lib/collections/import/parse";
 import { round2 } from "@/lib/pos/money";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 /**
  * POST /api/cobranza/conciliacion/import
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     }
     if (file.size > MAX_FILE_BYTES) {
       return NextResponse.json(
-        { error: "El archivo supera el límite de 10 MB." },
+        { error: "El archivo supera el límite de 25 MB." },
         { status: 400 }
       );
     }

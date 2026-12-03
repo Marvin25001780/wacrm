@@ -33,6 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { createClient } from "@/lib/supabase/client";
+import { fetchAllPages } from "@/lib/supabase/fetch-all";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 import { agingRows } from "@/lib/collections/aging";
@@ -67,46 +68,74 @@ export default function CobranzaPage() {
     setLoading(true);
     const monthStart = `${todayIso().slice(0, 7)}-01`;
 
-    const [debtorsRes, agingRes, paymentsRes, promisesRes, recoveredRes] = await Promise.all([
-      supabase
-        .from("v_collection_debtor_summary")
-        .select("*")
-        .order("priority_score", { ascending: false })
-        .limit(1000),
-      supabase.from("v_collection_aging").select("*").maybeSingle(),
-      supabase
-        .from("collection_payments")
-        .select("*, debtor:collection_debtors(name)")
-        .order("paid_at", { ascending: false })
-        .limit(8),
-      supabase.from("collection_promises").select("*").limit(1000),
-      supabase
-        .from("collection_payments")
-        .select("amount")
-        .gte("paid_at", monthStart)
-        .limit(5000),
-    ]);
+    const [debtorsResult, agingRes, paymentsRes, promisesResult, recoveredResult] =
+      await Promise.all([
+        fetchAllPages<CollectionDebtorSummary>(
+          (from, to) =>
+            supabase
+              .from("v_collection_debtor_summary")
+              .select("*")
+              .order("priority_score", { ascending: false })
+              .order("created_at", { ascending: true })
+              .order("id", { ascending: true })
+              .range(from, to),
+          { maxRows: 20_000 },
+        ),
+        supabase.from("v_collection_aging").select("*").maybeSingle(),
+        supabase
+          .from("collection_payments")
+          .select("*, debtor:collection_debtors(name)")
+          .order("paid_at", { ascending: false })
+          .limit(8),
+        fetchAllPages<CollectionPromise>(
+          (from, to) =>
+            supabase
+              .from("collection_promises")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: true })
+              .range(from, to),
+          { maxRows: 20_000 },
+        ),
+        fetchAllPages<{ amount: number }>(
+          (from, to) =>
+            supabase
+              .from("collection_payments")
+              .select("amount")
+              .gte("paid_at", monthStart)
+              .order("id", { ascending: true })
+              .range(from, to),
+          { maxRows: 20_000 },
+        ),
+      ]);
 
     setLoading(false);
 
-    if (debtorsRes.error || agingRes.error || paymentsRes.error || promisesRes.error) {
+    if (
+      debtorsResult.error ||
+      agingRes.error ||
+      paymentsRes.error ||
+      promisesResult.error ||
+      recoveredResult.error
+    ) {
       console.error("[cobranza] load error", {
-        debtors: debtorsRes.error,
+        debtors: debtorsResult.error,
         aging: agingRes.error,
         payments: paymentsRes.error,
-        promises: promisesRes.error,
+        promises: promisesResult.error,
+        recovered: recoveredResult.error,
       });
       toast.error("No se pudo cargar el panel de cobranza");
       return;
     }
 
-    setDebtors((debtorsRes.data ?? []) as CollectionDebtorSummary[]);
+    setDebtors(debtorsResult.rows);
     setAging((agingRes.data ?? null) as CollectionAgingRow | null);
     setPayments((paymentsRes.data ?? []) as RecentPayment[]);
-    setPromises((promisesRes.data ?? []) as CollectionPromise[]);
+    setPromises(promisesResult.rows);
     setMonthRecovered(
-      (recoveredRes.data ?? []).reduce(
-        (sum, row) => sum + (Number((row as { amount: number }).amount) || 0),
+      recoveredResult.rows.reduce(
+        (sum, row) => sum + (Number(row.amount) || 0),
         0,
       ),
     );

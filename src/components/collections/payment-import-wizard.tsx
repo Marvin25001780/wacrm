@@ -234,7 +234,7 @@ export function PaymentImportWizard() {
             <div>
               <h2 className="text-sm font-semibold text-foreground">Sube los pagos</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Excel (.xlsx) o CSV (.csv) de hasta 10 MB. Cada fila es un pago aplicado a una
+                Excel (.xlsx) o CSV (.csv) de hasta 25 MB y 20.000 filas. Cada fila es un pago aplicado a una
                 cuota concreta (folio + número de cuota).
               </p>
             </div>

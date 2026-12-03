@@ -20,6 +20,7 @@ import { DebtorTable } from "@/components/collections/debtor-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
+import { fetchAllPages } from "@/lib/supabase/fetch-all";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 import { formatUsd } from "@/lib/collections/format";
@@ -31,6 +32,11 @@ import {
 import { cn } from "@/lib/utils";
 
 type SortKey = "priority" | "balance" | "overdue" | "name";
+
+/** Tope de filas que la pantalla carga en memoria. */
+const MAX_DEBTORS = 20_000;
+/** Filas visibles por página de la tabla. */
+const VIEW_PAGE_SIZE = 100;
 
 const selectClass =
   "h-9 rounded-lg border border-border bg-muted px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -47,6 +53,8 @@ export default function CarteraPage() {
   const [loading, setLoading] = useState(true);
   const [recomputing, setRecomputing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState(false);
+  const [page, setPage] = useState(0);
 
   const [search, setSearch] = useState("");
   const [portfolio, setPortfolio] = useState("all");
@@ -58,17 +66,24 @@ export default function CarteraPage() {
   useEffect(() => {
     // El wizard enlaza aquí con ?portfolio=<id> tras importar.
     const requested = new URLSearchParams(window.location.search).get("portfolio");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (requested) setPortfolio(requested);
   }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [debtorsRes, profilesRes, portfoliosRes] = await Promise.all([
-      supabase
-        .from("v_collection_debtor_summary")
-        .select("*")
-        .order("priority_score", { ascending: false })
-        .limit(1000),
+    const [debtorsResult, profilesRes, portfoliosRes] = await Promise.all([
+      fetchAllPages<CollectionDebtorSummary>(
+        (from, to) =>
+          supabase
+            .from("v_collection_debtor_summary")
+            .select("*")
+            .order("priority_score", { ascending: false })
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        { maxRows: MAX_DEBTORS },
+      ),
       supabase.from("profiles").select("id, full_name, email"),
       supabase
         .from("collection_portfolios")
@@ -77,15 +92,16 @@ export default function CarteraPage() {
     ]);
     setLoading(false);
 
-    if (debtorsRes.error) {
-      console.error("[cobranza/cartera] load error", debtorsRes.error);
-      setLoadError(debtorsRes.error.message);
+    if (debtorsResult.error) {
+      console.error("[cobranza/cartera] load error", debtorsResult.error);
+      setLoadError(debtorsResult.error.message);
       toast.error("No se pudo cargar la cartera");
       return;
     }
 
     setLoadError(null);
-    setRows((debtorsRes.data ?? []) as CollectionDebtorSummary[]);
+    setRows(debtorsResult.rows);
+    setTruncated(debtorsResult.truncated);
     setPortfolios((portfoliosRes.data ?? []) as { id: string; name: string }[]);
 
     const map: Record<string, string> = {};
@@ -143,6 +159,13 @@ export default function CarteraPage() {
     [filtered],
   );
 
+  const pageCount = Math.max(1, Math.ceil(filtered.length / VIEW_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleRows = filtered.slice(
+    currentPage * VIEW_PAGE_SIZE,
+    (currentPage + 1) * VIEW_PAGE_SIZE,
+  );
+
   async function recompute() {
     setRecomputing(true);
     try {
@@ -165,6 +188,7 @@ export default function CarteraPage() {
     setStatus("all");
     setOverdueOnly(false);
     setSort("priority");
+    setPage(0);
   }
 
   const hasFilters =
@@ -181,7 +205,9 @@ export default function CarteraPage() {
           <h1 className="text-xl font-semibold text-foreground">Cartera</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Deudores, saldos y prioridad de gestión.
-            {rows.length >= 1000 ? " Mostrando los primeros 1.000." : ""}
+            {truncated
+              ? " Mostrando los primeros 20.000; acota los filtros."
+              : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -250,7 +276,10 @@ export default function CarteraPage() {
             <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(0);
+              }}
               placeholder="Buscar por nombre, documento, teléfono o email"
               className="pl-8"
             />
@@ -258,7 +287,10 @@ export default function CarteraPage() {
 
           <select
             value={portfolio}
-            onChange={(event) => setPortfolio(event.target.value)}
+            onChange={(event) => {
+              setPortfolio(event.target.value);
+              setPage(0);
+            }}
             className={selectClass}
             aria-label="Cartera"
           >
@@ -272,7 +304,10 @@ export default function CarteraPage() {
 
           <select
             value={segment}
-            onChange={(event) => setSegment(event.target.value)}
+            onChange={(event) => {
+              setSegment(event.target.value);
+              setPage(0);
+            }}
             className={selectClass}
             aria-label="Segmento"
           >
@@ -286,7 +321,10 @@ export default function CarteraPage() {
 
           <select
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(0);
+            }}
             className={selectClass}
             aria-label="Estado"
           >
@@ -300,7 +338,10 @@ export default function CarteraPage() {
 
           <select
             value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
+            onChange={(event) => {
+              setSort(event.target.value as SortKey);
+              setPage(0);
+            }}
             className={selectClass}
             aria-label="Orden"
           >
@@ -314,7 +355,10 @@ export default function CarteraPage() {
             <input
               type="checkbox"
               checked={overdueOnly}
-              onChange={(event) => setOverdueOnly(event.target.checked)}
+              onChange={(event) => {
+                setOverdueOnly(event.target.checked);
+                setPage(0);
+              }}
               className="h-3.5 w-3.5 accent-primary"
             />
             Solo vencidos
@@ -355,11 +399,40 @@ export default function CarteraPage() {
             </div>
           ) : (
             <DebtorTable
-              rows={filtered}
+              rows={visibleRows}
               loading={loading}
               assigneeNames={assignees}
             />
           )}
+
+          {filtered.length > VIEW_PAGE_SIZE ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-2 pt-3 text-sm text-muted-foreground">
+              <span>
+                Página {currentPage + 1} de {pageCount} · {filtered.length}{" "}
+                deudor(es)
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={currentPage === 0}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={currentPage >= pageCount - 1}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

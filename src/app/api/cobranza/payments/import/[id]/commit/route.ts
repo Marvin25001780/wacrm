@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
+import { fetchAllPages } from "@/lib/supabase/fetch-all";
 import type { CollectionPaymentNormalizedRow } from "@/types/collections";
 
 export const runtime = "nodejs";
@@ -10,6 +11,15 @@ interface PaymentRow {
   row_number: number;
   normalized: CollectionPaymentNormalizedRow | null;
   status: string;
+}
+
+function isMissingFunction(code: string | undefined, message: string): boolean {
+  return (
+    code === "PGRST202" ||
+    code === "42883" ||
+    message.includes("Could not find the function") ||
+    message.includes("function public.collection_payment_import_commit")
+  );
 }
 
 export async function POST(
@@ -36,16 +46,43 @@ export async function POST(
       );
     }
 
-    const { data: rows, error: rowsError } = await ctx.supabase
-      .from("collection_payment_import_rows")
-      .select("id, row_number, normalized, status")
-      .eq("batch_id", id)
-      .in("status", ["valid", "warning"])
-      .order("row_number", { ascending: true });
+    // Camino rápido (migración 143): todo el lote dentro de la base,
+    // sin una petición HTTP por fila. Es el único que aguanta miles
+    // de pagos dentro del tiempo de respuesta.
+    const rpc = await ctx.supabase.rpc("collection_payment_import_commit", {
+      p_batch_id: id,
+    });
 
-    if (rowsError) throw rowsError;
+    if (!rpc.error) {
+      return NextResponse.json({ summary: rpc.data });
+    }
 
-    const pending = (rows ?? []) as PaymentRow[];
+    if (!isMissingFunction(rpc.error.code, rpc.error.message)) {
+      return NextResponse.json({ error: rpc.error.message }, { status: 400 });
+    }
+
+    // Respaldo para bases sin la 143.
+    const rowsResult = await fetchAllPages<PaymentRow>(
+      (from, to) =>
+        ctx.supabase
+          .from("collection_payment_import_rows")
+          .select("id, row_number, normalized, status")
+          .eq("batch_id", id)
+          .in("status", ["valid", "warning"])
+          .order("row_number", { ascending: true })
+          .range(from, to),
+      { maxRows: 20_000 },
+    );
+
+    if (rowsResult.error) throw new Error(rowsResult.error.message);
+    if (rowsResult.truncated) {
+      return NextResponse.json(
+        { error: "El lote supera las 20.000 filas." },
+        { status: 400 },
+      );
+    }
+
+    const pending = rowsResult.rows;
     let created = 0;
     let totalAmount = 0;
     let errors = 0;

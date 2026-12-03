@@ -253,7 +253,7 @@ export function ImportWizard() {
             <div>
               <h2 className="text-sm font-semibold text-foreground">Sube la cartera</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Excel (.xlsx) o CSV (.csv) de hasta 10 MB. La primera fila debe tener los
+                Excel (.xlsx) o CSV (.csv) de hasta 25 MB y 20.000 filas. La primera fila debe tener los
                 encabezados.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">

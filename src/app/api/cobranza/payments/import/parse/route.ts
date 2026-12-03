@@ -8,7 +8,7 @@ import type { ParsedSheet } from "@/types/collections";
 
 export const runtime = "nodejs";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const file = form.get("file");
     if (!(file instanceof File)) return badRequest("Adjunta un archivo .xlsx o .csv.");
     if (file.size === 0) return badRequest("El archivo está vacío.");
-    if (file.size > MAX_FILE_BYTES) return badRequest("El archivo supera el límite de 10 MB.");
+    if (file.size > MAX_FILE_BYTES) return badRequest("El archivo supera el límite de 25 MB.");
 
     let fileType: "xlsx" | "csv";
     let sheet: ParsedSheet;

@@ -681,6 +681,12 @@ El drag & drop solo cambia entre estados permitidos; si no, se rechaza. El pipel
 5. Validar filas → preview con errores/advertencias
 6. Confirmar → POST /api/cobranza/import/[id]/commit → RPC transaccional
 7. Resumen: creados / actualizados / omitidos / errores
+
+Límites vigentes: 20.000 filas y 25 MB por archivo. La lectura del lote
+se pagina de 1.000 en 1.000 porque PostgREST corta ahí por defecto; el
+commit de pagos corre dentro de la base (143) y el de cartera tiene
+300 s de margen. Si un lote supera las 20.000 filas, se rechaza antes
+de confirmar.
 ```
 
 > **Número de cuota vacío.** Si la columna viene vacía y cada folio tiene
@@ -757,7 +763,8 @@ v1: **anulación lógica**, no borrado. El batch pasa a `cancelled` y las cuotas
 |---|---|---|
 | `POST` | `/api/cobranza/import/parse` | Subir y parsear archivo |
 | `POST` | `/api/cobranza/import/[id]/validate` | Aplicar mapeo y validar |
-| `POST` | `/api/cobranza/import/[id]/commit` | Confirmar importación |
+| `POST` | `/api/cobranza/import/[id]/commit` | Confirmar importación de cartera |
+| `POST` | `/api/cobranza/payments/import/[id]/commit` | Confirmar importación de pagos (143) |
 | `POST` | `/api/cobranza/import/[id]/cancel` | Anular lote |
 | `POST` | `/api/cobranza/priorities/recompute` | Recalcular cola |
 | `POST` | `/api/cobranza/promises/[id]/resolve` | Marcar PTP cumplida/rota/cancelada |
@@ -772,7 +779,8 @@ Las operaciones CRUD simples (deudor, crédito, cuota, política) usan Supabase 
 | RPC | Tipo | Uso |
 |---|---|---|
 | `collection_recompute_priorities(p_account_id UUID)` | `SECURITY DEFINER` | Recalcular score y razón |
-| `collection_import_commit(p_batch_id UUID)` | `SECURITY DEFINER` | Importación transaccional |
+| `collection_import_commit(p_batch_id UUID)` | `SECURITY DEFINER` | Importación transaccional de cartera |
+| `collection_payment_import_commit(p_batch_id UUID)` | `SECURITY DEFINER` | Importación transaccional de pagos (143) |
 | `collection_register_payments(p_account_id UUID, p_payload JSONB)` | `SECURITY DEFINER` | Varios pagos atómicos |
 | `collection_resolve_promise(p_promise_id UUID, p_status TEXT)` | `SECURITY DEFINER` | Cambio de estado validado |
 | `collection_apply_discount(p_credit_id UUID, p_pct NUMERIC)` | `SECURITY DEFINER` | Validar quita contra política |
@@ -1032,7 +1040,7 @@ No se toca el webhook de Evolution, ni `ENCRYPTION_KEY`, ni las claves de IA.
 
 ### Manual / E2E
 
-- Importar 1,000 filas con 5% de errores.
+- Importar 20.000 filas con 5% de errores.
 - Reimportar el mismo archivo y verificar que no duplica.
 - Registrar pago parcial y total; verificar estados.
 - Crear PTP, romperla y ver el pipeline.
@@ -1063,7 +1071,7 @@ No se toca el webhook de Evolution, ni `ENCRYPTION_KEY`, ni las claves de IA.
 
 **Criterio de aceptación**
 
-- Se puede cargar un Excel real de 1,000 filas, corregir errores y ver la cartera sin duplicados.
+- Se puede cargar un Excel real de 20.000 filas, corregir errores y ver la cartera sin duplicados.
 - Un deudor con 3 créditos y 12 cuotas aparece una sola vez.
 - Los saldos y estados cuadran con el archivo.
 
@@ -1129,7 +1137,7 @@ No se toca el webhook de Evolution, ni `ENCRYPTION_KEY`, ni las claves de IA.
 | Archivos Excel heterogéneos | Diccionario de alias + presets por cuenta + preview obligatorio. |
 | Teléfonos sin país | `country_code` configurable; advertencia si no se puede normalizar. |
 | Duplicados de deudores | Clave por documento; fallback nombre + teléfono con advertencia. |
-| Importaciones enormes | Procesar por lotes de 500 filas; límite de 10 MB por archivo. |
+| Importaciones enormes | Procesar por lotes de 500 filas; hasta 20.000 filas y 25 MB por archivo (143). Los commits tienen 300 s de margen; las lecturas se paginan de 1.000 en 1.000. |
 | PII en logs | No loggear filas completas; solo conteos y códigos. |
 | Baja adopción por falta de marcador | Consola simple, un clic para registrar; `tel:` como apoyo. |
 | Políticas mal configuradas | Validación en servidor + valores por defecto conservadores. |
