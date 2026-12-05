@@ -5,6 +5,12 @@ import type { ParsedSheet } from "@/types/collections";
 
 const MAX_ROWS = 20_000;
 const MAX_COLUMNS = 200;
+/**
+ * Una cuota necesita al menos nombre, folio y monto (o fecha): una
+ * fila con menos de 3 celdas no puede validar. Se descarta para que
+ * los archivos con filas de relleno no consuman el límite de 20.000.
+ */
+const MIN_ROW_CELLS = 3;
 
 interface ExcelCellObject {
   richText?: { text: string }[];
@@ -106,25 +112,30 @@ async function parseExcel(buffer: ArrayBuffer): Promise<ParsedSheet> {
   );
 
   const rows: Record<string, unknown>[] = [];
+  let ignoredRows = 0;
 
   for (let rowNumber = headerRowNumber + 1; rowNumber <= rowCount; rowNumber += 1) {
     const row = worksheet.getRow(rowNumber);
     const record: Record<string, unknown> = {};
-    let hasValue = false;
+    let filled = 0;
 
     for (let column = 1; column <= columnCount; column += 1) {
       const value = cellToValue(row.getCell(column));
       record[headers[column - 1]] = value;
-      if (value != null && String(value).trim() !== "") hasValue = true;
+      if (value != null && String(value).trim() !== "") filled += 1;
     }
 
-    if (hasValue) rows.push(record);
+    if (filled >= MIN_ROW_CELLS) rows.push(record);
+    else if (filled > 0) ignoredRows += 1;
+
     if (rows.length > MAX_ROWS) {
-      throw new Error(`El archivo supera el límite de ${MAX_ROWS} filas.`);
+      throw new Error(
+        `El archivo tiene más de ${MAX_ROWS} filas de datos. Divídelo o elimina filas vacías.`,
+      );
     }
   }
 
-  return { headers, rows };
+  return { headers, rows, ignoredRows };
 }
 
 /** Cuenta separadores fuera de comillas para elegir el delimitador. */
@@ -205,19 +216,30 @@ function parseCsvBuffer(buffer: ArrayBuffer): ParsedSheet {
   if (data.length === 0) throw new Error("El archivo no contiene filas de datos.");
 
   const headers = dedupeHeaders(data[0].slice(0, MAX_COLUMNS));
-  const rows = data.slice(1).map((values) => {
+  const rows: Record<string, unknown>[] = [];
+  let ignoredRows = 0;
+
+  for (const values of data.slice(1)) {
+    const filled = values.filter((cell) => String(cell ?? "").trim() !== "").length;
+    if (filled < MIN_ROW_CELLS) {
+      if (filled > 0) ignoredRows += 1;
+      continue;
+    }
+
     const record: Record<string, unknown> = {};
     headers.forEach((header, index) => {
       record[header] = sanitize(String(values[index] ?? ""));
     });
-    return record;
-  });
-
-  if (rows.length > MAX_ROWS) {
-    throw new Error(`El archivo supera el límite de ${MAX_ROWS} filas.`);
+    rows.push(record);
   }
 
-  return { headers, rows };
+  if (rows.length > MAX_ROWS) {
+    throw new Error(
+      `El archivo tiene ${rows.length.toLocaleString("es-VE")} filas de datos y el límite es ${MAX_ROWS.toLocaleString("es-VE")}. Divídelo en dos archivos.`,
+    );
+  }
+
+  return { headers, rows, ignoredRows };
 }
 
 export function fileTypeFromName(fileName: string): "xlsx" | "csv" {

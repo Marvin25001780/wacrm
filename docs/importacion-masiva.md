@@ -32,6 +32,13 @@ al mostrarse.
   página. Los filtros y los totales se calculan sobre todo lo cargado.
 - **Panel**: deudores, PTP y pagos del mes se leen paginados, para que los
   totales no se queden en las primeras 1.000 filas.
+- **Filas de relleno**: una fila con menos de 3 celdas no puede ser una cuota
+  (le faltan nombre, folio o monto). El parser la descarta antes de contar el
+  límite de 20.000 y la reporta como “filas vacías ignoradas” en pantalla. Un
+  archivo de 66.000 líneas con 56.000 filas de relleno entra como ~10.000.
+- **Cuota 0**: si el sistema de origen numera las cuotas desde 0, el 0 se
+  trata como vacío y se numera 1, 2, 3… por folio según el vencimiento. Queda
+  como advertencia en la vista previa.
 
 ## Flujo
 

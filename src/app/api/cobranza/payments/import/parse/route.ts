@@ -86,6 +86,7 @@ export async function POST(request: Request) {
       headers: sheet.headers,
       mapping,
       rowCount: sheet.rows.length,
+      ignoredRows: sheet.ignoredRows ?? 0,
       sample: sheet.rows.slice(0, 25),
     });
   } catch (error) {

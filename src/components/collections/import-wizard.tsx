@@ -52,6 +52,7 @@ interface ParseResult {
   headers: string[];
   mapping: ImportColumnMapping;
   rowCount: number;
+  ignoredRows?: number;
   sample: Record<string, unknown>[];
 }
 
@@ -91,6 +92,7 @@ export function ImportWizard() {
   const [mapping, setMapping] = useState<ImportColumnMapping>({});
   const [sample, setSample] = useState<Record<string, unknown>[]>([]);
   const [rowCount, setRowCount] = useState(0);
+  const [ignoredRows, setIgnoredRows] = useState(0);
   const [portfolioId, setPortfolioId] = useState<string | null>(null);
   const [showOptional, setShowOptional] = useState(false);
 
@@ -110,6 +112,7 @@ export function ImportWizard() {
     setMapping({});
     setSample([]);
     setRowCount(0);
+    setIgnoredRows(0);
     setPortfolioId(null);
     setShowOptional(false);
     setPreview(null);
@@ -146,8 +149,13 @@ export function ImportWizard() {
       setMapping(json.mapping ?? {});
       setSample(json.sample ?? []);
       setRowCount(json.rowCount ?? 0);
+      setIgnoredRows(json.ignoredRows ?? 0);
       setStep("mapping");
-      toast.success(`Archivo analizado: ${json.rowCount ?? 0} filas.`);
+      toast.success(
+        `Archivo analizado: ${json.rowCount ?? 0} filas.${
+          json.ignoredRows ? ` ${json.ignoredRows} vacías ignoradas.` : ""
+        }`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo leer el archivo.");
     } finally {
@@ -262,9 +270,10 @@ export function ImportWizard() {
                 número de cuota del 1 al 12. Si solo cargas las vencidas, sube solo esas.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Si dejas vacío <span className="font-medium text-foreground">Número de cuota</span>,
-                se numera 1, 2, 3… por folio según la fecha de vencimiento (te lo avisamos en la
-                vista previa). Borra la fila de ejemplo (Juan Pérez / CR-001) antes de subir.
+                Si dejas vacío (o en 0) el{" "}
+                <span className="font-medium text-foreground">Número de cuota</span>, se numera 1,
+                2, 3… por folio según la fecha de vencimiento (te lo avisamos en la vista previa).
+                Borra la fila de ejemplo (Juan Pérez / CR-001) antes de subir.
               </p>
             </div>
           </div>
@@ -327,6 +336,9 @@ export function ImportWizard() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   Detectamos {headers.length} columnas y {rowCount} filas. Revisa que cada campo
                   apunte a la columna correcta.
+                  {ignoredRows > 0
+                    ? ` Se ignoraron ${ignoredRows} filas vacías o sin datos suficientes.`
+                    : ""}
                 </p>
               </div>
               <Button type="button" variant="outline" onClick={reset}>
@@ -624,12 +636,14 @@ function MappingField({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-muted-foreground">
+      <Label htmlFor={`map-${field.key}`} className="text-muted-foreground">
         {field.label}
         {field.required ? <span className="ml-1 text-red-400">*</span> : null}
       </Label>
       <select
+        id={`map-${field.key}`}
         value={value}
+        aria-required={field.required}
         onChange={(event) => onChange(event.target.value)}
         className={cn(selectClass, !value && field.required && "border-amber-500/50")}
       >

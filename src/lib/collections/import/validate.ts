@@ -45,7 +45,10 @@ function inferInstallmentNumbers(
   for (const indexes of groups.values()) {
     const allEmpty = indexes.every((index) => {
       const header = mapping.installment_number;
-      return cellText(header ? rows[index][header] : "") === "";
+      const value = cellText(header ? rows[index][header] : "");
+      // Un 0 suele ser la cuota de un crédito de una sola cuota que el
+      // sistema de origen no numeró. Se trata como vacío y se numera.
+      return value === "" || value === "0";
     });
     if (!allEmpty) continue;
 

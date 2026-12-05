@@ -100,6 +100,23 @@ describe("plantilla de cartera", () => {
     expect(preview.rows[1].warnings.join(" ")).toMatch(/Cuota 1 asignada automáticamente/);
   });
 
+  it("trata la cuota 0 como vacía y la numera por vencimiento", () => {
+    const mapping = autoMapColumns(TEMPLATE_FIELDS.map((field) => field.label));
+    const sheet = {
+      headers: TEMPLATE_FIELDS.map((field) => field.label),
+      rows: [
+        templateRow({ "Número de cuota": "0", "Fecha de vencimiento": "2026-02-15" }),
+        templateRow({ "Número de cuota": "0", "Fecha de vencimiento": "2026-01-15" }),
+      ],
+    };
+
+    const preview = buildImportPreview(sheet, mapping);
+
+    expect(preview.summary.error).toBe(0);
+    expect(preview.rows.map((row) => row.normalized?.installment_number)).toEqual([2, 1]);
+    expect(preview.rows[0].warnings.join(" ")).toMatch(/Cuota 2 asignada automáticamente/);
+  });
+
   it("no adivina la cuota si el folio mezcla filas numeradas y vacías", () => {
     const mapping = autoMapColumns(TEMPLATE_FIELDS.map((field) => field.label));
     const sheet = {
@@ -167,14 +184,26 @@ describe("lectura de archivos", () => {
   });
 
   it("acepta la línea sep= que agrega Excel", async () => {
-    const csv = "sep=;\nDocumento;Nombre del deudor\nV-1;Ana\n";
+    const csv = "sep=;\nDocumento;Nombre del deudor;Total de la cuota\nV-1;Ana;10\n";
     const sheet = await parseCollectionFile(
       "cartera.csv",
       new TextEncoder().encode(csv).buffer,
     );
 
-    expect(sheet.headers).toEqual(["Documento", "Nombre del deudor"]);
+    expect(sheet.headers).toEqual(["Documento", "Nombre del deudor", "Total de la cuota"]);
     expect(sheet.rows[0].Documento).toBe("V-1");
+  });
+
+  it("descarta las filas de relleno y las informa", async () => {
+    const csv =
+      "Documento;Nombre del deudor;Folio del crédito;Número de cuota;Fecha de vencimiento;Total de la cuota\n" +
+      "V-1;Ana;CR-1;1;2026-01-15;10\n" +
+      ";4121234567;;;;0\n" +
+      ";4121234568;;;;0\n";
+    const sheet = await parseCollectionFile("cartera.csv", new TextEncoder().encode(csv).buffer);
+
+    expect(sheet.rows).toHaveLength(1);
+    expect(sheet.ignoredRows).toBe(2);
   });
 
   it("traduce el tipo de archivo al origen que acepta la cartera", () => {

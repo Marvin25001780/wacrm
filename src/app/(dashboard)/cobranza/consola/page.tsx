@@ -481,11 +481,23 @@ export default function ConsolaCobranzaPage() {
 
   function selectDebtor(id: string) {
     if (id === selectedId) return;
+    // La ficha anterior no debe seguir visible mientras llega la nueva.
+    setDetail(EMPTY_DETAIL);
     setSelectedId(id);
     setLinkedCall(null);
     setActionChannel("call");
     setActiveTab("whatsapp");
     setChatOpenSignal(0);
+    // En una pantalla angosta la ficha queda debajo de la cola: sin esto
+    // el clic parece no haber hecho nada.
+    if (window.matchMedia("(max-width: 1279px)").matches) {
+      requestAnimationFrame(() => {
+        document.getElementById("ficha-deudor")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
     setSelectedCreditId(null);
   }
 
@@ -783,7 +795,7 @@ export default function ConsolaCobranzaPage() {
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_360px]">
+      <div className="mt-4 grid gap-3 xl:grid-cols-[260px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,1fr)_360px]">
         {/* ------------------------------------------------ Cola */}
         <aside className="space-y-3">
           <div className="rounded-xl border border-border bg-card">
@@ -925,7 +937,7 @@ export default function ConsolaCobranzaPage() {
         </aside>
 
         {/* ------------------------------------------------ Ficha */}
-        <section className="min-w-0 space-y-3">
+        <section id="ficha-deudor" className="min-w-0 scroll-mt-4 space-y-3">
           {!selected ? (
             <Panel>
               <EmptyState
@@ -1202,7 +1214,7 @@ export default function ConsolaCobranzaPage() {
         </section>
 
         {/* ------------------------------------------------ Gestión */}
-        <aside className="space-y-3">
+        <aside className="space-y-3 xl:col-span-2 2xl:col-span-1">
           {!selected ? (
             <Panel title="Gestión">
               <p className="text-sm text-muted-foreground">

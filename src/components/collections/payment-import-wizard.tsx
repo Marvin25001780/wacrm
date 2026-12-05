@@ -51,6 +51,7 @@ interface ParseResult {
   headers: string[];
   mapping: PaymentImportColumnMapping;
   rowCount: number;
+  ignoredRows?: number;
   sample: Record<string, unknown>[];
 }
 
@@ -81,6 +82,7 @@ export function PaymentImportWizard() {
   const [mapping, setMapping] = useState<PaymentImportColumnMapping>({});
   const [sample, setSample] = useState<Record<string, unknown>[]>([]);
   const [rowCount, setRowCount] = useState(0);
+  const [ignoredRows, setIgnoredRows] = useState(0);
 
   const [preview, setPreview] = useState<ValidateResult | null>(null);
   const [commitSummary, setCommitSummary] = useState<CollectionPaymentImportSummary | null>(null);
@@ -97,6 +99,7 @@ export function PaymentImportWizard() {
     setMapping({});
     setSample([]);
     setRowCount(0);
+    setIgnoredRows(0);
     setPreview(null);
     setCommitSummary(null);
     if (fileRef.current) fileRef.current.value = "";
@@ -138,8 +141,13 @@ export function PaymentImportWizard() {
       setMapping(json.mapping ?? {});
       setSample(json.sample ?? []);
       setRowCount(json.rowCount ?? 0);
+      setIgnoredRows(json.ignoredRows ?? 0);
       setStep("mapping");
-      toast.success(`Archivo analizado: ${json.rowCount ?? 0} filas.`);
+      toast.success(
+        `Archivo analizado: ${json.rowCount ?? 0} filas.${
+          json.ignoredRows ? ` ${json.ignoredRows} vacías ignoradas.` : ""
+        }`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo leer el archivo.");
     } finally {
@@ -284,6 +292,9 @@ export function PaymentImportWizard() {
                 <h2 className="text-sm font-semibold text-foreground">Mapeo de columnas</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Detectamos {headers.length} columnas y {rowCount} filas.
+                  {ignoredRows > 0
+                    ? ` Se ignoraron ${ignoredRows} filas vacías o sin datos suficientes.`
+                    : ""}
                 </p>
               </div>
               <Button type="button" variant="outline" onClick={reset}>
@@ -295,12 +306,14 @@ export function PaymentImportWizard() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {PAYMENT_FIELD_LIST.map((field) => (
                 <div key={field.key} className="space-y-1.5">
-                  <Label className="text-muted-foreground">
+                  <Label htmlFor={`pay-map-${field.key}`} className="text-muted-foreground">
                     {field.label}
                     {field.required ? <span className="ml-1 text-red-400">*</span> : null}
                   </Label>
                   <select
+                    id={`pay-map-${field.key}`}
                     value={mapping[field.key] ?? ""}
+                    aria-required={field.required}
                     onChange={(event) =>
                       setMapping((current) => ({
                         ...current,

@@ -683,6 +683,8 @@ export interface ImportColumnMapping {
 export interface ParsedSheet {
   headers: string[];
   rows: Record<string, unknown>[];
+  /** Filas descartadas por no tener datos suficientes para ser una cuota. */
+  ignoredRows?: number;
 }
 
 export interface ImportPreviewRow {
