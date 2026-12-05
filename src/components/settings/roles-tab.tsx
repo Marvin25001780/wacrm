@@ -75,7 +75,7 @@ const CAPABILITIES: {
 function CapabilityMark({ enabled }: { enabled: boolean }) {
   return enabled ? (
     <span
-      className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"
+      className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-500/15 text-success"
       title="Permitido"
     >
       <Check className="size-3.5" />

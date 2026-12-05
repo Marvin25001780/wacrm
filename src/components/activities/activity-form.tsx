@@ -231,7 +231,7 @@ export function ActivityForm({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="act-subject" className="text-muted-foreground">
-              Asunto <span className="text-red-400">*</span>
+              Asunto <span className="text-destructive">*</span>
             </Label>
             <Input
               id="act-subject"

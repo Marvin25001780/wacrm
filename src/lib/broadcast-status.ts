@@ -30,11 +30,11 @@ export const broadcastStatusConfig: Record<BroadcastStatus, StatusDisplay> = {
   },
   scheduled: {
     label: "Programado",
-    classes: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    classes: "bg-blue-500/10 text-info border-blue-500/20",
   },
   sending: {
     label: "Enviando",
-    classes: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+    classes: "bg-yellow-500/10 text-warning border-yellow-500/20",
     pulse: true,
   },
   sent: {
@@ -43,7 +43,7 @@ export const broadcastStatusConfig: Record<BroadcastStatus, StatusDisplay> = {
   },
   failed: {
     label: "Fallido",
-    classes: "bg-red-500/10 text-red-400 border-red-500/20",
+    classes: "bg-red-500/10 text-destructive border-red-500/20",
   },
 };
 
@@ -54,7 +54,7 @@ export const recipientStatusConfig: Record<RecipientStatus, StatusDisplay> = {
   },
   sent: {
     label: "Enviado",
-    classes: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    classes: "bg-blue-500/10 text-info border-blue-500/20",
   },
   delivered: {
     label: "Entregado",
@@ -70,7 +70,7 @@ export const recipientStatusConfig: Record<RecipientStatus, StatusDisplay> = {
   },
   failed: {
     label: "Fallido",
-    classes: "bg-red-500/10 text-red-400 border-red-500/20",
+    classes: "bg-red-500/10 text-destructive border-red-500/20",
   },
 };
 

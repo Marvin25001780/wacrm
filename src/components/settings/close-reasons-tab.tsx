@@ -377,7 +377,7 @@ export function CloseReasonsTab() {
                           className={cn(
                             'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors',
                             reason.is_active
-                              ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                              ? 'bg-emerald-500/15 text-success hover:bg-emerald-500/25'
                               : 'bg-muted text-muted-foreground hover:bg-muted/70',
                           )}
                         >
@@ -396,7 +396,7 @@ export function CloseReasonsTab() {
                           size="sm"
                           onClick={() => handleDelete(reason)}
                           disabled={isBusy}
-                          className="border-red-500/40 bg-red-500/10 text-red-300 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200"
+                          className="border-red-500/40 bg-red-500/10 text-destructive hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200"
                         >
                           <Trash2 className="size-4" />
                         </Button>

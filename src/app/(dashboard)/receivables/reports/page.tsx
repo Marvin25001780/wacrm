@@ -31,9 +31,9 @@ import {
 } from "lucide-react";
 
 const STATUS_BADGE: Record<string, string> = {
-  pending: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  partial: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  paid: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  pending: "border-amber-500/40 bg-amber-500/10 text-warning",
+  partial: "border-sky-500/40 bg-sky-500/10 text-info",
+  paid: "border-emerald-500/40 bg-emerald-500/10 text-success",
   cancelled: "border-border bg-muted text-muted-foreground",
 };
 
@@ -331,7 +331,7 @@ export default function ReceivablesReportsPage() {
                           </td>
                           <td className="px-4 py-2.5 text-right">
                             {c.overdue > 0 ? (
-                              <span className="text-rose-400">
+                              <span className="text-destructive">
                                 {formatCurrency(c.overdue, currency)}
                               </span>
                             ) : (
@@ -366,7 +366,7 @@ function SummaryCard({
   tone?: "rose" | "emerald";
 }) {
   const toneClass =
-    tone === "rose" ? "text-rose-400" : tone === "emerald" ? "text-emerald-400" : "text-primary";
+    tone === "rose" ? "text-destructive" : tone === "emerald" ? "text-success" : "text-primary";
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-2 text-muted-foreground">

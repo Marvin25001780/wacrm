@@ -254,7 +254,7 @@ export default function BroadcastDetailPage() {
   if (error || !broadcast) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
-        <p className="text-sm text-red-400">{error ?? 'Transmisión no encontrada'}</p>
+        <p className="text-sm text-destructive">{error ?? 'Transmisión no encontrada'}</p>
         <Button variant="outline" onClick={() => router.push('/broadcasts')}>
           Volver a Transmisiones
         </Button>
@@ -309,7 +309,7 @@ export default function BroadcastDetailPage() {
             funnel inconsistent. */}
         {confirmDelete ? (
           <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-sm">
-            <span className="text-red-300">¿Eliminar esta transmisión?</span>
+            <span className="text-destructive">¿Eliminar esta transmisión?</span>
             <Button
               variant="outline"
               size="sm"
@@ -339,7 +339,7 @@ export default function BroadcastDetailPage() {
                 ? 'No se puede eliminar mientras la transmisión esté enviando'
                 : 'Eliminar esta transmisión'
             }
-            className="border-red-500/30 bg-transparent text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+            className="border-red-500/30 bg-transparent text-destructive hover:bg-red-500/10 disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Eliminar
@@ -375,7 +375,7 @@ export default function BroadcastDetailPage() {
           value={broadcast.read_count}
           total={broadcast.total_recipients}
           icon={<Eye className="h-4 w-4" />}
-          color="bg-blue-500/10 text-blue-400"
+          color="bg-blue-500/10 text-info"
         />
         <StatCard
           label="Respondidos"
@@ -389,7 +389,7 @@ export default function BroadcastDetailPage() {
           value={broadcast.failed_count}
           total={broadcast.total_recipients}
           icon={<AlertCircle className="h-4 w-4" />}
-          color="bg-red-500/10 text-red-400"
+          color="bg-red-500/10 text-destructive"
         />
       </div>
 
@@ -512,7 +512,7 @@ export default function BroadcastDetailPage() {
                           ? new Date(recipient.read_at).toLocaleString()
                           : '-'}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate text-xs text-red-400">
+                      <TableCell className="max-w-xs truncate text-xs text-destructive">
                         {recipient.error_message ?? '-'}
                       </TableCell>
                     </TableRow>

@@ -68,9 +68,9 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 ];
 
 const STATUS_BADGE: Record<ReceivableStatus, string> = {
-  pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
-  partial: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
-  paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  pending: 'border-amber-500/40 bg-amber-500/10 text-warning',
+  partial: 'border-sky-500/40 bg-sky-500/10 text-info',
+  paid: 'border-emerald-500/40 bg-emerald-500/10 text-success',
   cancelled: 'border-border bg-muted text-muted-foreground',
 };
 
@@ -213,7 +213,7 @@ export default function ReceivablesPage() {
 
   function statusBadge(r: Row) {
     if (r._overdue) {
-      return { label: 'Vencida', className: 'border-rose-500/40 bg-rose-500/10 text-rose-300' };
+      return { label: 'Vencida', className: 'border-rose-500/40 bg-rose-500/10 text-destructive' };
     }
     return { label: STATUS_LABEL[r._status], className: STATUS_BADGE[r._status] };
   }
@@ -251,13 +251,13 @@ export default function ReceivablesPage() {
           icon={<AlertTriangle className="size-4" />}
           label="Vencido"
           value={formatCurrency(summary.overdue, defaultCurrency)}
-          tone="text-rose-400"
+          tone="text-destructive"
         />
         <SummaryCard
           icon={<TrendingUp className="size-4" />}
           label="Cobrado"
           value={formatCurrency(summary.collected, defaultCurrency)}
-          tone="text-emerald-400"
+          tone="text-success"
         />
       </div>
 
@@ -392,7 +392,7 @@ export default function ReceivablesPage() {
                           size="icon-sm"
                           onClick={() => confirmDelete(r)}
                           title="Eliminar"
-                          className="text-muted-foreground hover:text-rose-400"
+                          className="text-muted-foreground hover:text-destructive"
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -434,7 +434,7 @@ export default function ReceivablesPage() {
                                   type="button"
                                   onClick={() => handleDeletePayment(p.id)}
                                   title="Eliminar abono"
-                                  className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-400"
+                                  className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                                 >
                                   <X className="size-3.5" />
                                 </button>

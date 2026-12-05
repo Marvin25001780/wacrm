@@ -24,7 +24,7 @@ export const templateStatusConfig: Record<
   },
   PENDING: {
     label: 'Pendiente',
-    classes: 'bg-yellow-600/20 text-yellow-400 border-yellow-600/30',
+    classes: 'bg-yellow-600/20 text-warning border-yellow-600/30',
   },
   APPROVED: {
     label: 'Aprobado',
@@ -32,11 +32,11 @@ export const templateStatusConfig: Record<
   },
   REJECTED: {
     label: 'Rechazado',
-    classes: 'bg-red-600/20 text-red-400 border-red-600/30',
+    classes: 'bg-red-600/20 text-destructive border-red-600/30',
   },
   PAUSED: {
     label: 'Pausado',
-    classes: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
+    classes: 'bg-orange-600/20 text-warning border-orange-600/30',
   },
   DISABLED: {
     label: 'Deshabilitado',
@@ -44,7 +44,7 @@ export const templateStatusConfig: Record<
   },
   IN_APPEAL: {
     label: 'En apelación',
-    classes: 'bg-blue-600/20 text-blue-400 border-blue-600/30',
+    classes: 'bg-blue-600/20 text-info border-blue-600/30',
   },
   PENDING_DELETION: {
     label: 'Eliminación pendiente',

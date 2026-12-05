@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  * moon shows in dark mode (click → go light); the label always names
  * the destination so screen-reader users hear what the click does.
  *
- * 40×40 hit target to match the header's other touch controls.
+ * 36×36 hit target to match the header's other touch controls.
  */
 export function ModeToggle({ className }: { className?: string }) {
   const { mode, toggleMode } = useTheme();
@@ -20,17 +20,17 @@ export function ModeToggle({ className }: { className?: string }) {
     <button
       type="button"
       onClick={toggleMode}
-      aria-label={`Switch to ${goingTo} mode`}
-      title={`Switch to ${goingTo} mode`}
+      aria-label={`Cambiar a modo ${goingTo === "dark" ? "oscuro" : "claro"}`}
+      title={`Cambiar a modo ${goingTo === "dark" ? "oscuro" : "claro"}`}
       className={cn(
-        "flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+        "flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
         className,
       )}
     >
       {mode === "dark" ? (
-        <Moon className="h-5 w-5" />
+        <Moon className="h-[18px] w-[18px]" />
       ) : (
-        <Sun className="h-5 w-5" />
+        <Sun className="h-[18px] w-[18px]" />
       )}
     </button>
   );

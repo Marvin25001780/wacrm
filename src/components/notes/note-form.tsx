@@ -162,7 +162,7 @@ export function NoteForm({ open, onOpenChange, note, onSaved }: NoteFormProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="note-body" className="text-muted-foreground">
-              Nota <span className="text-red-400">*</span>
+              Nota <span className="text-destructive">*</span>
             </Label>
             <Textarea
               id="note-body"

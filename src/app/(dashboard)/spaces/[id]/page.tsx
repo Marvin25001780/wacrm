@@ -460,7 +460,7 @@ export default function SpaceDetailPage() {
                         type="button"
                         onClick={() => handleRemoveMember(m.user_id)}
                         title="Quitar"
-                        className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-400"
+                        className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                       >
                         <X className="size-4" />
                       </button>
@@ -521,7 +521,7 @@ export default function SpaceDetailPage() {
                               type="button"
                               onClick={() => handleRemoveRecord(r)}
                               title="Desvincular"
-                              className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-400"
+                              className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                             >
                               <X className="size-4" />
                             </button>

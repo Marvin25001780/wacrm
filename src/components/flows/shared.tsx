@@ -99,14 +99,14 @@ export const NODE_META: Record<
   start: {
     label: 'Start',
     icon: PlayCircle,
-    color: 'text-emerald-400',
+    color: 'text-success',
     blurb: 'Entry point of the flow',
     category: 'flow',
   },
   send_message: {
     label: 'Send message',
     icon: MessageCircle,
-    color: 'text-sky-400',
+    color: 'text-info',
     blurb: 'Sends a WhatsApp text message',
     category: 'messaging',
   },
@@ -127,7 +127,7 @@ export const NODE_META: Record<
   send_media: {
     label: 'Send media',
     icon: Paperclip,
-    color: 'text-cyan-400',
+    color: 'text-info',
     blurb: 'Sends an image, video, or document',
     category: 'messaging',
   },
@@ -155,7 +155,7 @@ export const NODE_META: Record<
   handoff: {
     label: 'Handoff to agent',
     icon: UserPlus,
-    color: 'text-amber-400',
+    color: 'text-warning',
     blurb: 'Hands the conversation to a human',
     category: 'flow',
   },

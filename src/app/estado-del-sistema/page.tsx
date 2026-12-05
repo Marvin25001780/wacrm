@@ -93,7 +93,7 @@ export default function EstadoDelSistemaPage() {
                   {service.detail}
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-success">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Operativo
               </span>

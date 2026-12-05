@@ -400,7 +400,7 @@ export function AssignmentRulesTab() {
                           Prioridad {rule.priority}
                         </Badge>
                         {rule.is_active ? (
-                          <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+                          <Badge className="border-emerald-500/30 bg-emerald-500/10 text-success">
                             Activa
                           </Badge>
                         ) : (
@@ -463,7 +463,7 @@ export function AssignmentRulesTab() {
                           size="sm"
                           onClick={() => setRuleToDelete(rule)}
                           disabled={isBusy}
-                          className="border-red-500/40 bg-red-500/10 text-red-300 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200"
+                          className="border-red-500/40 bg-red-500/10 text-destructive hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200"
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -690,7 +690,7 @@ export function AssignmentRulesTab() {
         <DialogContent className="border-border bg-popover sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-popover-foreground">
-              <AlertTriangle className="size-4 text-amber-400" />
+              <AlertTriangle className="size-4 text-warning" />
               Eliminar regla
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">

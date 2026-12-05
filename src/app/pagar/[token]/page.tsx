@@ -201,7 +201,7 @@ export default function PagarPage() {
     return (
       <div className={card}>
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <div>
             <h1 className="text-lg font-semibold">Enlace no disponible</h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -251,7 +251,7 @@ export default function PagarPage() {
       <div className="space-y-4">
         <div className={`${card} border-emerald-500/40 bg-emerald-500/5`}>
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-success" />
             <div>
               <h1 className="text-lg font-semibold">Comprobante recibido</h1>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -312,7 +312,7 @@ export default function PagarPage() {
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs text-muted-foreground">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <ShieldCheck className="h-3.5 w-3.5 text-success" />
           Enlace privado
         </span>
       </header>
@@ -396,7 +396,7 @@ export default function PagarPage() {
                     aria-label={`Copiar ${row.label}`}
                   >
                     {copied === row.label ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -569,7 +569,7 @@ export default function PagarPage() {
                 href={`https://wa.me/${supportDigits}?text=${whatsappText}`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
+                className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-success transition-colors hover:bg-emerald-500/20"
               >
                 <MessageCircle className="h-4 w-4" />
                 Enviar comprobante por WhatsApp

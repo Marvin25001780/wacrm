@@ -2,7 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* El modo vive en `data-mode` (no en una clase `.dark`): así los
+ * `dark:` de los componentes shadcn siguen al toggle real. */
+@custom-variant dark (&:is([data-mode="dark"], [data-mode="dark"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -27,6 +29,12 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  /* Semánticos que deben leerse bien en ambos modos. No usamos
+   * `dark:` en los componentes porque el modo vive en `data-mode`,
+   * no en la clase `.dark`: el token cambia solo con el modo. */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -144,8 +152,11 @@ html[data-mode="dark"] {
   --accent: oklch(0.22 0.01 260);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --success: oklch(0.74 0.15 162);
+  --warning: oklch(0.8 0.14 80);
+  --info: oklch(0.73 0.12 245);
   --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
+  --input: oklch(0.31 0.012 260);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
@@ -156,35 +167,45 @@ html[data-mode="dark"] {
   --sidebar-accent: oklch(0.22 0.01 260);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.28 0.01 260);
+  color-scheme: dark;
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
+  /* Un segundo neutro ligeramente índigo: el fondo no es blanco puro,
+   * así las tarjetas blancas se despegan sin depender solo del borde. */
+  --background: oklch(0.985 0.004 275);
   --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
+  --card-2: oklch(0.975 0.005 275);
   --card-foreground: oklch(0.21 0.01 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
+  --secondary: oklch(0.96 0.006 275);
   --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
+  --muted: oklch(0.962 0.006 275);
+  --muted-foreground: oklch(0.5 0.015 275);
+  --accent: oklch(0.955 0.008 275);
   --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
+  --destructive: oklch(0.53 0.21 27.325);
+  --success: oklch(0.52 0.14 160);
+  --warning: oklch(0.55 0.13 70);
+  --info: oklch(0.52 0.16 255);
+  --border: oklch(0.915 0.006 275);
+  /* Los inputs no tienen relleno propio en modo claro: el borde es lo
+   * único que los separa de la tarjeta blanca, así que necesita 3:1
+   * contra el fondo para que el campo se reconozca como campo. */
+  --input: oklch(0.66 0.014 275);
   --chart-2: oklch(0.6 0.1 260);
   --chart-3: oklch(0.7 0.06 260);
   --chart-4: oklch(0.8 0.04 260);
   --chart-5: oklch(0.87 0.03 260);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
+  --sidebar: oklch(0.972 0.008 275);
   --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
+  --sidebar-accent: oklch(0.945 0.01 275);
   --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
+  --sidebar-border: oklch(0.915 0.006 275);
+  color-scheme: light;
 }
 
 /* ---- ACCENT: primary color ---- */
@@ -286,6 +307,9 @@ html[data-theme="rose"] {
   --accent: #1a1f2b;
   --accent-foreground: #e8eaf0;
   --destructive: #ef4444;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --info: #60a5fa;
   --border: #232837;
   --input: #232837;
   --primary: #6366f1;
@@ -305,9 +329,38 @@ html[data-theme="rose"] {
   }
   body {
     @apply bg-background text-foreground;
+    caret-color: var(--primary);
   }
   html {
     @apply font-sans;
+  }
+  ::selection {
+    background-color: var(--primary-soft-2);
+    color: var(--foreground);
+  }
+  /* Los enlaces sueltos (landing, docs, prosa) no siempre llevan una
+   * clase de foco; este anillo mantiene la navegación por teclado
+   * visible sin duplicar el de los componentes. */
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Los controles nativos (select, date, checkbox) heredan el modo. */
+  input,
+  select,
+  textarea {
+    color-scheme: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -320,7 +373,8 @@ html[data-theme="rose"] {
  * ============================================================ */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--muted-foreground) / 0.35 transparent;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent)
+    transparent;
 }
 
 *::-webkit-scrollbar {

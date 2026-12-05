@@ -144,7 +144,7 @@ export function OrganizationForm({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="org-name" className="text-muted-foreground">
-              Nombre <span className="text-red-400">*</span>
+              Nombre <span className="text-destructive">*</span>
             </Label>
             <Input
               id="org-name"

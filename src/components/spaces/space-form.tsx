@@ -114,7 +114,7 @@ export function SpaceForm({ open, onOpenChange, space, onSaved }: SpaceFormProps
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="space-name" className="text-muted-foreground">
-              Nombre <span className="text-red-400">*</span>
+              Nombre <span className="text-destructive">*</span>
             </Label>
             <Input
               id="space-name"

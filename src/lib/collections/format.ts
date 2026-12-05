@@ -84,33 +84,33 @@ export function isInstallmentOverdue(
 
 export const DEBTOR_STATUS_TONE: Record<CollectionDebtorStatus, string> = {
   nuevo: "border-slate-500/40 bg-slate-500/10 text-slate-300",
-  contactado: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  negociacion: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  acuerdo: "border-violet-500/40 bg-violet-500/10 text-violet-300",
-  pagado: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  ilocalizable: "border-orange-500/40 bg-orange-500/10 text-orange-300",
-  juridico: "border-red-500/40 bg-red-500/10 text-red-300",
+  contactado: "border-sky-500/40 bg-sky-500/10 text-info",
+  negociacion: "border-amber-500/40 bg-amber-500/10 text-warning",
+  acuerdo: "border-violet-500/40 bg-violet-500/10 text-primary",
+  pagado: "border-emerald-500/40 bg-emerald-500/10 text-success",
+  ilocalizable: "border-orange-500/40 bg-orange-500/10 text-warning",
+  juridico: "border-red-500/40 bg-red-500/10 text-destructive",
 };
 
 export const SEGMENT_TONE: Record<CollectionSegment, string> = {
-  preventiva: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  temprana: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
-  media: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  tardia: "border-orange-500/40 bg-orange-500/10 text-orange-300",
-  critica: "border-red-500/40 bg-red-500/10 text-red-300",
+  preventiva: "border-sky-500/40 bg-sky-500/10 text-info",
+  temprana: "border-cyan-500/40 bg-cyan-500/10 text-info",
+  media: "border-amber-500/40 bg-amber-500/10 text-warning",
+  tardia: "border-orange-500/40 bg-orange-500/10 text-warning",
+  critica: "border-red-500/40 bg-red-500/10 text-destructive",
 };
 
 export const INSTALLMENT_STATUS_TONE: Record<CollectionInstallmentStatus, string> = {
-  pending: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  partial: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  paid: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  pending: "border-amber-500/40 bg-amber-500/10 text-warning",
+  partial: "border-sky-500/40 bg-sky-500/10 text-info",
+  paid: "border-emerald-500/40 bg-emerald-500/10 text-success",
   cancelled: "border-border bg-muted text-muted-foreground",
 };
 
 export const PROMISE_STATUS_TONE: Record<CollectionPromiseStatus, string> = {
-  pending: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  kept: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  partial: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  broken: "border-red-500/40 bg-red-500/10 text-red-300",
+  pending: "border-amber-500/40 bg-amber-500/10 text-warning",
+  kept: "border-emerald-500/40 bg-emerald-500/10 text-success",
+  partial: "border-sky-500/40 bg-sky-500/10 text-info",
+  broken: "border-red-500/40 bg-red-500/10 text-destructive",
   cancelled: "border-border bg-muted text-muted-foreground",
 };

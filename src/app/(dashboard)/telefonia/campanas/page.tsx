@@ -80,7 +80,7 @@ const CONTACT_BADGE: Record<string, string> = {
   dialing:
     'border-primary/40 bg-primary/10 text-primary dark:bg-primary/15',
   called:
-    'border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300',
+    'border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-success',
   exhausted:
     'border-amber-300/60 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200',
 };
@@ -537,7 +537,7 @@ export default function CampanasPage() {
                   </div>
 
                   {!callable ? (
-                    <p className="mt-2 flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                    <p className="mt-2 flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-warning">
                       <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                       Sin LiveKit ni troncal SIP no se puede marcar. La cola y
                       los intentos quedan listos.

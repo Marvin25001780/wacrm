@@ -288,8 +288,8 @@ export function AiDiagnosticPanel() {
               className={cn(
                 'rounded-md border px-3 py-2 text-sm',
                 diagnostic.ok
-                  ? 'border-emerald-600/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'border-amber-600/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+                  ? 'border-emerald-600/40 bg-emerald-500/10 text-emerald-600 dark:text-success'
+                  : 'border-amber-600/40 bg-amber-500/10 text-amber-700 dark:text-warning',
               )}
             >
               {diagnostic.ok
@@ -384,7 +384,7 @@ export function AiDiagnosticPanel() {
 
               {testResult?.kind === 'ok' && (
                 <div className="rounded-md border border-emerald-600/30 bg-emerald-500/10 px-3 py-2">
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                  <p className="text-xs text-emerald-700 dark:text-success">
                     Respuesta generada con {testResult.model}
                     {testResult.agent ? ` · agente «${testResult.agent}»` : ''}
                     {testResult.handoff ? ' · decidió derivar a un humano' : ''}
@@ -414,8 +414,8 @@ export function AiDiagnosticPanel() {
                           className={cn(
                             'text-[10px]',
                             conv.answered
-                              ? 'border-emerald-600/40 text-emerald-600 dark:text-emerald-400'
-                              : 'border-amber-600/40 text-amber-600 dark:text-amber-400',
+                              ? 'border-emerald-600/40 text-emerald-600 dark:text-success'
+                              : 'border-amber-600/40 text-amber-600 dark:text-warning',
                           )}
                         >
                           {conv.answered ? 'Respondido' : 'Sin respuesta'}
@@ -467,8 +467,8 @@ export function AiDiagnosticPanel() {
                           className={cn(
                             'mt-2 rounded-md px-2 py-1.5 text-xs',
                             replyResults[conv.id].replied
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-success'
+                              : 'bg-amber-500/10 text-amber-700 dark:text-warning',
                           )}
                         >
                           {REASON_LABEL[replyResults[conv.id].reason] ??

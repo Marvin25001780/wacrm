@@ -130,9 +130,9 @@ function duration(seconds: number): string {
 
 function ratioTone(value: number | null): string {
   if (value == null) return 'text-muted-foreground';
-  if (value >= 0.9) return 'text-emerald-600 dark:text-emerald-400';
-  if (value >= 0.75) return 'text-amber-600 dark:text-amber-400';
-  return 'text-red-600 dark:text-red-400';
+  if (value >= 0.9) return 'text-emerald-600 dark:text-success';
+  if (value >= 0.75) return 'text-amber-600 dark:text-warning';
+  return 'text-red-600 dark:text-destructive';
 }
 
 export default function AdherencePage() {
@@ -427,7 +427,7 @@ export default function AdherencePage() {
       </div>
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-destructive">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-sm">{error}</p>
         </div>

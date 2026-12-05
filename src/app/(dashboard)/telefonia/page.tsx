@@ -133,18 +133,18 @@ function formFromConfig(config: TelephonyConfig | null): ConfigForm {
 }
 
 const statusTone: Record<string, string> = {
-  ringing: 'border-amber-300 text-amber-700 dark:text-amber-300',
-  active: 'border-emerald-300 text-emerald-700 dark:text-emerald-300',
+  ringing: 'border-amber-300 text-amber-700 dark:text-warning',
+  active: 'border-emerald-300 text-emerald-700 dark:text-success',
   ended: 'border-border text-muted-foreground',
-  missed: 'border-red-300 text-red-600 dark:text-red-400',
-  failed: 'border-red-300 text-red-600 dark:text-red-400',
+  missed: 'border-red-300 text-red-600 dark:text-destructive',
+  failed: 'border-red-300 text-red-600 dark:text-destructive',
   cancelled: 'border-border text-muted-foreground',
 };
 
 const agentTone: Record<AgentStatus, string> = {
   available:
-    'border-emerald-300 text-emerald-700 dark:text-emerald-300',
-  busy: 'border-amber-300 text-amber-700 dark:text-amber-300',
+    'border-emerald-300 text-emerald-700 dark:text-success',
+  busy: 'border-amber-300 text-amber-700 dark:text-warning',
   wrap_up: 'border-indigo-300 text-indigo-700 dark:text-indigo-300',
   break: 'border-border text-muted-foreground',
 };
@@ -1160,7 +1160,7 @@ export default function TelefoniaPage() {
                 disabled={!callable}
               />
               {dialError ? (
-                <p className="text-xs text-red-600 dark:text-red-400">
+                <p className="text-xs text-red-600 dark:text-destructive">
                   {dialError}
                 </p>
               ) : null}
@@ -1468,7 +1468,7 @@ export default function TelefoniaPage() {
           </div>
 
           {status?.migrationMissing ? (
-            <p className="mt-4 rounded-lg border border-red-300/60 bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/30 dark:text-red-300">
+            <p className="mt-4 rounded-lg border border-red-300/60 bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/30 dark:text-destructive">
               Falta aplicar <code>112_telephony.sql</code> en Supabase. Hasta
               entonces no se pueden guardar sesiones ni cambiar estados.
             </p>
@@ -1686,10 +1686,10 @@ export default function TelefoniaPage() {
                       className={cn(
                         'text-[10px]',
                         evaluation.score >= 80
-                          ? 'border-emerald-300 text-emerald-700 dark:text-emerald-300'
+                          ? 'border-emerald-300 text-emerald-700 dark:text-success'
                           : evaluation.score >= 60
-                            ? 'border-amber-300 text-amber-700 dark:text-amber-300'
-                            : 'border-red-300 text-red-600 dark:text-red-400'
+                            ? 'border-amber-300 text-amber-700 dark:text-warning'
+                            : 'border-red-300 text-red-600 dark:text-destructive'
                       )}
                     >
                       {evaluation.score}/100
@@ -1793,10 +1793,10 @@ export default function TelefoniaPage() {
                             className={cn(
                               'text-[10px]',
                               aiEvaluation.score >= 80
-                                ? 'border-emerald-300 text-emerald-700 dark:text-emerald-300'
+                                ? 'border-emerald-300 text-emerald-700 dark:text-success'
                                 : aiEvaluation.score >= 60
-                                  ? 'border-amber-300 text-amber-700 dark:text-amber-300'
-                                  : 'border-red-300 text-red-600 dark:text-red-400'
+                                  ? 'border-amber-300 text-amber-700 dark:text-warning'
+                                  : 'border-red-300 text-red-600 dark:text-destructive'
                             )}
                           >
                             {aiEvaluation.score}/100
@@ -1942,8 +1942,8 @@ function StatusLine({
         className={cn(
           'text-right text-[11px]',
           ok
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : 'text-amber-600 dark:text-amber-400'
+            ? 'text-emerald-600 dark:text-success'
+            : 'text-amber-600 dark:text-warning'
         )}
       >
         {ok ? 'Listo' : 'Pendiente'} · {detail}

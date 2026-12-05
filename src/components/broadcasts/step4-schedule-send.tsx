@@ -223,7 +223,7 @@ export function Step4ScheduleSend({
               className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring"
             />
             {!scheduleValid && (
-              <p className="mt-1.5 text-xs text-rose-400">
+              <p className="mt-1.5 text-xs text-destructive">
                 Elige una fecha y hora futuras.
               </p>
             )}

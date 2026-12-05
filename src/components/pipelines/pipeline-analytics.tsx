@@ -107,7 +107,7 @@ export function PipelineAnalytics({ stages, deals }: PipelineAnalyticsProps) {
           tooltip="Suma de los valores en dólares de todas las ofertas en este pipeline, excluyendo las ofertas marcadas como Perdidas."
         />
         <Metric
-          icon={<Target className="h-4 w-4 text-blue-400" />}
+          icon={<Target className="h-4 w-4 text-info" />}
           label="Valor Promedio"
           value={formatCurrency(stats.avgValue, defaultCurrency)}
           tooltip="Valor del Pipeline dividido por Total de Ofertas — el valor promedio de una oferta no perdida."
@@ -125,7 +125,7 @@ export function PipelineAnalytics({ stages, deals }: PipelineAnalyticsProps) {
           tooltip="Ofertas marcadas como Ganadas desde el primer día del mes actual."
         />
         <Metric
-          icon={<XCircle className="h-4 w-4 text-red-400" />}
+          icon={<XCircle className="h-4 w-4 text-destructive" />}
           label="Perdidas Este Mes"
           value={String(stats.lostThisMonth)}
           tooltip="Ofertas marcadas como Perdidas desde el primer día del mes actual."

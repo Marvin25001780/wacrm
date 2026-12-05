@@ -270,7 +270,7 @@ export default function TelephonyReportsPage() {
       </div>
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-destructive">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-sm">{error}</p>
         </div>
@@ -570,7 +570,7 @@ export default function TelephonyReportsPage() {
               para el SLA.
             </p>
             {report?.callbacksTruncated ? (
-              <p className="text-xs text-amber-700 dark:text-amber-300">
+              <p className="text-xs text-amber-700 dark:text-warning">
                 Se muestran las {report.rowLimit ?? 5000} devoluciones más
                 recientes de la ventana. Acorta el rango para verlas todas.
               </p>
@@ -676,10 +676,10 @@ function AgentRow({ agent }: { agent: TelephonyReportAgent }) {
             className={cn(
               'font-medium',
               agent.qaScore >= 80
-                ? 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-emerald-600 dark:text-success'
                 : agent.qaScore >= 60
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-red-600 dark:text-red-400'
+                  ? 'text-amber-600 dark:text-warning'
+                  : 'text-red-600 dark:text-destructive'
             )}
             title={`${agent.qaCount ?? 0} evaluaciones humanas`}
           >
@@ -695,10 +695,10 @@ function AgentRow({ agent }: { agent: TelephonyReportAgent }) {
             className={cn(
               'font-medium',
               agent.aiQaScore >= 80
-                ? 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-emerald-600 dark:text-success'
                 : agent.aiQaScore >= 60
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-red-600 dark:text-red-400'
+                  ? 'text-amber-600 dark:text-warning'
+                  : 'text-red-600 dark:text-destructive'
             )}
             title={`${agent.aiQaCount ?? 0} evaluaciones automáticas`}
           >

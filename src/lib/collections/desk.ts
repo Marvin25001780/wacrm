@@ -44,22 +44,22 @@ export const QUEUE_RANKS: { value: number; label: string; tone: string }[] = [
   {
     value: 0,
     label: "PTP vencida",
-    tone: "border-red-500/40 bg-red-500/10 text-red-300",
+    tone: "border-red-500/40 bg-red-500/10 text-destructive",
   },
   {
     value: 1,
     label: "PTP próxima",
-    tone: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+    tone: "border-amber-500/40 bg-amber-500/10 text-warning",
   },
   {
     value: 2,
     label: "En mora",
-    tone: "border-orange-500/40 bg-orange-500/10 text-orange-300",
+    tone: "border-orange-500/40 bg-orange-500/10 text-warning",
   },
   {
     value: 3,
     label: "Al día",
-    tone: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+    tone: "border-sky-500/40 bg-sky-500/10 text-info",
   },
 ];
 

@@ -472,13 +472,13 @@ export function MessageComposer({
       )}
       {sessionExpired && !hideTemplates && (
         <div className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
-          <p className="text-xs text-amber-400">
+          <p className="text-xs text-warning">
             Sesión de 24 horas expirada. Usa una plantilla para reconectar.
           </p>
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-xs text-amber-400 hover:text-amber-300"
+            className="h-7 text-xs text-warning hover:text-warning"
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="mr-1 h-3 w-3" />
@@ -500,7 +500,7 @@ export function MessageComposer({
         />
       ) : activeCopilotError ? (
         <div className="mb-2 flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-300" />
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive" />
           <p className="flex-1 text-xs text-rose-200">{activeCopilotError}</p>
           <Button
             type="button"

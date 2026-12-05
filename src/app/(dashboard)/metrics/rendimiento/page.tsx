@@ -426,7 +426,7 @@ export default function PerformanceMetricsPage() {
                   />
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div className="rounded-lg border border-border bg-muted/30 p-3">
-                      <p className="text-lg font-bold tabular-nums text-emerald-400">
+                      <p className="text-lg font-bold tabular-nums text-success">
                         {result.csat.satisfied}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
@@ -434,7 +434,7 @@ export default function PerformanceMetricsPage() {
                       </p>
                     </div>
                     <div className="rounded-lg border border-border bg-muted/30 p-3">
-                      <p className="text-lg font-bold tabular-nums text-amber-400">
+                      <p className="text-lg font-bold tabular-nums text-warning">
                         {result.csat.neutral}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
@@ -442,7 +442,7 @@ export default function PerformanceMetricsPage() {
                       </p>
                     </div>
                     <div className="rounded-lg border border-border bg-muted/30 p-3">
-                      <p className="text-lg font-bold tabular-nums text-red-400">
+                      <p className="text-lg font-bold tabular-nums text-destructive">
                         {result.csat.unsatisfied}
                       </p>
                       <p className="text-[11px] text-muted-foreground">

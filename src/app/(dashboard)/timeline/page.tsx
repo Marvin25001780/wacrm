@@ -91,18 +91,18 @@ const ACTIVITY_ICON: Record<ActivityType, typeof Phone> = {
 const KIND_COLOR: Record<TimelineKind, string> = {
   created: 'text-muted-foreground',
   conversion: 'text-primary',
-  activity: 'text-sky-400',
-  note: 'text-amber-400',
-  attachment: 'text-violet-400',
-  deal: 'text-emerald-400',
+  activity: 'text-info',
+  note: 'text-warning',
+  attachment: 'text-primary',
+  deal: 'text-success',
 };
 
 const BADGE = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium';
 const BADGE_MUTED = `${BADGE} border-border bg-muted text-muted-foreground`;
-const BADGE_AMBER = `${BADGE} border-amber-500/40 bg-amber-500/10 text-amber-300`;
-const BADGE_EMERALD = `${BADGE} border-emerald-500/40 bg-emerald-500/10 text-emerald-300`;
-const BADGE_ROSE = `${BADGE} border-rose-500/40 bg-rose-500/10 text-rose-300`;
-const BADGE_SKY = `${BADGE} border-sky-500/40 bg-sky-500/10 text-sky-300`;
+const BADGE_AMBER = `${BADGE} border-amber-500/40 bg-amber-500/10 text-warning`;
+const BADGE_EMERALD = `${BADGE} border-emerald-500/40 bg-emerald-500/10 text-success`;
+const BADGE_ROSE = `${BADGE} border-rose-500/40 bg-rose-500/10 text-destructive`;
+const BADGE_SKY = `${BADGE} border-sky-500/40 bg-sky-500/10 text-info`;
 
 interface TimelineEvent {
   id: string;

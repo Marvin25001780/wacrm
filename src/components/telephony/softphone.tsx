@@ -245,11 +245,11 @@ export function Softphone() {
                   Mi estado
                 </p>
                 {status?.presence.online ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-success">
                     <CircleDot className="h-3 w-3" /> En línea
                   </span>
                 ) : (
-                  <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                  <span className="text-[11px] text-amber-600 dark:text-warning">
                     Sin heartbeat
                   </span>
                 )}
@@ -328,7 +328,7 @@ export function Softphone() {
               <button
                 type="button"
                 onClick={clearError}
-                className="w-full rounded-lg border border-red-300/60 bg-red-50 p-2 text-left text-xs text-red-700 dark:bg-red-950/30 dark:text-red-300"
+                className="w-full rounded-lg border border-red-300/60 bg-red-50 p-2 text-left text-xs text-red-700 dark:bg-red-950/30 dark:text-destructive"
               >
                 {error}
               </button>
@@ -342,7 +342,7 @@ export function Softphone() {
             {incomingCall && !inCall ? (
               <div className="space-y-3">
                 <div className="rounded-xl border border-emerald-300/60 bg-emerald-50 p-4 text-center dark:bg-emerald-950/30">
-                  <p className="text-[11px] font-medium tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
+                  <p className="text-[11px] font-medium tracking-wider text-emerald-700 uppercase dark:text-success">
                     {incomingIsTransfer ? 'Llamada transferida' : 'Llamada entrante'}
                   </p>
                   <p className="text-foreground mt-1 text-lg font-semibold">
@@ -362,13 +362,13 @@ export function Softphone() {
                     </p>
                   ) : null}
                   {incomingIsTransfer ? (
-                    <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                    <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-success">
                       Te la pasa{' '}
                       {incomingCall.transfer_from_name || 'otro agente'} · el
                       cliente ya está en la sala
                     </p>
                   ) : (incomingCall.required_skills ?? []).length > 0 ? (
-                    <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                    <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-success">
                       {incomingCall.overflowed_at
                         ? 'Desbordada: cualquier agente disponible puede tomarla'
                         : `Requiere: ${(incomingCall.required_skills ?? []).join(', ')}`}
@@ -527,7 +527,7 @@ export function Softphone() {
                   {recording ? (
                     <Badge
                       variant="outline"
-                      className="mt-2 border-red-300 text-[10px] text-red-600 dark:text-red-400"
+                      className="mt-2 border-red-300 text-[10px] text-red-600 dark:text-destructive"
                     >
                       <Radio className="mr-1 h-3 w-3 animate-pulse" />
                       Grabando
@@ -653,7 +653,7 @@ export function Softphone() {
               <Loader2 className="h-4 w-4 animate-spin" /> Cargando equipo…
             </p>
           ) : targetsError ? (
-            <p className="rounded-lg border border-red-300/60 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">
+            <p className="rounded-lg border border-red-300/60 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-destructive">
               {targetsError}
             </p>
           ) : (

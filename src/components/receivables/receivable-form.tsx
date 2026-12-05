@@ -194,7 +194,7 @@ export function ReceivableForm({ open, onOpenChange, receivable, onSaved }: Rece
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="rcv-concept" className="text-muted-foreground">
-              Concepto <span className="text-red-400">*</span>
+              Concepto <span className="text-destructive">*</span>
             </Label>
             <Input
               id="rcv-concept"
@@ -266,7 +266,7 @@ export function ReceivableForm({ open, onOpenChange, receivable, onSaved }: Rece
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="rcv-amount" className="text-muted-foreground">
-                Monto <span className="text-red-400">*</span>
+                Monto <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="rcv-amount"

@@ -159,19 +159,19 @@ export function ChannelMessaging() {
                 icon={Inbox}
                 label="Recibidos"
                 value={result?.totals.received ?? 0}
-                tone="text-blue-400"
+                tone="text-info"
               />
               <SummaryStat
                 icon={Send}
                 label="Enviados"
                 value={result?.totals.sent ?? 0}
-                tone="text-violet-400"
+                tone="text-primary"
               />
               <SummaryStat
                 icon={Reply}
                 label="Respondidos"
                 value={result?.totals.replied ?? 0}
-                tone="text-emerald-400"
+                tone="text-success"
               />
             </div>
             <BarChart

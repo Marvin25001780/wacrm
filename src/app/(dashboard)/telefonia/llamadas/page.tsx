@@ -79,11 +79,11 @@ const STATUS_BADGE: Record<string, string> = {
   ringing: 'border-primary/40 bg-primary/10 text-primary dark:bg-primary/15',
   active: 'border-primary/40 bg-primary/10 text-primary dark:bg-primary/15',
   ended:
-    'border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300',
+    'border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-success',
   missed:
     'border-amber-300/60 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200',
   failed:
-    'border-red-300/60 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300',
+    'border-red-300/60 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-destructive',
   cancelled: 'border-border text-muted-foreground',
 };
 
@@ -357,7 +357,7 @@ export default function CallHistoryPage() {
       </Panel>
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-destructive">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-sm">{error}</p>
         </div>
@@ -443,7 +443,7 @@ export default function CallHistoryPage() {
                   </TableCell>
                   <TableCell className="text-xs">
                     {call.recording_url ? (
-                      <span className="text-emerald-700 dark:text-emerald-300">
+                      <span className="text-emerald-700 dark:text-success">
                         Grabada
                       </span>
                     ) : (

@@ -66,17 +66,17 @@ const OPERATION_META: Record<
   INSERT: {
     label: "Creación",
     icon: Plus,
-    className: "text-emerald-400 bg-emerald-400/10",
+    className: "text-success bg-emerald-400/10",
   },
   UPDATE: {
     label: "Edición",
     icon: Pencil,
-    className: "text-amber-400 bg-amber-400/10",
+    className: "text-warning bg-amber-400/10",
   },
   DELETE: {
     label: "Eliminación",
     icon: Trash2,
-    className: "text-rose-400 bg-rose-400/10",
+    className: "text-destructive bg-rose-400/10",
   },
 };
 

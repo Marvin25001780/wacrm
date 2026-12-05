@@ -629,7 +629,7 @@ export function WhatsAppConfig() {
                           <span
                             className={
                               'inline-flex items-center gap-1 text-xs ' +
-                              (live ? 'text-emerald-400' : 'text-red-400')
+                              (live ? 'text-success' : 'text-destructive')
                             }
                           >
                             {live ? <CheckCircle2 className="size-3" /> : <XCircle className="size-3" />}
@@ -673,7 +673,7 @@ export function WhatsAppConfig() {
                               onClick={() => void handleRemoveLine(line)}
                               title="Desconectar este número"
                               aria-label={`Desconectar ${lineName(line)}`}
-                              className="text-red-400 hover:bg-red-950/40 hover:text-red-300"
+                              className="text-destructive hover:bg-red-950/40 hover:text-destructive"
                             >
                               <Trash2 className="size-3.5" />
                             </Button>
@@ -705,7 +705,7 @@ export function WhatsAppConfig() {
         {showResetBanner && (
           <Alert className="bg-amber-950/40 border-amber-600/40">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <AlertTriangle className="size-5 text-warning mt-0.5 shrink-0" />
               <div className="flex-1">
                 <AlertTitle className="text-amber-200 mb-1">
                   El token almacenado no se puede descifrar
@@ -772,9 +772,9 @@ export function WhatsAppConfig() {
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 {isRegistered ? (
-                  <CheckCircle2 className="size-4 text-emerald-400" />
+                  <CheckCircle2 className="size-4 text-success" />
                 ) : (
-                  <AlertTriangle className="size-4 text-amber-400" />
+                  <AlertTriangle className="size-4 text-warning" />
                 )}
                 <AlertTitle
                   className={
@@ -814,7 +814,7 @@ export function WhatsAppConfig() {
               ) : lastRegistrationError ? (
                 <>
                   Último intento falló con:{' '}
-                  <span className="text-red-300">
+                  <span className="text-destructive">
                     &quot;{lastRegistrationError}&quot;
                   </span>
                   . Ingresa (o corrige) el PIN de 2 pasos abajo y haz clic en
@@ -834,7 +834,7 @@ export function WhatsAppConfig() {
               <div className="mt-3 rounded border border-border bg-card/60 px-3 py-2 space-y-1.5 text-[11px]">
                 <p className="font-medium text-foreground">
                   Diagnóstico — última ejecución: {' '}
-                  <span className={registrationProbe.live ? 'text-emerald-400' : 'text-amber-400'}>
+                  <span className={registrationProbe.live ? 'text-success' : 'text-warning'}>
                     {registrationProbe.live ? 'en vivo' : 'sin conexión'}
                   </span>
                 </p>
@@ -842,9 +842,9 @@ export function WhatsAppConfig() {
                   {Object.entries(registrationProbe.checks).map(([k, v]) => (
                     <li key={k} className="flex items-center gap-1.5">
                       {v === true ? (
-                        <CheckCircle2 className="size-3 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="size-3 text-success shrink-0" />
                       ) : v === false ? (
-                        <XCircle className="size-3 text-red-400 shrink-0" />
+                        <XCircle className="size-3 text-destructive shrink-0" />
                       ) : (
                         <span className="size-3 rounded-full border border-border shrink-0" />
                       )}
@@ -853,7 +853,7 @@ export function WhatsAppConfig() {
                   ))}
                 </ul>
                 {(registrationProbe.errors ?? []).length > 0 && (
-                  <ul className="pt-1 space-y-0.5 text-red-300">
+                  <ul className="pt-1 space-y-0.5 text-destructive">
                     {registrationProbe.errors?.map((e, i) => (
                       <li key={i}>• {e}</li>
                     ))}
@@ -1068,7 +1068,7 @@ export function WhatsAppConfig() {
               variant="outline"
               onClick={handleReset}
               disabled={resetting}
-              className="border-red-900 text-red-400 hover:text-red-300 hover:bg-red-950/40"
+              className="border-red-900 text-destructive hover:text-destructive hover:bg-red-950/40"
             >
               {resetting ? (
                 <>

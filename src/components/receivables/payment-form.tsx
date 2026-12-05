@@ -118,7 +118,7 @@ export function PaymentForm({ open, onOpenChange, receivable, onSaved }: Payment
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="pay-amount" className="text-muted-foreground">
-                Monto <span className="text-red-400">*</span>
+                Monto <span className="text-destructive">*</span>
               </Label>
               {balance > 0 && (
                 <button

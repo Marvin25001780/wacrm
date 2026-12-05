@@ -97,11 +97,11 @@ const STATUS_DOT: Record<AgentStatus, string> = {
 };
 
 const SLA_BADGE: Record<TelephonyQueueSla, string> = {
-  ok: 'border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300',
+  ok: 'border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-success',
   at_risk:
     'border-amber-300/60 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200',
   expired:
-    'border-red-300/60 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300',
+    'border-red-300/60 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-destructive',
   none: 'border-border text-muted-foreground',
 };
 
@@ -398,7 +398,7 @@ export default function OperacionEnVivoPage() {
       </div>
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="flex items-start gap-3 rounded-xl border border-red-300/60 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-destructive">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-sm">{error}</p>
         </div>
@@ -707,7 +707,7 @@ export default function OperacionEnVivoPage() {
                     ) : null}
 
                     {agent.transfer_pending ? (
-                      <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-warning">
                         <ArrowRightLeft className="h-3 w-3" />
                         Recibiendo una transferencia
                       </p>

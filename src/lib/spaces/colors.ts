@@ -24,31 +24,31 @@ export const SPACE_COLORS: SpaceColor[] = [
     value: 'sky',
     label: 'Azul',
     dot: 'bg-sky-400',
-    chip: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+    chip: 'border-sky-500/40 bg-sky-500/10 text-info',
   },
   {
     value: 'violet',
     label: 'Violeta',
     dot: 'bg-violet-400',
-    chip: 'border-violet-500/40 bg-violet-500/10 text-violet-300',
+    chip: 'border-violet-500/40 bg-violet-500/10 text-primary',
   },
   {
     value: 'emerald',
     label: 'Verde',
     dot: 'bg-emerald-400',
-    chip: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+    chip: 'border-emerald-500/40 bg-emerald-500/10 text-success',
   },
   {
     value: 'amber',
     label: 'Ámbar',
     dot: 'bg-amber-400',
-    chip: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    chip: 'border-amber-500/40 bg-amber-500/10 text-warning',
   },
   {
     value: 'rose',
     label: 'Rosa',
     dot: 'bg-rose-400',
-    chip: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
+    chip: 'border-rose-500/40 bg-rose-500/10 text-destructive',
   },
 ];
 

@@ -443,7 +443,7 @@ function ConfigItem({
           accent === undefined
             ? "mt-0.5 font-medium text-foreground"
             : accent
-            ? "mt-0.5 font-medium text-emerald-400"
+            ? "mt-0.5 font-medium text-success"
             : "mt-0.5 font-medium text-muted-foreground"
         }
       >

@@ -318,7 +318,7 @@ export function Landing() {
                     <span className="text-xs font-bold text-purple-400">
                       Agente IA Nexus
                     </span>
-                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-success">
                       Respuesta 1s
                     </span>
                   </div>
@@ -442,7 +442,7 @@ export function Landing() {
                 <div className="flex items-center justify-between rounded-xl border border-purple-500/40 bg-purple-950/40 p-3">
                   <div className="flex items-center gap-3">
                     <div className="relative">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600/20 text-sm font-bold text-emerald-400">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600/20 text-sm font-bold text-success">
                         WA
                       </div>
                       <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
@@ -466,7 +466,7 @@ export function Landing() {
 
                 <div className="flex items-center justify-between rounded-xl border border-transparent bg-slate-900/50 p-3 hover:border-slate-800">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-950 text-sm font-bold text-cyan-400">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-950 text-sm font-bold text-info">
                       TT
                     </div>
                     <div>
@@ -487,14 +487,14 @@ export function Landing() {
               <div className="flex flex-col justify-between bg-slate-900/40 p-4 md:col-span-7">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-success">
                       WA
                     </div>
                     <div>
                       <p className="text-xs font-bold text-white">
                         +58 422 2433946 (Andrea Mujica)
                       </p>
-                      <p className="text-[10px] text-emerald-400">
+                      <p className="text-[10px] text-success">
                         Etapa: Calificado ($32,000)
                       </p>
                     </div>
@@ -596,13 +596,13 @@ export function Landing() {
                     <span className="text-purple-400">Total: $32,000 US$</span>
                   </div>
                   <div className="space-y-1.5 pt-1">
-                    <div className="rounded border-l-2 border-amber-400 bg-slate-800 p-2 text-[11px]">
+                    <div className="rounded border border-slate-700 bg-slate-800 p-2 text-[11px]">
                       <p className="font-bold text-white">Prueba Software BPO</p>
                       <p className="text-[10px] text-slate-400">
                         10 US$ • Andrea Mujica
                       </p>
                     </div>
-                    <div className="rounded border-l-2 border-emerald-400 bg-slate-800 p-2 text-[11px]">
+                    <div className="rounded border border-slate-700 bg-slate-800 p-2 text-[11px]">
                       <p className="font-bold text-white">
                         Suscripción Anual Meta
                       </p>
@@ -738,7 +738,7 @@ export function Landing() {
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 flex flex-col justify-between md:flex-row md:items-end">
             <div className="max-w-2xl space-y-3">
-              <span className="rounded-full border border-emerald-800/80 bg-emerald-950/70 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-emerald-400">
+              <span className="rounded-full border border-emerald-800/80 bg-emerald-950/70 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-success">
                 Conexión Rápida Sin Código
               </span>
               <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
@@ -751,9 +751,9 @@ export function Landing() {
               </p>
             </div>
             <div className="mt-4 md:mt-0">
-              <span className="inline-flex items-center gap-2 rounded-xl border border-amber-800/50 bg-amber-950/40 px-3.5 py-2 text-xs text-amber-300">
+              <span className="inline-flex items-center gap-2 rounded-xl border border-amber-800/50 bg-amber-950/40 px-3.5 py-2 text-xs text-warning">
                 <svg
-                  className="h-4 w-4 text-amber-400"
+                  className="h-4 w-4 text-warning"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -1228,26 +1228,26 @@ function Check() {
 
 const TONES = {
   emerald: {
-    icon: "bg-emerald-950 text-emerald-400",
-    badge: "border-emerald-700/60 bg-emerald-950 text-emerald-300",
+    icon: "bg-emerald-950 text-success",
+    badge: "border-emerald-700/60 bg-emerald-950 text-success",
     dot: "bg-emerald-400",
     ring: "hover:border-emerald-500/50",
   },
   pink: {
     icon: "bg-pink-950 text-pink-400",
-    badge: "border-emerald-700/60 bg-emerald-950 text-emerald-300",
+    badge: "border-emerald-700/60 bg-emerald-950 text-success",
     dot: "bg-emerald-400",
     ring: "hover:border-pink-500/50",
   },
   blue: {
-    icon: "bg-blue-950 text-blue-400",
-    badge: "border-emerald-700/60 bg-emerald-950 text-emerald-300",
+    icon: "bg-blue-950 text-info",
+    badge: "border-emerald-700/60 bg-emerald-950 text-success",
     dot: "bg-emerald-400",
     ring: "hover:border-blue-500/50",
   },
   cyan: {
-    icon: "bg-slate-800 text-cyan-300",
-    badge: "border-cyan-700/60 bg-cyan-950 text-cyan-300",
+    icon: "bg-slate-800 text-info",
+    badge: "border-cyan-700/60 bg-cyan-950 text-info",
     dot: "bg-cyan-400",
     ring: "hover:border-cyan-500/50",
   },

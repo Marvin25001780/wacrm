@@ -393,7 +393,7 @@ export default function FinanzasPage() {
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="rounded p-0.5 text-red-400 hover:bg-red-100"
+            className="rounded p-0.5 text-destructive hover:bg-red-100"
             aria-label="Cerrar aviso"
           >
             <X className="h-3.5 w-3.5" />

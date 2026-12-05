@@ -452,7 +452,7 @@ function buildConnections(
 function ConnectionBadge({ state }: { state: ConnectionState }) {
   if (state === "connected") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-success">
         <CheckCircle2 className="h-3 w-3" />
         Conectado
       </span>
@@ -460,7 +460,7 @@ function ConnectionBadge({ state }: { state: ConnectionState }) {
   }
   if (state === "inactive") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-warning">
         <AlertTriangle className="h-3 w-3" />
         Inactivo
       </span>

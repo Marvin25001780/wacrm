@@ -569,7 +569,7 @@ export function OnboardingWizard() {
                   <ArrowRight className="ml-auto size-4" />
                 </OptionCard>
                 {step === 3 && whatsappConnected && (
-                  <p className="flex items-center gap-1.5 text-xs text-emerald-400">
+                  <p className="flex items-center gap-1.5 text-xs text-success">
                     <Check className="size-3.5" /> Ya tienes un número conectado
                     — este paso está completo.
                   </p>
@@ -657,7 +657,7 @@ export function OnboardingWizard() {
                     className="border-border bg-muted text-foreground"
                   />
                   {state.accountName.trim().length < 2 && (
-                    <p className="text-xs text-red-400">
+                    <p className="text-xs text-destructive">
                       Por favor, ingresa entre 2 y 80 caracteres.
                     </p>
                   )}

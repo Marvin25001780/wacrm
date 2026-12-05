@@ -19,10 +19,10 @@ import {
 import { cn } from "@/lib/utils";
 
 const SENTIMENT_TONE: Record<CopilotSentiment, string> = {
-  positive: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  positive: "border-emerald-500/40 bg-emerald-500/10 text-success",
   neutral: "border-border bg-muted text-muted-foreground",
-  negative: "border-rose-500/40 bg-rose-500/10 text-rose-300",
-  mixed: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  negative: "border-rose-500/40 bg-rose-500/10 text-destructive",
+  mixed: "border-amber-500/40 bg-amber-500/10 text-warning",
 };
 
 interface CopilotCardProps {
@@ -120,7 +120,7 @@ export function CopilotCard({
 
         {analysis.risks.length > 0 ? (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
-            <p className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-amber-300">
+            <p className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-warning">
               <AlertTriangle className="h-3 w-3" />
               Atención
             </p>

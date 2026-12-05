@@ -402,7 +402,7 @@ export function TeamsTab() {
                           size="sm"
                           onClick={() => setTeamToDelete(team)}
                           disabled={isBusy}
-                          className="border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:border-red-500/60 hover:text-red-200"
+                          className="border-red-500/40 bg-red-500/10 text-destructive hover:bg-red-500/20 hover:border-red-500/60 hover:text-red-200"
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -614,7 +614,7 @@ export function TeamsTab() {
         <DialogContent className="bg-popover border-border sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-popover-foreground">
-              <AlertTriangle className="size-4 text-amber-400" />
+              <AlertTriangle className="size-4 text-warning" />
               Eliminar equipo
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">

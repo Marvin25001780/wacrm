@@ -65,15 +65,15 @@ import { GatedButton } from '@/components/ui/gated-button';
 const PAGE_SIZE = 25;
 
 const STATUS_STYLES: Record<ActivityStatus, string> = {
-  pending: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
-  done: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  pending: 'border-sky-500/40 bg-sky-500/10 text-info',
+  done: 'border-emerald-500/40 bg-emerald-500/10 text-success',
   cancelled: 'border-border bg-muted text-muted-foreground',
 };
 
 const PRIORITY_STYLES: Record<string, string> = {
   low: 'text-muted-foreground',
-  medium: 'text-amber-300',
-  high: 'text-red-400',
+  medium: 'text-warning',
+  high: 'text-destructive',
 };
 
 export default function ActivitiesPage() {
@@ -380,12 +380,12 @@ export default function ActivitiesPage() {
                             ? 'Reabrir'
                             : 'Marcar como completada'
                         }
-                        className="text-muted-foreground transition-colors hover:text-emerald-400 disabled:opacity-40"
+                        className="text-muted-foreground transition-colors hover:text-success disabled:opacity-40"
                       >
                         {busyId === a.id ? (
                           <Loader2 className="size-5 animate-spin" />
                         ) : a.status === 'done' ? (
-                          <CheckCircle2 className="size-5 text-emerald-400" />
+                          <CheckCircle2 className="size-5 text-success" />
                         ) : (
                           <Circle className="size-5" />
                         )}
@@ -403,7 +403,7 @@ export default function ActivitiesPage() {
                           {a.subject}
                         </span>
                         {a.priority === 'high' && a.status === 'pending' && (
-                          <Flame className="size-3.5 text-red-400" />
+                          <Flame className="size-3.5 text-destructive" />
                         )}
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
@@ -426,7 +426,7 @@ export default function ActivitiesPage() {
                         <span
                           className={
                             overdue
-                              ? 'text-sm font-medium text-red-400'
+                              ? 'text-sm font-medium text-destructive'
                               : 'text-sm text-muted-foreground'
                           }
                         >

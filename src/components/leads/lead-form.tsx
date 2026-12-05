@@ -187,7 +187,7 @@ export function LeadForm({ open, onOpenChange, lead, onSaved }: LeadFormProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="lead-name" className="text-muted-foreground">
-                Nombre <span className="text-red-400">*</span>
+                Nombre <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="lead-name"

@@ -445,7 +445,7 @@ function MetaConnectDialog({
         {mode === 'connected' && (
           <div className="min-w-0 space-y-4">
             <div className="flex items-center gap-2 rounded-lg bg-emerald-400/10 p-3 text-sm">
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-success" />
               <span className="text-foreground">{network} está conectado.</span>
             </div>
 
@@ -509,10 +509,10 @@ function MetaConnectDialog({
                     ))}
                   </ul>
                 ) : diag.ok ? (
-                  <p className="text-emerald-400">Todo correcto.</p>
+                  <p className="text-success">Todo correcto.</p>
                 ) : null}
                 {diag.warnings && diag.warnings.length > 0 ? (
-                  <ul className="list-disc space-y-0.5 pl-4 text-amber-400">
+                  <ul className="list-disc space-y-0.5 pl-4 text-warning">
                     {diag.warnings.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
@@ -619,7 +619,7 @@ function MetaConnectDialog({
 
             {!oauthReady && (
               <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <span>
                   Falta configurar la app de Meta en el servidor
                   (NEXT_PUBLIC_META_APP_ID y META_APP_SECRET). Mientras tanto puedes
@@ -723,7 +723,7 @@ function MetaConnectDialog({
             </div>
 
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
                 Los secretos se guardan cifrados y nunca se devuelven. Al conectar se
                 validará el token contra Meta; después deberás apuntar el webhook de tu
@@ -832,7 +832,7 @@ function TikTokConnectDialog({
         {connected ? (
           <div className="min-w-0 space-y-4">
             <div className="flex items-center gap-2 rounded-lg bg-emerald-400/10 p-3 text-sm">
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-success" />
               <span className="text-foreground">
                 {String(
                   row?.config?.display_name ||
@@ -844,7 +844,7 @@ function TikTokConnectDialog({
             </div>
 
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
                 La cuenta está conectada (Login Kit). Leer y enviar mensajes
                 (Business Messaging API) requiere acceso de partner aprobado
@@ -894,7 +894,7 @@ function TikTokConnectDialog({
             </p>
 
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
                 Si estás usando una cuenta personal de TikTok, cámbiala a cuenta de
                 empresa en la app (Cuenta → Cambiar a cuenta de empresa). Leer y
@@ -905,7 +905,7 @@ function TikTokConnectDialog({
 
             {!oauthReady && (
               <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <span>
                   Falta configurar la app de TikTok en el servidor
                   (NEXT_PUBLIC_TIKTOK_CLIENT_KEY y TIKTOK_CLIENT_SECRET).
@@ -1245,7 +1245,7 @@ function WhatsAppConnectDialog({
                 onClick={() => setStep('evolution')}
                 className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-emerald-400/40 hover:bg-muted/40"
               >
-                <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-success" />
                 <div>
                   <p className="text-sm font-medium text-foreground">
                     WhatsApp / WhatsApp Business (app)
@@ -1287,7 +1287,7 @@ function WhatsAppConnectDialog({
         {step === 'buy' && (
           <div className="min-w-0 space-y-4">
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
                 Comprar un número desde el CRM todavía no está disponible. Por ahora
                 puedes vincular un número que ya tengas, ya sea la app de WhatsApp o la
@@ -1337,7 +1337,7 @@ function WhatsAppConnectDialog({
               </div>
             </div>
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
                 La API key se guarda cifrada. Si aún no tienes un servidor Evolution
                 API, puedes desplegarlo con Docker (
@@ -1426,7 +1426,7 @@ function WhatsAppConnectDialog({
 
             {!metaReady && (
               <div className="flex items-start gap-2 rounded-lg bg-amber-400/10 p-3 text-xs text-amber-200">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <span>
                   Falta configurar la app de Meta: define{' '}
                   <code className="text-foreground">NEXT_PUBLIC_META_APP_ID</code> y{' '}
@@ -1484,7 +1484,7 @@ function WhatsAppConnectDialog({
         {step === 'connected' && (
           <div className="min-w-0 space-y-4">
             <div className="flex items-center gap-2 rounded-lg bg-emerald-400/10 p-3 text-sm">
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-success" />
               <span className="text-foreground">
                 WhatsApp conectado y activo
                 {cloudConnected && !evolutionConnected ? ' (API oficial)' : ''}.

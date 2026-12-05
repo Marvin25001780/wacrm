@@ -572,7 +572,7 @@ export function WorkspaceSwitcher() {
         <DialogContent className="border-border bg-popover sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-4 text-red-400" />
+              <AlertTriangle className="size-4 text-destructive" />
               Eliminar {displayName}
             </DialogTitle>
             <DialogDescription>

@@ -338,7 +338,7 @@ export default function ChatPage() {
                       size="icon-sm"
                       title="Eliminar canal"
                       onClick={() => setDeleteOpen(true)}
-                      className="text-muted-foreground hover:text-rose-400"
+                      className="text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="size-4" />
                     </Button>

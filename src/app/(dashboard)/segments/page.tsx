@@ -323,7 +323,7 @@ export default function SegmentsPage() {
                       <button
                         type="button"
                         onClick={() => remove(seg)}
-                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-400"
+                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                         aria-label="Eliminar"
                       >
                         <Trash2 className="size-4" />
@@ -494,7 +494,7 @@ export default function SegmentsPage() {
                         <button
                           type="button"
                           onClick={() => removeRule(i)}
-                          className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-400"
+                          className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                           aria-label="Quitar condición"
                         >
                           <X className="size-4" />

@@ -345,7 +345,7 @@ export default function ChannelsPage() {
       </div>
 
       <div className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <span>
           Conectar canales requiere rol <strong className="text-foreground">administrador</strong>.
           WhatsApp registra su webhook automáticamente; en Instagram y Facebook
@@ -383,12 +383,12 @@ export default function ChannelsPage() {
                     </div>
                   </div>
                   {status.state === 'connected' ? (
-                    <Badge className="gap-1 border-emerald-400/30 bg-emerald-400/10 text-emerald-400">
+                    <Badge className="gap-1 border-emerald-400/30 bg-emerald-400/10 text-success">
                       <Wifi className="h-3 w-3" />
                       {status.label}
                     </Badge>
                   ) : status.state === 'warning' ? (
-                    <Badge className="gap-1 border-amber-400/30 bg-amber-400/10 text-amber-400">
+                    <Badge className="gap-1 border-amber-400/30 bg-amber-400/10 text-warning">
                       <AlertTriangle className="h-3 w-3" />
                       {status.label}
                     </Badge>
@@ -414,7 +414,7 @@ export default function ChannelsPage() {
                   {status.warnings.length > 0 && (
                     <div className="space-y-1">
                       {status.warnings.map((w, i) => (
-                        <p key={i} className="flex items-start gap-1.5 text-xs text-amber-400">
+                        <p key={i} className="flex items-start gap-1.5 text-xs text-warning">
                           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                           <span>{w}</span>
                         </p>

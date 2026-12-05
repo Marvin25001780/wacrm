@@ -297,7 +297,7 @@ export default function NotesPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {note.pinned && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-warning">
                         <Pin className="size-3" />
                         Fijada
                       </span>
@@ -315,7 +315,7 @@ export default function NotesPage() {
                       disabled={!canEdit || busyId === note.id}
                       onClick={() => togglePin(note)}
                       title={note.pinned ? 'Desfijar' : 'Fijar'}
-                      className="text-muted-foreground transition-colors hover:text-amber-300 disabled:opacity-40"
+                      className="text-muted-foreground transition-colors hover:text-warning disabled:opacity-40"
                     >
                       {busyId === note.id ? (
                         <Loader2 className="size-4 animate-spin" />

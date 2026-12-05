@@ -183,7 +183,7 @@ export function ChannelForm({ open, onOpenChange, channel, onSaved }: ChannelFor
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="ch-name" className="text-muted-foreground">
-              Nombre <span className="text-red-400">*</span>
+              Nombre <span className="text-destructive">*</span>
             </Label>
             <Input
               id="ch-name"

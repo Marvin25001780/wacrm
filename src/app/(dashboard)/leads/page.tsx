@@ -66,9 +66,9 @@ const PAGE_SIZE = 25;
 
 /** Colores del chip de estado. */
 const STATUS_STYLES: Record<LeadStatus, string> = {
-  new: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
-  contacted: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
-  qualified: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  new: 'border-sky-500/40 bg-sky-500/10 text-info',
+  contacted: 'border-amber-500/40 bg-amber-500/10 text-warning',
+  qualified: 'border-emerald-500/40 bg-emerald-500/10 text-success',
   unqualified: 'border-border bg-muted text-muted-foreground',
   converted: 'border-primary/40 bg-primary/10 text-primary',
 };

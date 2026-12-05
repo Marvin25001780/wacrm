@@ -83,8 +83,8 @@ function NavLeaf({
     indent && !collapsed && "lg:pl-7",
     collapsed && "justify-center px-0 lg:px-0",
     active
-      ? "bg-primary/10 text-primary"
-      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      ? "bg-primary/10 font-semibold text-primary ring-1 ring-inset ring-primary/15"
+      : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
   );
 
   const inner = (
@@ -107,7 +107,7 @@ function NavLeaf({
       {!collapsed && item.beta && (
         <span
           aria-label="Beta feature"
-          className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300"
+          className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-warning"
         >
           Beta
         </span>
@@ -143,12 +143,17 @@ function NavLeaf({
       target="nexus-pos"
       rel="noopener noreferrer"
       className={className}
+      aria-current={active ? "page" : undefined}
       onClick={() => onNavigate?.()}
     >
       {inner}
     </a>
   ) : (
-    <Link href={item.href} className={className}>
+    <Link
+      href={item.href}
+      className={className}
+      aria-current={active ? "page" : undefined}
+    >
       {inner}
     </Link>
   );
@@ -248,7 +253,8 @@ function NavGroup({
       <div
         className={cn(
           "flex items-center rounded-lg",
-          (parentActive || hasActiveChild) && "bg-primary/10",
+          (parentActive || hasActiveChild) &&
+            "bg-primary/10 ring-1 ring-inset ring-primary/15",
         )}
       >
         <Link
@@ -256,8 +262,8 @@ function NavGroup({
           className={cn(
             "flex flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
             parentActive || hasActiveChild
-              ? "text-primary"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              ? "font-semibold text-primary"
+              : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
           )}
         >
           <Icon className="h-4 w-4" />
@@ -265,7 +271,7 @@ function NavGroup({
           {item.beta && (
             <span
               aria-label="Beta feature"
-              className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300"
+              className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-warning"
             >
               Beta
             </span>
@@ -379,29 +385,29 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       <aside
         className={cn(
           // Mobile: fixed drawer that slides in from the left.
-          "fixed inset-y-0 left-0 z-40 flex h-full flex-col border-r border-border bg-card",
+          "fixed inset-y-0 left-0 z-40 flex h-full flex-col border-r border-sidebar-border bg-sidebar",
           "transition-all duration-200 ease-out will-change-transform",
           open ? "translate-x-0" : "-translate-x-full",
           // Desktop: static, always visible — reset all the mobile framing.
           "lg:static lg:z-0 lg:translate-x-0",
-          collapsed ? "w-64 lg:w-16" : "w-64 lg:w-60",
+          collapsed ? "w-64 lg:w-16" : "w-64 lg:w-64",
         )}
         aria-label="Primary"
       >
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-4">
           <Link
             href="/dashboard"
             className={cn(
-              "flex items-center gap-2 overflow-hidden transition-opacity",
+              "flex items-center gap-2.5 overflow-hidden transition-opacity",
               collapsed && "opacity-0 lg:hidden",
             )}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <MessageSquare className="h-4 w-4" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm ring-1 ring-inset ring-white/15">
+              <MessageSquare className="h-[18px] w-[18px]" />
             </div>
-            <span className="whitespace-nowrap text-sm font-semibold text-foreground">
+            <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground">
               NEXUS CRM
             </span>
           </Link>
@@ -432,7 +438,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* Main navigation */}
         <TooltipProvider delay={100}>
-          <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <nav className="flex-1 overflow-y-auto px-3 py-3">
             <ul className="flex flex-col gap-1">
               {profileLoading ? (
                 // Skeleton rows avoid the "ghost menu" flash during SSR +
@@ -467,7 +473,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               )}
             </ul>
 
-            <div className="my-4 border-t border-border" />
+            <div className="my-3 border-t border-sidebar-border" />
 
             <ul className="flex flex-col gap-1">
               {profileLoading ? (
@@ -482,9 +488,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
                         collapsed && "justify-center px-0",
                         isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          ? "bg-primary/10 font-semibold text-primary ring-1 ring-inset ring-primary/15"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                       )}
+                      aria-current={isActive ? "page" : undefined}
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
                       <span className={cn(collapsed && "sr-only")}>
@@ -512,7 +519,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </TooltipProvider>
 
         {/* User section */}
-        <div className="shrink-0 border-t border-border p-3">
+        <div className="shrink-0 border-t border-sidebar-border p-3">
           {/* Workspace switcher — names the account the user is
               acting in, and moves them between the accounts they
               belong to (066_account_members.sql). Rendered only when

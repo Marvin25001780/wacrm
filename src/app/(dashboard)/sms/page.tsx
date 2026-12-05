@@ -278,7 +278,7 @@ export default function SmsPage() {
               <div className="mt-3 rounded-md bg-muted/30 p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2"><SmsIcon type="key" /><span className="text-xs font-mono text-muted-foreground">{config.device_id ? `${config.device_id.slice(0, 18)}${config.device_id.length > 18 ? "…" : ""}` : "Dispositivo configurado"}</span></div>
-                  <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] font-medium text-green-400">Activo</span>
+                  <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] font-medium text-success">Activo</span>
                 </div>
                 <p className="mt-1 text-[10px] text-muted-foreground">La clave de API se guarda cifrada en el servidor y no se muestra aquí.</p>
               </div>

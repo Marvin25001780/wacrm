@@ -8,6 +8,7 @@ import {
   MessageSquare,
   UserPlus,
   DollarSign,
+  RefreshCw,
   Send,
 } from 'lucide-react'
 
@@ -37,6 +38,8 @@ import { ChannelMessaging } from '@/components/dashboard/channel-messaging'
 import { PipelineDonut } from '@/components/dashboard/pipeline-donut'
 import { ResponseTimeChart } from '@/components/dashboard/response-time-chart'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 type RangeDays = 7 | 30 | 90
 
@@ -74,42 +77,58 @@ export default function DashboardPage() {
     // Kick everything off in parallel. Each block has its own
     // setState + finally so a slow query doesn't hold up faster
     // sections — each widget shows its own skeleton independently.
-    void loadMetrics(db)
-      .then((m) => setMetrics(m))
-      .catch((err) => console.error('[dashboard] metrics failed:', err))
-      .finally(() => setMetricsLoading(false))
+    const tasks = [
+      loadMetrics(db)
+        .then((m) => setMetrics(m))
+        .catch((err) => console.error('[dashboard] metrics failed:', err))
+        .finally(() => setMetricsLoading(false)),
 
-    void loadConversationsSeries(db, 30)
-      .then((s) => setSeries((prev) => ({ ...prev, 30: s })))
-      .catch((err) => console.error('[dashboard] series failed:', err))
-      .finally(() => setSeriesLoading(false))
+      loadConversationsSeries(db, 30)
+        .then((s) => setSeries((prev) => ({ ...prev, 30: s })))
+        .catch((err) => console.error('[dashboard] series failed:', err))
+        .finally(() => setSeriesLoading(false)),
 
-    void loadPipelineDonut(db)
-      .then((p) => setPipeline(p))
-      .catch((err) => console.error('[dashboard] pipeline failed:', err))
-      .finally(() => setPipelineLoading(false))
+      loadPipelineDonut(db)
+        .then((p) => setPipeline(p))
+        .catch((err) => console.error('[dashboard] pipeline failed:', err))
+        .finally(() => setPipelineLoading(false)),
 
-    void loadResponseTime(db)
-      .then((r) => setResponseTime(r))
-      .catch((err) => console.error('[dashboard] response time failed:', err))
-      .finally(() => setResponseTimeLoading(false))
+      loadResponseTime(db)
+        .then((r) => setResponseTime(r))
+        .catch((err) => console.error('[dashboard] response time failed:', err))
+        .finally(() => setResponseTimeLoading(false)),
 
-    // Fetch up to 50 so the biggest page-size option in the feed
-    // (50 rows) is already in memory — switching sizes then becomes
-    // a pure client-side slice with no extra round trip.
-    void loadActivity(db, 50)
-      .then((a) => setActivity(a))
-      .catch((err) => console.error('[dashboard] activity failed:', err))
-      .finally(() => setActivityLoading(false))
+      // Fetch up to 50 so the biggest page-size option in the feed
+      // (50 rows) is already in memory — switching sizes then becomes
+      // a pure client-side slice with no extra round trip.
+      loadActivity(db, 50)
+        .then((a) => setActivity(a))
+        .catch((err) => console.error('[dashboard] activity failed:', err))
+        .finally(() => setActivityLoading(false)),
 
-    void loadAdvancedMetrics(db)
-      .then((m) => setAdvancedMetrics(m))
-      .catch((err) => console.error('[dashboard] advanced metrics failed:', err))
-      .finally(() => setAdvancedMetricsLoading(false))
+      loadAdvancedMetrics(db)
+        .then((m) => setAdvancedMetrics(m))
+        .catch((err) => console.error('[dashboard] advanced metrics failed:', err))
+        .finally(() => setAdvancedMetricsLoading(false)),
+    ]
+
+    return Promise.allSettled(tasks)
   }, [])
 
   useEffect(() => {
-    loadAll()
+    void loadAll()
+  }, [loadAll])
+
+  const [refreshing, setRefreshing] = useState(false)
+  const refresh = useCallback(() => {
+    setRefreshing(true)
+    setMetricsLoading(true)
+    setSeriesLoading(true)
+    setPipelineLoading(true)
+    setResponseTimeLoading(true)
+    setActivityLoading(true)
+    setAdvancedMetricsLoading(true)
+    void loadAll().finally(() => setRefreshing(false))
   }, [loadAll])
 
   // Range switch handler — kept in an event callback (not an effect)
@@ -132,12 +151,23 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Panel</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Analítica en vivo en conversaciones, contactos, negocios, emisiones y automatizaciones.
+      <h1 className="sr-only">Panel</h1>
+      {/* El título visible vive en el header persistente; aquí solo va
+          el contexto y la acción de revalidar. */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Analítica en vivo de conversaciones, contactos, negocios, emisiones y
+          automatizaciones.
         </p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refresh}
+          disabled={refreshing}
+        >
+          <RefreshCw className={cn(refreshing && 'animate-spin')} />
+          Actualizar
+        </Button>
       </div>
 
       {/* Metric cards */}
@@ -230,11 +260,6 @@ export default function DashboardPage() {
 
       {/* Activity feed */}
       <ActivityFeed items={activity} loading={activityLoading} />
-
-      {/* Company branding */}
-      <p className="text-xs text-muted-foreground/50 text-left">
-        NEXUS CRM
-      </p>
     </div>
   )
 }

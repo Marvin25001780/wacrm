@@ -26,7 +26,7 @@ export const ROLE_CHIP: Record<
     icon: Crown,
     label: "Dueño",
     // Amber: scarce, immutable, "the boss" — gets visual emphasis.
-    className: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+    className: "border-amber-500/40 bg-amber-500/10 text-warning",
   },
   admin: {
     icon: Shield,

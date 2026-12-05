@@ -162,9 +162,9 @@ export default function CalendarPage() {
                       className={cn(
                         'flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-[10px] transition-colors',
                         ev.type === 'broadcast'
-                          ? 'bg-blue-500/10 text-blue-400 hover:bg-blue-500/20'
+                          ? 'bg-blue-500/10 text-info hover:bg-blue-500/20'
                           : ev.type === 'activity'
-                            ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                            ? 'bg-emerald-500/10 text-success hover:bg-emerald-500/20'
                             : 'bg-primary/10 text-primary hover:bg-primary/20',
                       )}
                     >

@@ -84,7 +84,7 @@ export function EditorHeader() {
         <StatusChip status={state.status} />
         {dirty && (
           <span
-            className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-amber-300"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-warning"
             title="Cambios sin guardar — presiona Guardar para persistir"
             aria-live="polite"
           >
@@ -110,7 +110,7 @@ export function EditorHeader() {
             variant="ghost"
             size="sm"
             onClick={() => void deleteFlow()}
-            className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+            className="text-destructive hover:bg-red-500/10 hover:text-destructive"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
@@ -183,7 +183,7 @@ function StatusChip({ status }: { status: BuilderState["status"] }) {
       label: "Borrador",
     },
     active: {
-      cls: "border-emerald-600/40 bg-emerald-500/10 text-emerald-300",
+      cls: "border-emerald-600/40 bg-emerald-500/10 text-success",
       label: "Activo",
     },
     archived: {

@@ -220,7 +220,7 @@ export function MetricsFilters() {
             Filtros aplicados
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-amber-400">
+          <span className="inline-flex items-center gap-1 text-warning">
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Hay cambios sin aplicar
           </span>

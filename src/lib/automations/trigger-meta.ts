@@ -9,7 +9,7 @@ export interface TriggerMeta {
 export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
   new_message_received: {
     label: 'Nuevo Mensaje',
-    pillClass: 'border-blue-500/30 bg-blue-500/10 text-blue-300',
+    pillClass: 'border-blue-500/30 bg-blue-500/10 text-info',
   },
   first_inbound_message: {
     label: 'Primer Mensaje del Contacto',
@@ -25,11 +25,11 @@ export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
   },
   conversation_assigned: {
     label: 'Conversaci\u00f3n Asignada',
-    pillClass: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
+    pillClass: 'border-cyan-500/30 bg-cyan-500/10 text-info',
   },
   tag_added: {
     label: 'Etiqueta Agregada',
-    pillClass: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+    pillClass: 'border-amber-500/30 bg-amber-500/10 text-warning',
   },
   time_based: {
     label: 'Basado en Tiempo',

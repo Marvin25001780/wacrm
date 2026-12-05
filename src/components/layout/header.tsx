@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ModeToggle } from "@/components/layout/mode-toggle";
+import { CommandMenu } from "@/components/layout/command-menu";
 
 // El título se deriva de la misma lista que pinta la barra lateral
 // (`@/lib/nav`), así no puede volver a quedarse atrás como cuando
@@ -59,23 +60,25 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     "U";
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         {/* Hamburger — mobile only. 44×44 hit target per Apple HIG. */}
         <button
           type="button"
           onClick={onOpenSidebar}
           aria-label="Abrir menú"
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+          className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
+        <p className="truncate text-[15px] font-semibold tracking-tight text-foreground sm:text-base">
           {title}
-        </h1>
+        </p>
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-2">
+      <div className="flex items-center gap-1 sm:gap-1.5">
+        <CommandMenu />
+
         {showPhone ? (
           <button
             type="button"
@@ -113,6 +116,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         ) : null}
 
         <ModeToggle />
+
+        <div className="mx-0.5 hidden h-6 w-px bg-border sm:block" />
 
         <DropdownMenu>
         <DropdownMenuTrigger

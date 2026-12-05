@@ -315,7 +315,7 @@ export default function WidgetMetricsPage() {
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Estado</span>
                 {config.enabled ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-success">
                     <Gauge className="h-3 w-3" />
                     Activo
                   </span>

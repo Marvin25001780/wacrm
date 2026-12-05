@@ -598,7 +598,7 @@ export function ImportModal({
                   </div>
                 )}
                 {result.tagsAssigned > 0 && (
-                  <div className="flex items-center gap-1.5 text-sm text-cyan-400">
+                  <div className="flex items-center gap-1.5 text-sm text-info">
                     <CheckCircle className="size-4 shrink-0" />
                     {result.tagsAssigned} etiqueta
                     {result.tagsAssigned !== 1 ? 's' : ''} asignada
@@ -606,13 +606,13 @@ export function ImportModal({
                   </div>
                 )}
                 {result.skipped > 0 && (
-                  <div className="flex items-center gap-1.5 text-sm text-amber-400">
+                  <div className="flex items-center gap-1.5 text-sm text-warning">
                     <AlertTriangle className="size-4 shrink-0" />
                     {result.skipped} omitido{result.skipped !== 1 ? 's' : ''}
                   </div>
                 )}
                 {result.failed > 0 && (
-                  <div className="flex items-center gap-1.5 text-sm text-red-400">
+                  <div className="flex items-center gap-1.5 text-sm text-destructive">
                     <XCircle className="size-4 shrink-0" />
                     {result.failed} fallado{result.failed !== 1 ? 's' : ''}
                   </div>

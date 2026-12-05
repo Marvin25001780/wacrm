@@ -65,19 +65,19 @@ const FEED_ICON: Record<FeedKind, typeof Gauge> = {
 };
 
 const FEED_COLOR: Record<FeedKind, string> = {
-  lead: "text-sky-400 bg-sky-400/10",
+  lead: "text-info bg-sky-400/10",
   deal: "text-indigo-400 bg-indigo-400/10",
-  deal_won: "text-emerald-400 bg-emerald-400/10",
-  activity: "text-amber-400 bg-amber-400/10",
-  activity_done: "text-emerald-400 bg-emerald-400/10",
-  note: "text-violet-400 bg-violet-400/10",
-  contact_note: "text-violet-400 bg-violet-400/10",
-  attachment: "text-orange-400 bg-orange-400/10",
+  deal_won: "text-success bg-emerald-400/10",
+  activity: "text-warning bg-amber-400/10",
+  activity_done: "text-success bg-emerald-400/10",
+  note: "text-primary bg-violet-400/10",
+  contact_note: "text-primary bg-violet-400/10",
+  attachment: "text-warning bg-orange-400/10",
   payment: "text-teal-400 bg-teal-400/10",
   receivable: "text-teal-400 bg-teal-400/10",
-  chat: "text-cyan-400 bg-cyan-400/10",
-  channel: "text-cyan-400 bg-cyan-400/10",
-  conversation: "text-blue-400 bg-blue-400/10",
+  chat: "text-info bg-cyan-400/10",
+  channel: "text-info bg-cyan-400/10",
+  conversation: "text-info bg-blue-400/10",
 };
 
 type SortKey = "score" | "dealsWon" | "monto" | "recent" | "name";
@@ -445,7 +445,7 @@ function Pair({ main, sub, subTitle, good }: { main: number; sub: number; subTit
   return (
     <span className="inline-flex items-baseline gap-1.5">
       <span className="font-medium text-foreground">{main}</span>
-      <span className={"text-xs " + (good && sub > 0 ? "text-emerald-400" : "text-muted-foreground")}>
+      <span className={"text-xs " + (good && sub > 0 ? "text-success" : "text-muted-foreground")}>
         /{sub} {subTitle}
       </span>
     </span>

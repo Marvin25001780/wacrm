@@ -169,7 +169,7 @@ function groupMessagesByDate(messages: Message[]) {
 
 const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string }[] = [
   { label: "Abierto", value: "open", color: "text-primary" },
-  { label: "Pendiente", value: "pending", color: "text-amber-400" },
+  { label: "Pendiente", value: "pending", color: "text-warning" },
   { label: "Cerrado", value: "closed", color: "text-muted-foreground" },
 ];
 
@@ -1072,7 +1072,7 @@ export function MessageThread({
             }
             className={cn(
               "ml-1 hidden max-w-[7rem] shrink-0 gap-1 border-border text-[10px] @[540px]:inline-flex @[420px]:ml-2",
-              sessionInfo.expired ? "text-red-400" : "text-primary"
+              sessionInfo.expired ? "text-destructive" : "text-primary"
             )}
           >
             <Clock className="h-3 w-3" />
