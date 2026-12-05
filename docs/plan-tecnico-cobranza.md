@@ -26,7 +26,7 @@ Convertir el actual grupo de navegación **Finanzas** en **Cobranza** y construi
 | Telefonía | **Fuera de alcance.** No hay PBX, WebRTC, marcador automático, grabación ni detección de buzón. |
 | Detección de buzón | **Fuera de alcance** hasta integrar un proveedor con AMD. |
 | Motor de prioridad | **Reglas transparentes**, no ML. El ML se evalúa cuando existan 6–12 meses de datos. |
-| UI | Se mantiene el tema oscuro, tokens y componentes actuales. No se copian colores, fuentes ni iconos Material del mockup. |
+| UI | La consola sigue el modo activo del CRM (claro/oscuro), con los tokens y componentes actuales. No se copian colores, fuentes ni iconos Material del mockup. |
 | Búsqueda global | **No** se agrega al header. Cada módulo tiene su filtro local. |
 | Rutas | Módulo nuevo en `/cobranza/*`. `/receivables` se conserva y luego se redirige o archiva. |
 | Multi-tenant | Todas las tablas llevan `account_id` + RLS por `is_account_member`. |

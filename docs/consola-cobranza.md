@@ -292,14 +292,14 @@ creador de la PTP o un admin; los demás reciben `403`.
 El cierre masivo de vencidas vive en Supervisión. Detalle en
 `docs/promesas-cobranza.md`.
 
-## 15. Cockpit oscuro y métricas del día
+## 15. Cockpit de tres columnas y métricas del día
 
-La consola se rediseñó como una mesa de trabajo oscura de tres columnas,
-aislada del resto del producto:
+La consola se rediseñó como una mesa de trabajo de tres columnas que sigue
+el modo activo del CRM (claro/índigo u oscuro):
 
-- `.cobranza-cockpit` (en `globals.css`) redefine los tokens de color
-  dentro de su contenedor. El sidebar, el header y las demás rutas siguen
-  con el tema claro/índigo del negocio.
+- `.cobranza-cockpit` (en `globals.css`) ya no fija una paleta propia:
+  hereda los tokens de `data-mode`, igual que el sidebar, el header y las
+  demás rutas.
 - La barra superior resume la jornada del gestor y el estado de la cola
   (`Actualizado HH:MM`, no un “en vivo” que no existe).
 - La columna izquierda mantiene la cola y su leyenda; el centro abre con
@@ -325,8 +325,8 @@ El botón **Llamar** sigue usando el softphone real y se deshabilita si no
 está listo. No se agregaron botones de SMS, IA ni WebRTC simulados.
 
 El diálogo de pago se abre dentro del cockpit con
-`contentClassName="cobranza-cockpit"`, porque el portal de Base UI vive
-fuera del contenedor y, sin esa clase, heredaría el tema claro.
+`contentClassName="cobranza-cockpit"`. La clase ya no fija tema: el portal
+de Base UI vive fuera del contenedor y ambos comparten el modo global.
 
 Pruebas: `src/lib/collections/format.test.ts` cubre el corte del día
 (incluido el cruce de medianoche UTC).
