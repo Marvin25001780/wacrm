@@ -281,44 +281,14 @@ html[data-theme="rose"] {
 }
 
 /* ============================================================
- * CONSOLA DE COBRANZA — superficie oscura aislada.
+ * CONSOLA DE COBRANZA — hereda el modo activo.
  *
- * El resto del producto usa el tema claro/índigo del negocio. La
- * consola del gestor es una mesa de trabajo de pantalla completa y
- * necesita contraste propio, así que redefine los mismos tokens
- * dentro de su contenedor. Al vivir en un scope y no en `html`, no
- * filtra al sidebar, al header ni a ninguna otra ruta.
- *
- * Paleta tomada del handoff del cockpit: fondo #090A0D, tarjetas
- * #0F1117/#13161F, bordes #232837 e índigo #6366F1.
+ * Antes fijaba aquí una paleta oscura propia, lo que dejaba la
+ * consola negra aun con el resto del CRM en claro. Ahora usa los
+ * mismos tokens globales: en claro se ve clara y en oscuro conserva
+ * el cockpit. El contenedor sigue existiendo como hook de estilo.
  * ============================================================ */
 .cobranza-cockpit {
-  --background: #090a0d;
-  --foreground: #e8eaf0;
-  --card: #0f1117;
-  --card-2: #13161f;
-  --card-foreground: #e8eaf0;
-  --popover: #13161f;
-  --popover-foreground: #e8eaf0;
-  --secondary: #191d28;
-  --secondary-foreground: #e8eaf0;
-  --muted: #141822;
-  --muted-foreground: #8b91a3;
-  --accent: #1a1f2b;
-  --accent-foreground: #e8eaf0;
-  --destructive: #ef4444;
-  --success: #34d399;
-  --warning: #fbbf24;
-  --info: #60a5fa;
-  --border: #232837;
-  --input: #232837;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --primary-hover: #7c7ff5;
-  --primary-soft: rgb(99 102 241 / 0.14);
-  --primary-soft-2: rgb(99 102 241 / 0.24);
-  --ring: #6366f1;
-  color-scheme: dark;
   background-color: var(--background);
   color: var(--foreground);
 }
