@@ -79,6 +79,12 @@ export interface NavItem {
    * of navigating the CRM. Used by the POS so the CRM stays where it was.
    */
   newWindow?: boolean;
+  /**
+   * Only mark the row active on an exact path match. Section-root pages
+   * (`/cobranza`) share their href with the group, so without this the
+   * row would also light up on every child route.
+   */
+  exact?: boolean;
 }
 
 // ------------------------------------------------------------
@@ -176,9 +182,11 @@ const cobranzaNav: NavItem = {
   icon: HandCoins,
   minRole: "agent",
   children: [
+    // El panel de cobranza es la portada de la sección; va primero y solo
+    // se marca activo en su ruta exacta (ver `exact`).
+    { href: "/cobranza", label: "Panel", icon: LayoutDashboard, minRole: "agent", exact: true },
     { href: "/cobranza/consola", label: "Consola", icon: PhoneCall, minRole: "agent" },
     { href: "/cobranza/supervision", label: "Supervisión", icon: Gauge, minRole: "admin" },
-    { href: "/cobranza", label: "Panel", icon: LayoutDashboard, minRole: "agent" },
     { href: "/cobranza/cartera", label: "Cartera", icon: Users, minRole: "agent" },
     { href: "/cobranza/pagos", label: "Carga de pagos", icon: Wallet, minRole: "admin" },
     { href: "/cobranza/comprobantes", label: "Comprobantes", icon: Receipt, minRole: "admin" },

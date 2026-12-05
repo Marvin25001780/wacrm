@@ -49,10 +49,16 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-function isNavActive(pathname: string, href: string): boolean {
-  return (
-    pathname === href || (href !== "/dashboard" && pathname.startsWith(href))
-  );
+function isNavActive(
+  pathname: string,
+  href: string,
+  exact = false,
+): boolean {
+  if (pathname === href) return true;
+  // `/dashboard` y las portadas de sección (`exact`) solo cuentan en su
+  // ruta exacta; el resto también en sus subrutas (`/cartera/123`).
+  if (exact || href === "/dashboard") return false;
+  return pathname.startsWith(`${href}/`);
 }
 
 function NavLeaf({
@@ -72,7 +78,7 @@ function NavLeaf({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const active = isNavActive(pathname, item.href);
+  const active = isNavActive(pathname, item.href, item.exact);
   const showUnreadDot = item.href === "/inbox" && totalUnread > 0 && !active;
   const showNotificationBadge =
     item.href === "/notifications" && unreadNotifications > 0;
@@ -182,7 +188,7 @@ function NavGroup({
   collapsed?: boolean;
 }) {
   const hasActiveChild = item.children?.some((child) =>
-    isNavActive(pathname, child.href),
+    isNavActive(pathname, child.href, child.exact),
   );
   const [expanded, setExpanded] = useState(
     () => isNavActive(pathname, item.href) || !!hasActiveChild,
@@ -231,7 +237,7 @@ function NavGroup({
                     href={child.href}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors",
-                      isNavActive(pathname, child.href)
+                      isNavActive(pathname, child.href, child.exact)
                         ? "bg-primary/10 text-primary"
                         : "text-popover-foreground hover:bg-muted",
                     )}
@@ -480,7 +486,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li className="h-10 animate-pulse rounded-lg bg-muted" />
               ) : (
                 visibleBottomItems.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
+                  const isActive = isNavActive(pathname, item.href, item.exact);
                   const linkContent = (
                     <Link
                       href={item.href}
