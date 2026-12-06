@@ -89,7 +89,7 @@ function NavLeaf({
     indent && !collapsed && "lg:pl-7",
     collapsed && "justify-center px-0 lg:px-0",
     active
-      ? "bg-primary/10 font-semibold text-primary ring-1 ring-inset ring-primary/15"
+      ? "relative bg-primary/10 font-semibold text-primary ring-1 ring-inset ring-primary/15 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-primary"
       : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
   );
 
@@ -258,9 +258,9 @@ function NavGroup({
     <li className="flex flex-col gap-1">
       <div
         className={cn(
-          "flex items-center rounded-lg",
+          "relative flex items-center rounded-lg",
           (parentActive || hasActiveChild) &&
-            "bg-primary/10 ring-1 ring-inset ring-primary/15",
+            "bg-primary/10 ring-1 ring-inset ring-primary/15 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-primary",
         )}
       >
         <Link
@@ -410,11 +410,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               collapsed && "opacity-0 lg:hidden",
             )}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm ring-1 ring-inset ring-white/15">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-hover text-primary-foreground shadow-[0_1px_0_0_rgb(255_255_255/0.22)_inset,0_8px_18px_-8px_var(--primary)] ring-1 ring-inset ring-white/15">
               <MessageSquare className="h-[18px] w-[18px]" />
             </div>
-            <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground">
-              NEXUS CRM
+            <span className="flex flex-col leading-none">
+              <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground">
+                NEXUS CRM
+              </span>
+              <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
+                Contact center
+              </span>
             </span>
           </Link>
           <button
@@ -494,7 +499,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
                         collapsed && "justify-center px-0",
                         isActive
-                          ? "bg-primary/10 font-semibold text-primary ring-1 ring-inset ring-primary/15"
+                          ? "relative bg-primary/10 font-semibold text-primary ring-1 ring-inset ring-primary/15 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-primary"
                           : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                       )}
                       aria-current={isActive ? "page" : undefined}

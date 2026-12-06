@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, MessageSquare, CheckCircle, Radio, Phone, Loader2 } from 'lucide-react';
+import { BarChart3, MessageSquare, CheckCircle, Radio, Phone } from 'lucide-react';
 import type { AdvancedMetrics } from '@/lib/dashboard/types';
 import { Skeleton } from './skeleton';
 
@@ -12,7 +12,7 @@ interface AdvancedReportsProps {
 export function AdvancedReports({ data, loading }: AdvancedReportsProps) {
   if (loading || !data) {
     return (
-      <section className="rounded-xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-5 shadow-e1">
         <h2 className="text-sm font-semibold text-foreground mb-4">Reportes avanzados</h2>
         <Skeleton className="h-48 w-full" />
       </section>
@@ -20,7 +20,7 @@ export function AdvancedReports({ data, loading }: AdvancedReportsProps) {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="rounded-xl border border-border bg-card p-5 shadow-e1">
       <h2 className="text-sm font-semibold text-foreground mb-4">Reportes avanzados</h2>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-lg bg-muted/40 p-4">

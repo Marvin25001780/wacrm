@@ -310,14 +310,43 @@ export function minRoleForPath(pathname: string): AccountRole | undefined {
  * Cae a "Panel" para rutas desconocidas, igual que antes.
  */
 export function pageTitleFor(pathname: string): string {
-  const flatten = (items: NavItem[]): NavItem[] =>
+  const all = flattenNavWithSection();
+  const exact = all.find(({ item }) => item.href === pathname);
+  if (exact) return exact.item.label;
+  const byPrefix = all.find(({ item }) =>
+    pathname.startsWith(`${item.href}/`),
+  );
+  return byPrefix?.item.label ?? "Panel";
+}
+
+function flattenNavWithSection(): Array<{ item: NavItem; section?: string }> {
+  const flatten = (
+    items: NavItem[],
+    section?: string,
+  ): Array<{ item: NavItem; section?: string }> =>
     items.flatMap((item) => [
-      item,
-      ...(item.children ? flatten(item.children) : []),
+      { item, section },
+      ...(item.children ? flatten(item.children, item.label) : []),
     ]);
-  const all = [...flatten(navItems), ...bottomNavItems];
-  const exact = all.find((item) => item.href === pathname);
-  if (exact) return exact.label;
-  const byPrefix = all.find((item) => pathname.startsWith(`${item.href}/`));
-  return byPrefix?.label ?? "Panel";
+  return [...flatten(navItems), ...flatten(bottomNavItems)];
+}
+
+/**
+ * Ruta desglosada para el encabezado: sección padre (solo cuando
+ * aporta contexto distinto al título) y título de la página.
+ */
+export function navTrailFor(pathname: string): {
+  section?: string;
+  title: string;
+} {
+  const all = flattenNavWithSection();
+  const found =
+    all.find(({ item }) => item.href === pathname) ??
+    all.find(({ item }) => pathname.startsWith(`${item.href}/`));
+  if (!found) return { title: "Panel" };
+  const section =
+    found.section && found.section !== found.item.label
+      ? found.section
+      : undefined;
+  return { section, title: found.item.label };
 }

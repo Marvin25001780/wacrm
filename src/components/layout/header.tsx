@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { pageTitleFor } from "@/lib/nav";
+import { navTrailFor } from "@/lib/nav";
 import { isModuleEnabled } from "@/lib/modules";
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import {
@@ -46,7 +46,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const { profile, displayName, signOut, accountRole, enabledModules } = useAuth();
   const { open, setOpen, status, phase, elapsedLabel, incomingCall } =
     useTelephony();
-  const title = pageTitleFor(pathname);
+  const trail = navTrailFor(pathname);
 
   const inCall = phase === "connecting" || phase === "ringing" || phase === "active";
   const incomingRinging = Boolean(incomingCall) && !inCall;
@@ -60,7 +60,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     "U";
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-xl supports-backdrop-filter:bg-background/70 lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         {/* Hamburger — mobile only. 44×44 hit target per Apple HIG. */}
         <button
@@ -71,9 +71,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <p className="truncate text-[15px] font-semibold tracking-tight text-foreground sm:text-base">
-          {title}
-        </p>
+        <div className="min-w-0">
+          {trail.section ? (
+            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+              {trail.section}
+            </p>
+          ) : null}
+          <p className="truncate text-[15px] font-semibold tracking-tight text-foreground sm:text-base">
+            {trail.title}
+          </p>
+        </div>
       </div>
 
       <div className="flex items-center gap-1 sm:gap-1.5">

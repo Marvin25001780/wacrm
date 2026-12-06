@@ -27,9 +27,9 @@ function safeFallback(
   enabled: readonly string[],
   role: AccountRole | null,
 ): string {
-  for (const module of MODULE_CATALOG) {
-    if (!isModuleEnabled(enabled, module.key)) continue;
-    const href = module.hrefs[0];
+  for (const entry of MODULE_CATALOG) {
+    if (!isModuleEnabled(enabled, entry.key)) continue;
+    const href = entry.hrefs[0];
     const required = minRoleForPath(href);
     if (!required) return href;
     if (role === "viewer") return href;
@@ -91,9 +91,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Loading...</p>
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
+            <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+          <p className="text-sm text-muted-foreground">Cargando tu espacio…</p>
         </div>
       </div>
     );
@@ -116,7 +118,14 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <TelephonyProvider>
-      <div className="flex h-screen overflow-hidden bg-background">
+      <div className="relative flex h-screen overflow-hidden bg-background">
+        {/* Luz ambiental: dos focos apenas visibles del color de
+            acento. Da profundidad al fondo y separa la barra lateral
+            del contenido sin tocar el contraste del texto. */}
+        <div
+          aria-hidden="true"
+          className="ambient-glow pointer-events-none absolute inset-0"
+        />
         {/* Wizard de bienvenida (068 largo / 069 corto) mientras el
             sello correspondiente esté en NULL. Se pinta sobre la pantalla
             en la que estés — igual que Kommo. El `key` obliga a una
@@ -137,7 +146,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           role={accountRole}
         />
         <Sidebar open={sidebarOpen} onClose={closeSidebar} />
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="relative flex flex-1 flex-col overflow-hidden">
           <Header onOpenSidebar={() => setSidebarOpen(true)} />
           {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
           <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>

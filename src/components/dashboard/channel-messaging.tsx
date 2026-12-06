@@ -86,6 +86,9 @@ export function ChannelMessaging() {
 
   useEffect(() => {
     if (profileLoading || !accountId) return
+    // El periodo lo elige el usuario: recargar aquí es la sincronización
+    // intencional con esa selección, no un render derivado.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load(period)
   }, [accountId, profileLoading, period, load])
 
@@ -101,7 +104,7 @@ export function ChannelMessaging() {
   }))
 
   return (
-    <section className="rounded-xl border border-border bg-card">
+    <section className="rounded-xl border border-border bg-card shadow-e1">
       <header className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-foreground">

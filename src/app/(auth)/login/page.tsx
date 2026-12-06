@@ -67,17 +67,18 @@ function LoginPageInner() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background px-4">
-      <p className="absolute bottom-4 left-4 text-xs text-muted-foreground/50">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+      <div aria-hidden="true" className="ambient-glow pointer-events-none absolute inset-0" />
+      <p className="absolute bottom-4 left-4 z-10 text-xs text-muted-foreground/50">
         NEXUS CRM
       </p>
-      <Card className="w-full max-w-md border-border bg-card">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+      <Card className="relative z-10 w-full max-w-md rounded-2xl border-border bg-card shadow-e2">
+        <CardHeader className="items-center justify-items-center text-center">
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-hover text-primary-foreground shadow-[0_1px_0_0_rgb(255_255_255/0.22)_inset,0_10px_24px_-10px_var(--primary)] ring-1 ring-inset ring-white/15">
             {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
+              <UsersRound className="h-6 w-6" />
             ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <MessageSquare className="h-6 w-6" />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">

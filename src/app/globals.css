@@ -63,6 +63,12 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Elevación: sombras con desplazamiento y desenfoque suave, nunca
+   * halos. El valor vive en cada modo (--elev-*), así `shadow-e1`
+   * funciona igual en claro y en oscuro sin duplicar utilidades. */
+  --shadow-e1: var(--elev-1);
+  --shadow-e2: var(--elev-2);
+  --shadow-e3: var(--elev-3);
 }
 
 /* ============================================================
@@ -167,6 +173,12 @@ html[data-mode="dark"] {
   --sidebar-accent: oklch(0.22 0.01 260);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.28 0.01 260);
+  /* En oscuro la profundidad la da la sombra negra; el filo interior
+   * claro evita que las tarjetas se fundan con el fondo. */
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.45), 0 6px 20px -12px rgb(0 0 0 / 0.55);
+  --elev-2: 0 2px 6px rgb(0 0 0 / 0.4), 0 18px 40px -20px rgb(0 0 0 / 0.7);
+  --elev-3: 0 28px 70px -24px rgb(0 0 0 / 0.8);
+  --hairline: rgb(255 255 255 / 0.08);
   color-scheme: dark;
 }
 
@@ -205,6 +217,12 @@ html[data-mode="light"] {
   --sidebar-accent: oklch(0.945 0.01 275);
   --sidebar-accent-foreground: oklch(0.25 0.01 260);
   --sidebar-border: oklch(0.915 0.006 275);
+  /* En claro la tarjeta blanca se separa del fondo con una sombra
+   * corta y un filo apenas visible, no con bordes duros. */
+  --elev-1: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -18px rgb(16 24 40 / 0.18);
+  --elev-2: 0 2px 6px rgb(16 24 40 / 0.05), 0 20px 44px -24px rgb(16 24 40 / 0.22);
+  --elev-3: 0 32px 80px -32px rgb(16 24 40 / 0.28);
+  --hairline: rgb(16 24 40 / 0.07);
   color-scheme: light;
 }
 
@@ -293,6 +311,42 @@ html[data-theme="rose"] {
   color: var(--foreground);
 }
 
+/* ============================================================
+ * LUZ AMBIENTAL DEL SHELL
+ *
+ * Dos focos muy suaves del color de acento (no decoración: dan
+ * profundidad al fondo plano y separan planos sin tocar el
+ * contraste del texto). En oscuro suben un poco para no
+ * desaparecer sobre el negro. Cambian solos con el tema activo.
+ * ============================================================ */
+.ambient-glow {
+  background-image:
+    radial-gradient(
+      90rem 45rem at 100% -15%,
+      color-mix(in oklab, var(--primary) 9%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      60rem 36rem at -12% 108%,
+      color-mix(in oklab, var(--primary) 6%, transparent),
+      transparent 68%
+    );
+}
+
+html[data-mode="dark"] .ambient-glow {
+  background-image:
+    radial-gradient(
+      90rem 45rem at 100% -15%,
+      color-mix(in oklab, var(--primary) 14%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      60rem 36rem at -12% 108%,
+      color-mix(in oklab, var(--primary) 8%, transparent),
+      transparent 68%
+    );
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -303,6 +357,13 @@ html[data-theme="rose"] {
   }
   html {
     @apply font-sans;
+  }
+  /* Titulares: evita huérfanos y líneas demasiado cortas. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
   }
   ::selection {
     background-color: var(--primary-soft-2);

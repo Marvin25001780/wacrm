@@ -154,16 +154,25 @@ export default function DashboardPage() {
       <h1 className="sr-only">Panel</h1>
       {/* El título visible vive en el header persistente; aquí solo va
           el contexto y la acción de revalidar. */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Analítica en vivo de conversaciones, contactos, negocios, emisiones y
-          automatizaciones.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+            Vista general
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            Resumen del negocio
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
+            Analítica en vivo de conversaciones, contactos, negocios, emisiones y
+            automatizaciones.
+          </p>
+        </div>
         <Button
           variant="outline"
           size="sm"
           onClick={refresh}
           disabled={refreshing}
+          className="shadow-e1"
         >
           <RefreshCw className={cn(refreshing && 'animate-spin')} />
           Actualizar

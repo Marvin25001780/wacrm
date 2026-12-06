@@ -23,20 +23,26 @@ interface MetricCardProps {
 
 export function MetricCard({ title, value, icon: Icon, delta, subtitle }: MetricCardProps) {
   return (
-    <div className="group min-h-[132px] rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/25">
-      <div className="flex items-start justify-between gap-3">
+    <div className="group relative min-h-[132px] overflow-hidden rounded-xl border border-border bg-card p-5 shadow-e1 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-e2 motion-reduce:hover:translate-y-0">
+      {/* Lavado tenue del acento detrás del icono: profundidad sin
+          agregar un borde ni un relleno extra. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-primary/[0.07] blur-2xl"
+      />
+      <div className="relative flex items-start justify-between gap-3">
         <p className="text-[13px] font-medium leading-5 text-muted-foreground">
           {title}
         </p>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/10 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-3 text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-foreground">
+      <p className="relative mt-4 text-[1.85rem] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground">
         {value}
       </p>
       {delta ? <DeltaRow sign={delta.sign} label={delta.label} /> : subtitle ? (
-        <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+        <p className="relative mt-2 text-sm text-muted-foreground">{subtitle}</p>
       ) : null}
     </div>
   )
