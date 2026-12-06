@@ -95,11 +95,23 @@ export function ImportWizard() {
   const [ignoredRows, setIgnoredRows] = useState(0);
   const [portfolioId, setPortfolioId] = useState<string | null>(null);
   const [showOptional, setShowOptional] = useState(false);
+  const [onlyIssues, setOnlyIssues] = useState(false);
 
   const [preview, setPreview] = useState<ValidateResult | null>(null);
   const [commitSummary, setCommitSummary] = useState<CollectionImportSummary | null>(null);
 
   const missing = missingRequiredFields(mapping);
+
+  // En archivos grandes, revisar solo lo que falla es lo primero que
+  // quiere hacer el operador antes de confirmar.
+  const previewIssueCount = preview
+    ? preview.summary.warning + preview.summary.error
+    : 0;
+  const previewRows = preview
+    ? onlyIssues
+      ? preview.rows.filter((row) => row.status !== "valid")
+      : preview.rows
+    : [];
 
   function reset() {
     setStep("upload");
@@ -115,6 +127,7 @@ export function ImportWizard() {
     setIgnoredRows(0);
     setPortfolioId(null);
     setShowOptional(false);
+    setOnlyIssues(false);
     setPreview(null);
     setCommitSummary(null);
     if (fileRef.current) fileRef.current.value = "";
@@ -253,7 +266,7 @@ export function ImportWizard() {
       ) : null}
 
       {step === "upload" ? (
-        <section className="rounded-xl border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card shadow-e1 p-5">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <FileSpreadsheet className="h-5 w-5" />
@@ -329,7 +342,7 @@ export function ImportWizard() {
 
       {step === "mapping" ? (
         <section className="space-y-5">
-          <div className="rounded-xl border border-border bg-card p-5">
+          <div className="rounded-xl border border-border bg-card shadow-e1 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Mapeo de columnas</h2>
@@ -417,7 +430,7 @@ export function ImportWizard() {
           </div>
 
           {sample.length > 0 ? (
-            <div className="rounded-xl border border-border bg-card p-5">
+            <div className="rounded-xl border border-border bg-card shadow-e1 p-5">
               <h3 className="text-sm font-semibold text-foreground">Muestra del archivo</h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 Primeras {sample.length} filas para verificar el mapeo.
@@ -458,7 +471,7 @@ export function ImportWizard() {
             <SummaryCard label="Errores" value={preview.summary.error} tone="text-red-300" />
           </div>
 
-          <div className="rounded-xl border border-border bg-card">
+          <div className="rounded-xl border border-border bg-card shadow-e1">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Vista previa</h2>
@@ -468,7 +481,19 @@ export function ImportWizard() {
                   {preview.truncated ? " Mostrando las primeras 300." : ""}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={onlyIssues ? "secondary" : "outline"}
+                  aria-pressed={onlyIssues}
+                  disabled={previewIssueCount === 0}
+                  onClick={() => setOnlyIssues((value) => !value)}
+                >
+                  <AlertTriangle className="mr-2 h-4 w-4" />
+                  {onlyIssues
+                    ? "Ver todas"
+                    : `Solo con problemas (${previewIssueCount})`}
+                </Button>
                 <Button type="button" variant="outline" onClick={() => setStep("mapping")}>
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Volver al mapeo
@@ -507,9 +532,20 @@ export function ImportWizard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {preview.rows.map((row) => (
-                    <PreviewRow key={row.rowNumber} row={row} mapping={preview.mapping} />
-                  ))}
+                  {previewRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={9}
+                        className="py-8 text-center text-sm text-muted-foreground"
+                      >
+                        No hay filas con problemas en este archivo.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    previewRows.map((row) => (
+                      <PreviewRow key={row.rowNumber} row={row} mapping={preview.mapping} />
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -518,7 +554,7 @@ export function ImportWizard() {
       ) : null}
 
       {step === "done" ? (
-        <section className="rounded-xl border border-border bg-card p-6">
+        <section className="rounded-xl border border-border bg-card shadow-e1 p-6">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
               <CheckCircle2 className="h-5 w-5" />

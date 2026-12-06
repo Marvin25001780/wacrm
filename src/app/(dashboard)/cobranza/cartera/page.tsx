@@ -270,8 +270,8 @@ export default function CarteraPage() {
         />
       </div>
 
-      <div className="rounded-xl border border-border bg-card">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <div className="rounded-xl border border-border bg-card shadow-e1">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-t-xl border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
