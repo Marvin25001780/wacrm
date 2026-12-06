@@ -66,6 +66,13 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   /**
+   * Politica de actualizacion de seguridad: mantiene el comando
+   * `next upgrade` alineado con el canal de parches recomendado.
+   */
+  experimental: {
+    agentUpgrade: "security",
+  },
+  /**
    * Cache-Control policy.
    *
    * Why this exists:
