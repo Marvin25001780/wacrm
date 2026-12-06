@@ -23,3 +23,34 @@ export function SkeletonCard({ className }: { className?: string }) {
     </div>
   )
 }
+
+/**
+ * Placeholder for list screens (notas, cuentas por cobrar, historial).
+ * Se usa en vez del spinner para que la pantalla no "salte" al llegar
+ * los datos: las filas fantasma ocupan el mismo alto.
+ */
+export function SkeletonRows({
+  rows = 5,
+  className,
+}: {
+  rows?: number
+  className?: string
+}) {
+  return (
+    <div className={cn('space-y-2', className)} aria-hidden="true">
+      {Array.from({ length: rows }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
+        >
+          <Skeleton className="size-9 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-3 w-2/5" />
+            <Skeleton className="h-3 w-3/5" />
+          </div>
+          <Skeleton className="hidden h-6 w-16 shrink-0 sm:block" />
+        </div>
+      ))}
+    </div>
+  )
+}

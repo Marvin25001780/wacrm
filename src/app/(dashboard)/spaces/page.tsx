@@ -41,6 +41,7 @@ import {
   Link2,
 } from 'lucide-react';
 import { SpaceForm } from '@/components/spaces/space-form';
+import { SkeletonCard } from '@/components/dashboard/skeleton';
 import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 
@@ -176,9 +177,10 @@ export default function SpacesPage() {
 
       {/* List */}
       {loading ? (
-        <div className="flex flex-col items-center gap-2 py-16">
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Cargando espacios...</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <SkeletonCard key={index} className="h-36" />
+          ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-16">

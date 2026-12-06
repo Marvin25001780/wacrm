@@ -30,6 +30,7 @@ import {
   type Deal,
 } from '@/types';
 import { formatFileSize } from '@/lib/attachments/file-utils';
+import { SkeletonRows } from '@/components/dashboard/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -315,6 +316,7 @@ export default function TimelinePage() {
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial; los fetch resuelven async
     fetchProfiles();
     fetchRecords(entityType);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -322,6 +324,7 @@ export default function TimelinePage() {
 
   useEffect(() => {
     if (!entityId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- limpia el panel al cambiar de registro
       setRaw(EMPTY_RAW);
       return;
     }
@@ -589,10 +592,7 @@ export default function TimelinePage() {
 
       {/* Timeline */}
       {loading ? (
-        <div className="flex flex-col items-center gap-2 py-16">
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Cargando historial...</p>
-        </div>
+        <SkeletonRows rows={6} />
       ) : !entityId ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-16">
           <History className="size-8 text-muted-foreground" />

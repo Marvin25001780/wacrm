@@ -50,6 +50,7 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { NoteForm } from '@/components/notes/note-form';
+import { SkeletonRows } from '@/components/dashboard/skeleton';
 import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 
@@ -255,10 +256,7 @@ export default function NotesPage() {
 
       {/* List */}
       {loading ? (
-        <div className="flex flex-col items-center gap-2 py-16">
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Cargando notas...</p>
-        </div>
+        <SkeletonRows />
       ) : notes.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-border py-16">
           <StickyNote className="size-8 text-muted-foreground" />

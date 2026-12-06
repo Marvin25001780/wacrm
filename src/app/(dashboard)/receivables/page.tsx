@@ -26,6 +26,7 @@ import {
   todayIso,
 } from '@/lib/receivables/utils';
 import { ReceivableForm } from '@/components/receivables/receivable-form';
+import { SkeletonRows } from '@/components/dashboard/skeleton';
 import { PaymentForm } from '@/components/receivables/payment-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -293,10 +294,7 @@ export default function ReceivablesPage() {
 
       {/* List */}
       {loading ? (
-        <div className="flex flex-col items-center gap-2 py-16">
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Cargando cuentas...</p>
-        </div>
+        <SkeletonRows />
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-16">
           <HandCoins className="size-8 text-muted-foreground" />
