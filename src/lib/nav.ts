@@ -85,30 +85,64 @@ export interface NavItem {
    * row would also light up on every child route.
    */
   exact?: boolean;
+  /**
+   * Abre el grupo en la primera carga, sin esperar a que una ruta hija
+   * esté activa. Se usa en la sección que el negocio usa a diario.
+   */
+  defaultOpen?: boolean;
 }
 
 // ------------------------------------------------------------
-// 1. Principal — acceso directo, alto uso diario.
+// 1. Cobranza — el centro de este negocio.
+//
+// Va primero en la barra. Dentro del grupo, el orden sigue la jornada
+// real del equipo: panel → consola → supervisión → analítica, y luego
+// la carga administrativa de la cartera.
 // ------------------------------------------------------------
-const principalNav: NavItem[] = [
-  { href: "/dashboard", label: "Panel", icon: LayoutDashboard, minRole: "admin" },
-  { href: "/inbox", label: "Bandeja de entrada", icon: MessageSquare },
-  { href: "/telefonia", label: "Telefonía", icon: Phone, minRole: "agent" },
-  { href: "/telefonia/operacion", label: "Operación en vivo", icon: Gauge, minRole: "admin" },
-  { href: "/telefonia/devoluciones", label: "Devoluciones", icon: PhoneMissed, minRole: "agent" },
-  { href: "/telefonia/llamadas", label: "Historial de llamadas", icon: PhoneCall, minRole: "agent" },
-  { href: "/telefonia/campanas", label: "Campañas salientes", icon: Radio, minRole: "agent" },
-  { href: "/telefonia/adherencia", label: "Adherencia (WEM)", icon: CalendarCheck, minRole: "admin" },
-  { href: "/email", label: "Correo", icon: Mail, minRole: "agent" },
-  { href: "/pos", label: "POS", icon: ShoppingCart, minRole: "agent", newWindow: true },
-  { href: "/contacts", label: "Contactos", icon: Users },
-  { href: "/organizations", label: "Empresas", icon: Building2, minRole: "admin" },
-  { href: "/leads", label: "Leads", icon: Target },
-  { href: "/pipelines", label: "Pipelines", icon: GitBranch },
-];
+const cobranzaNav: NavItem = {
+  href: "/cobranza",
+  label: "Cobranza",
+  icon: HandCoins,
+  minRole: "agent",
+  defaultOpen: true,
+  children: [
+    // El panel de cobranza es la portada de la sección; va primero y solo
+    // se marca activo en su ruta exacta (ver `exact`).
+    { href: "/cobranza", label: "Panel", icon: LayoutDashboard, minRole: "agent", exact: true },
+    { href: "/cobranza/consola", label: "Consola", icon: PhoneCall, minRole: "agent" },
+    { href: "/cobranza/supervision", label: "Supervisión", icon: Gauge, minRole: "admin" },
+    { href: "/cobranza/reportes", label: "Analítica", icon: BarChart3, minRole: "admin" },
+    { href: "/cobranza/cartera", label: "Cartera", icon: Users, minRole: "agent" },
+    { href: "/cobranza/pagos", label: "Carga de pagos", icon: Wallet, minRole: "admin" },
+    { href: "/cobranza/comprobantes", label: "Comprobantes", icon: Receipt, minRole: "admin" },
+    { href: "/cobranza/conciliacion", label: "Conciliación", icon: Landmark, minRole: "admin" },
+    { href: "/cobranza/cierre", label: "Cierre diario", icon: CalendarCheck, minRole: "admin" },
+    { href: "/cobranza/importar", label: "Carga masiva", icon: Upload, minRole: "admin" },
+    { href: "/cobranza/configuracion", label: "Políticas", icon: Settings, minRole: "admin" },
+  ],
+};
 
 // ------------------------------------------------------------
-// 2. Comunicaciones — todos los canales de contacto.
+// 2. Comunicación telefónica — el canal de gestión de cobranza.
+//    Antes eran seis filas sueltas en la raíz de la barra.
+// ------------------------------------------------------------
+const telefoniaNav: NavItem = {
+  href: "/telefonia",
+  label: "Comunicación telefónica",
+  icon: Phone,
+  minRole: "agent",
+  children: [
+    { href: "/telefonia/operacion", label: "Operación en vivo", icon: Gauge, minRole: "admin" },
+    { href: "/telefonia/llamadas", label: "Historial de llamadas", icon: PhoneCall, minRole: "agent" },
+    { href: "/telefonia/devoluciones", label: "Devoluciones", icon: PhoneMissed, minRole: "agent" },
+    { href: "/telefonia/campanas", label: "Campañas salientes", icon: Radio, minRole: "agent" },
+    { href: "/telefonia/reportes", label: "Reportes de llamadas", icon: BarChart3, minRole: "admin" },
+    { href: "/telefonia/adherencia", label: "Adherencia (WEM)", icon: CalendarCheck, minRole: "admin" },
+  ],
+};
+
+// ------------------------------------------------------------
+// 3. Comunicaciones — canales escritos y campañas.
 // ------------------------------------------------------------
 const comunicacionesNav: NavItem = {
   href: "/channels",
@@ -125,7 +159,7 @@ const comunicacionesNav: NavItem = {
 };
 
 // ------------------------------------------------------------
-// 3. Flujos — automatización e IA.
+// 4. Flujos — automatización e IA.
 // ------------------------------------------------------------
 const flujosNav: NavItem = {
   href: "/flows",
@@ -140,7 +174,23 @@ const flujosNav: NavItem = {
 };
 
 // ------------------------------------------------------------
-// 4. Operaciones — gestión diaria del trabajo.
+// 5. CRM — contactos, empresas y venta.
+// ------------------------------------------------------------
+const crmNav: NavItem = {
+  href: "/contacts",
+  label: "CRM",
+  icon: Users,
+  children: [
+    { href: "/contacts", label: "Contactos", icon: Users },
+    { href: "/organizations", label: "Empresas", icon: Building2, minRole: "admin" },
+    { href: "/leads", label: "Leads", icon: Target },
+    { href: "/pipelines", label: "Pipelines", icon: GitBranch },
+    { href: "/pos", label: "POS", icon: ShoppingCart, minRole: "agent", newWindow: true },
+  ],
+};
+
+// ------------------------------------------------------------
+// 6. Operaciones — gestión diaria del trabajo.
 // ------------------------------------------------------------
 const operacionesNav: NavItem = {
   href: "/calendar",
@@ -158,7 +208,7 @@ const operacionesNav: NavItem = {
 };
 
 // ------------------------------------------------------------
-// 5. Analítica — reportes, métricas y control.
+// 7. Analítica — métricas del negocio y control.
 // ------------------------------------------------------------
 const analiticaNav: NavItem = {
   href: "/metrics",
@@ -167,6 +217,9 @@ const analiticaNav: NavItem = {
   minRole: "admin",
   children: [
     { href: "/metrics", label: "Métricas", icon: TrendingUp, minRole: "admin" },
+    { href: "/metrics/ventas", label: "Ventas", icon: ShoppingCart, minRole: "admin" },
+    { href: "/metrics/llamadas", label: "Llamadas", icon: PhoneCall, minRole: "admin" },
+    { href: "/metrics/rendimiento", label: "Rendimiento", icon: Gauge, minRole: "admin" },
     { href: "/productivity", label: "Productividad", icon: Gauge, minRole: "admin" },
     { href: "/segments", label: "Segmentos", icon: Filter, minRole: "admin" },
     { href: "/audit", label: "Auditoría", icon: ScrollText, minRole: "admin" },
@@ -174,40 +227,22 @@ const analiticaNav: NavItem = {
 };
 
 // ------------------------------------------------------------
-// 6. Cobranza - cartera, carga masiva, reportes y políticas.
-// ------------------------------------------------------------
-const cobranzaNav: NavItem = {
-  href: "/cobranza",
-  label: "Cobranza",
-  icon: HandCoins,
-  minRole: "agent",
-  children: [
-    // El panel de cobranza es la portada de la sección; va primero y solo
-    // se marca activo en su ruta exacta (ver `exact`).
-    { href: "/cobranza", label: "Panel", icon: LayoutDashboard, minRole: "agent", exact: true },
-    { href: "/cobranza/consola", label: "Consola", icon: PhoneCall, minRole: "agent" },
-    { href: "/cobranza/supervision", label: "Supervisión", icon: Gauge, minRole: "admin" },
-    { href: "/cobranza/cartera", label: "Cartera", icon: Users, minRole: "agent" },
-    { href: "/cobranza/pagos", label: "Carga de pagos", icon: Wallet, minRole: "admin" },
-    { href: "/cobranza/comprobantes", label: "Comprobantes", icon: Receipt, minRole: "admin" },
-    { href: "/cobranza/conciliacion", label: "Conciliación", icon: Landmark, minRole: "admin" },
-    { href: "/cobranza/cierre", label: "Cierre diario", icon: CalendarCheck, minRole: "admin" },
-    { href: "/cobranza/importar", label: "Carga masiva", icon: Upload, minRole: "admin" },
-    { href: "/cobranza/reportes", label: "Reportes", icon: BarChart3, minRole: "admin" },
-    { href: "/cobranza/configuracion", label: "Políticas", icon: Settings, minRole: "admin" },
-  ],
-};
-
-// ------------------------------------------------------------
-// Navegación completa.
+// Navegación completa — orden de uso diario.
+//
+// Panel (resumen del negocio) → Cobranza (trabajo del día) →
+// Bandeja → Comunicación telefónica → el resto.
 // ------------------------------------------------------------
 export const navItems: NavItem[] = [
-  ...principalNav,
-  comunicacionesNav,
-  flujosNav,
-  operacionesNav,
-  analiticaNav,
+  { href: "/dashboard", label: "Panel", icon: LayoutDashboard, minRole: "admin" },
   cobranzaNav,
+  { href: "/inbox", label: "Bandeja de entrada", icon: MessageSquare },
+  { href: "/email", label: "Correo", icon: Mail, minRole: "agent" },
+  telefoniaNav,
+  flujosNav,
+  crmNav,
+  operacionesNav,
+  comunicacionesNav,
+  analiticaNav,
 ];
 
 export const bottomNavItems: NavItem[] = [

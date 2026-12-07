@@ -422,7 +422,7 @@ export default function CobranzaPage() {
         <QuickLink
           href="/cobranza/reportes"
           icon={BarChart3}
-          title="Reportes"
+          title="Analítica"
           description="Aging, recuperación y PTP."
         />
         <QuickLink

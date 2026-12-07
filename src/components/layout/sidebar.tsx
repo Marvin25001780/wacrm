@@ -191,7 +191,7 @@ function NavGroup({
     isNavActive(pathname, child.href, child.exact),
   );
   const [expanded, setExpanded] = useState(
-    () => isNavActive(pathname, item.href) || !!hasActiveChild,
+    () => item.defaultOpen || isNavActive(pathname, item.href) || !!hasActiveChild,
   );
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const parentActive = isNavActive(pathname, item.href);

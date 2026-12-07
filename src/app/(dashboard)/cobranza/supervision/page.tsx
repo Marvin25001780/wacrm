@@ -418,7 +418,7 @@ export default function SupervisionCobranzaPage() {
             href="/cobranza/reportes"
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            Reportes
+            Analítica
             <ArrowRight className="ml-2 h-3.5 w-3.5" />
           </Link>
           <Button
