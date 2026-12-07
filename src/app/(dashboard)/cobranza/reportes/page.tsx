@@ -30,6 +30,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { loadMemberNames } from "@/lib/account/members";
 import { agingRows } from "@/lib/collections/aging";
+import { agingMissesInstallments, hasReportData } from "@/lib/collections/reporting";
 import { CONTACT_DAYS } from "@/lib/collections/contactability";
 import { exportToCsv } from "@/lib/export/csv";
 import {
@@ -55,9 +56,15 @@ function sinceIso(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+interface ReportCounts {
+  debtors: number;
+  pendingInstallments: number;
+  payments: number;
+}
+
 export default function ReportesPage() {
   const supabase = createClient();
-  const { accountId } = useAuth();
+  const { accountId, account } = useAuth();
 
   const [aging, setAging] = useState<CollectionAgingRow | null>(null);
   const [promiseStats, setPromiseStats] = useState<CollectionPromiseStatsRow[]>([]);
@@ -68,6 +75,7 @@ export default function ReportesPage() {
     CollectionContactabilityRow[]
   >([]);
   const [members, setMembers] = useState<Record<string, string>>({});
+  const [counts, setCounts] = useState<ReportCounts | null>(null);
   const [loading, setLoading] = useState(true);
   const [failedBlocks, setFailedBlocks] = useState<string[]>([]);
 
@@ -94,6 +102,9 @@ export default function ReportesPage() {
       agentsRes,
       commissionsRes,
       contactabilityRes,
+      debtorsCountRes,
+      installmentsCountRes,
+      paymentsCountRes,
     ] = await Promise.all([
       supabase
         .from("v_collection_aging")
@@ -121,6 +132,22 @@ export default function ReportesPage() {
         .gte("month", sinceMonth)
         .limit(200),
       contactabilityPromise,
+      // Conteos para explicar el estado vacío: sin ellos la página solo
+      // decía "Sin datos" y no había forma de saber si era un negocio
+      // sin cartera o un reporte que no estaba contando lo importado.
+      supabase
+        .from("collection_debtors")
+        .select("id", { count: "exact", head: true })
+        .eq("account_id", accountId),
+      supabase
+        .from("collection_installments")
+        .select("id", { count: "exact", head: true })
+        .eq("account_id", accountId)
+        .in("status", ["pending", "partial"]),
+      supabase
+        .from("collection_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("account_id", accountId),
     ]);
 
     setLoading(false);
@@ -165,6 +192,18 @@ export default function ReportesPage() {
     }
     setContactability(
       (contactabilityRes.data ?? []) as CollectionContactabilityRow[],
+    );
+
+    const countsFailed =
+      debtorsCountRes.error || installmentsCountRes.error || paymentsCountRes.error;
+    setCounts(
+      countsFailed
+        ? null
+        : {
+            debtors: debtorsCountRes.count ?? 0,
+            pendingInstallments: installmentsCountRes.count ?? 0,
+            payments: paymentsCountRes.count ?? 0,
+          },
     );
 
     const profileMap = await loadMemberNames(supabase);
@@ -236,7 +275,18 @@ export default function ReportesPage() {
     );
   }
 
-  const hasData = buckets.total > 0 || recovery.length > 0 || promiseStats.length > 0;
+  const hasData = hasReportData({
+    aging,
+    recoveryRows: recovery.length,
+    promiseStatsRows: promiseStats.length,
+    debtors: counts?.debtors ?? null,
+    pendingInstallments: counts?.pendingInstallments ?? null,
+  });
+
+  const agingAlone = agingMissesInstallments({
+    agingTotal: buckets.total,
+    pendingInstallments: counts?.pendingInstallments ?? null,
+  });
 
   return (
     <div className="space-y-6">
@@ -307,11 +357,36 @@ export default function ReportesPage() {
           <EmptyState
             icon={BarChart3}
             title="Sin datos para reportar"
-            hint="Cuando existan deudores, cuotas y pagos, aquí verás el aging, la recuperación y el cumplimiento de PTP."
+            hint={
+              counts
+                ? `El negocio activo (${account?.name ?? "sin nombre"}) no tiene deudores, cuotas pendientes ni pagos: ${counts.debtors} deudores, ${counts.pendingInstallments} cuotas abiertas y ${counts.payments} pagos. Si importaste la cartera en otro espacio, cámbialo arriba.`
+                : "Cuando existan deudores, cuotas y pagos, aquí verás el aging, la recuperación y el cumplimiento de PTP."
+            }
           />
+          <div className="mt-3 flex justify-center">
+            <Button type="button" variant="outline" size="sm" onClick={load}>
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Volver a cargar
+            </Button>
+          </div>
         </div>
       ) : (
         <>
+          {agingAlone ? (
+            <div className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+              <div className="min-w-48 flex-1">
+                <p className="text-sm font-medium text-foreground">
+                  El aging llegó en cero
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Este negocio tiene {counts?.pendingInstallments} cuotas abiertas
+                  que el reporte no está contando. Vuelve a cargar la página; si
+                  persiste, avisa para revisar la vista de aging en Supabase.
+                </p>
+              </div>
+            </div>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               title="Cartera total"
