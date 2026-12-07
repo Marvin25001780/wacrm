@@ -65,6 +65,7 @@ export default function CobranzaPage() {
   const [recomputing, setRecomputing] = useState(false);
 
   const load = useCallback(async () => {
+    if (!accountId) return;
     setLoading(true);
     const monthStart = `${todayIso().slice(0, 7)}-01`;
 
@@ -75,16 +76,22 @@ export default function CobranzaPage() {
             supabase
               .from("v_collection_debtor_summary")
               .select("*")
+              .eq("account_id", accountId)
               .order("priority_score", { ascending: false })
               .order("created_at", { ascending: true })
               .order("id", { ascending: true })
               .range(from, to),
           { maxRows: 20_000 },
         ),
-        supabase.from("v_collection_aging").select("*").maybeSingle(),
+        supabase
+          .from("v_collection_aging")
+          .select("*")
+          .eq("account_id", accountId)
+          .maybeSingle(),
         supabase
           .from("collection_payments")
           .select("*, debtor:collection_debtors(name)")
+          .eq("account_id", accountId)
           .order("paid_at", { ascending: false })
           .limit(8),
         fetchAllPages<CollectionPromise>(
@@ -92,6 +99,7 @@ export default function CobranzaPage() {
             supabase
               .from("collection_promises")
               .select("*")
+              .eq("account_id", accountId)
               .order("created_at", { ascending: false })
               .order("id", { ascending: true })
               .range(from, to),
@@ -102,6 +110,7 @@ export default function CobranzaPage() {
             supabase
               .from("collection_payments")
               .select("amount")
+              .eq("account_id", accountId)
               .gte("paid_at", monthStart)
               .order("id", { ascending: true })
               .range(from, to),
@@ -139,7 +148,7 @@ export default function CobranzaPage() {
         0,
       ),
     );
-  }, [supabase]);
+  }, [supabase, accountId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

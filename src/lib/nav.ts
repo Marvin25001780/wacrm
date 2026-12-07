@@ -212,7 +212,7 @@ const operacionesNav: NavItem = {
 // ------------------------------------------------------------
 const analiticaNav: NavItem = {
   href: "/metrics",
-  label: "Analítica",
+  label: "Analítica general",
   icon: BarChart3,
   minRole: "admin",
   children: [

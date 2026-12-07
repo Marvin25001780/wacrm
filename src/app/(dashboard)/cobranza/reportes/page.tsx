@@ -7,6 +7,7 @@ import {
   BarChart3,
   Download,
   Handshake,
+  RefreshCw,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -68,24 +69,24 @@ export default function ReportesPage() {
   >([]);
   const [members, setMembers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [failedBlocks, setFailedBlocks] = useState<string[]>([]);
 
   const load = useCallback(async () => {
+    if (!accountId) return;
     setLoading(true);
     const since = sinceIso(30);
     const sinceMonth = `${todayIso().slice(0, 7)}-01`;
 
     // La 130 es informativa: si la función no está aplicada, el resto
     // de los reportes sigue cargando.
-    const contactabilityPromise = accountId
-      ? supabase.rpc("collection_contactability", {
-          p_account_id: accountId,
-          p_days: CONTACT_DAYS,
-        })
-      : Promise.resolve({
-          data: [] as CollectionContactabilityRow[],
-          error: null,
-        });
+    const contactabilityPromise = supabase.rpc("collection_contactability", {
+      p_account_id: accountId,
+      p_days: CONTACT_DAYS,
+    });
 
+    // Cada vista agrega por cuenta: sin `account_id` una persona con
+    // acceso a más de un negocio vería la suma de todos y `maybeSingle`
+    // fallaría por haber más de una fila.
     const [
       agingRes,
       promisesRes,
@@ -94,17 +95,29 @@ export default function ReportesPage() {
       commissionsRes,
       contactabilityRes,
     ] = await Promise.all([
-      supabase.from("v_collection_aging").select("*").maybeSingle(),
-      supabase.from("v_collection_promise_stats").select("*"),
+      supabase
+        .from("v_collection_aging")
+        .select("*")
+        .eq("account_id", accountId)
+        .maybeSingle(),
+      supabase
+        .from("v_collection_promise_stats")
+        .select("*")
+        .eq("account_id", accountId),
       supabase
         .from("v_collection_daily_recovery")
         .select("*")
+        .eq("account_id", accountId)
         .gte("paid_at", since)
         .order("paid_at", { ascending: false }),
-      supabase.from("v_collection_agent_performance").select("*"),
+      supabase
+        .from("v_collection_agent_performance")
+        .select("*")
+        .eq("account_id", accountId),
       supabase
         .from("v_collection_commissions")
         .select("*")
+        .eq("account_id", accountId)
         .gte("month", sinceMonth)
         .limit(200),
       contactabilityPromise,
@@ -112,15 +125,25 @@ export default function ReportesPage() {
 
     setLoading(false);
 
-    if (agingRes.error || promisesRes.error || recoveryRes.error || agentsRes.error) {
-      console.error("[cobranza/reportes] load error", {
+    // Un bloque caído no debe esconder los demás: se pinta lo que llegó
+    // y se avisa exactamente qué falta.
+    const failed: string[] = [];
+    if (agingRes.error) failed.push("Aging");
+    if (promisesRes.error) failed.push("Acuerdos");
+    if (recoveryRes.error) failed.push("Recuperación");
+    if (agentsRes.error) failed.push("Gestión por gestor");
+    if (commissionsRes.error) failed.push("Comisiones");
+    setFailedBlocks(failed);
+
+    if (failed.length > 0) {
+      console.error("[cobranza/reportes] bloques con error", {
         aging: agingRes.error,
         promises: promisesRes.error,
         recovery: recoveryRes.error,
         agents: agentsRes.error,
+        commissions: commissionsRes.error,
       });
-      toast.error("No se pudieron cargar los reportes");
-      return;
+      toast.error(`No se pudo cargar: ${failed.join(", ")}`);
     }
 
     setAging((agingRes.data ?? null) as CollectionAgingRow | null);
@@ -260,7 +283,26 @@ export default function ReportesPage() {
         </div>
       </div>
 
-      {!hasData ? (
+      {failedBlocks.length > 0 ? (
+        <div className="flex flex-wrap items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+          <div className="min-w-48 flex-1">
+            <p className="text-sm font-medium text-foreground">
+              No se pudo cargar: {failedBlocks.join(", ")}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              El resto de los bloques sí se actualizó. Si el problema sigue,
+              revisa que las migraciones de cobranza estén aplicadas en Supabase.
+            </p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={load}>
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Reintentar
+          </Button>
+        </div>
+      ) : null}
+
+      {!hasData && failedBlocks.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-6">
           <EmptyState
             icon={BarChart3}
