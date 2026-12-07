@@ -345,13 +345,29 @@ export function minRoleForPath(pathname: string): AccountRole | undefined {
  * Cae a "Panel" para rutas desconocidas, igual que antes.
  */
 export function pageTitleFor(pathname: string): string {
+  const found = findNavEntry(pathname);
+  return found?.item.label ?? "Panel";
+}
+
+/**
+ * Entrada de navegación que corresponde a una ruta. Coincidencia
+ * exacta primero y, si no, el prefijo MÁS ESPECÍFICO: sin esto
+ * `/cobranza/cartera/abc` caía en el grupo `/cobranza` y el encabezado
+ * decía "Cobranza" en vez de "Cartera".
+ */
+function findNavEntry(
+  pathname: string,
+): { item: NavItem; section?: string } | undefined {
   const all = flattenNavWithSection();
   const exact = all.find(({ item }) => item.href === pathname);
-  if (exact) return exact.item.label;
-  const byPrefix = all.find(({ item }) =>
-    pathname.startsWith(`${item.href}/`),
-  );
-  return byPrefix?.item.label ?? "Panel";
+  if (exact) return exact;
+
+  let best: { item: NavItem; section?: string } | undefined;
+  for (const entry of all) {
+    if (!pathname.startsWith(`${entry.item.href}/`)) continue;
+    if (!best || entry.item.href.length > best.item.href.length) best = entry;
+  }
+  return best;
 }
 
 function flattenNavWithSection(): Array<{ item: NavItem; section?: string }> {
@@ -374,10 +390,7 @@ export function navTrailFor(pathname: string): {
   section?: string;
   title: string;
 } {
-  const all = flattenNavWithSection();
-  const found =
-    all.find(({ item }) => item.href === pathname) ??
-    all.find(({ item }) => pathname.startsWith(`${item.href}/`));
+  const found = findNavEntry(pathname);
   if (!found) return { title: "Panel" };
   const section =
     found.section && found.section !== found.item.label
