@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { SkeletonCard } from "@/components/dashboard/skeleton";
 import { ContactabilityPanel } from "@/components/collections/contactability-panel";
+import { DebtorConversations } from "@/components/collections/debtor-conversations";
 import { Panel } from "@/components/metrics/panel";
 import { Button } from "@/components/ui/button";
 import {
@@ -512,6 +513,8 @@ export default function ReportesPage() {
               </Table>
             )}
           </Panel>
+
+          <DebtorConversations />
 
           <Panel
             title="Contactabilidad por hora"
