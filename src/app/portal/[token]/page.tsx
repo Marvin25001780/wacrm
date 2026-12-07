@@ -12,14 +12,21 @@
 //   * El enlace es personal y vence: se dice en el pie.
 // ============================================================
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { useParams } from "next/navigation";
 import {
   AlertTriangle,
+  BadgeCheck,
   CalendarClock,
   CheckCircle2,
   Clock,
   CreditCard,
+  FileSignature,
   Landmark,
   Loader2,
   Lock,
@@ -29,11 +36,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
-import { formatDate, formatUsd, todayIso } from "@/lib/collections/format";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  formatDate,
+  formatDateTime,
+  formatUsd,
+  todayIso,
+} from "@/lib/collections/format";
 import {
   portalDaysLeft,
   portalFailureMessage,
+  signerNameError,
+  type PortalAgreement,
   type PortalFailureReason,
   type PublicPortalPayload,
 } from "@/lib/collections/portal";
@@ -118,6 +134,7 @@ export default function PortalPage() {
   const today = todayIso();
   const daysLeft = portalDaysLeft(data.expires_at);
   const hasDebt = data.total_balance > 0;
+  const agreements = data.agreements ?? [];
 
   return (
     <div className="space-y-5">
@@ -181,6 +198,28 @@ export default function PortalPage() {
             necesitas enviarlo otra vez.
           </p>
         </div>
+      ) : null}
+
+      {agreements.length > 0 && token ? (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <FileSignature className="h-4 w-4 text-primary" />
+              Acuerdos de pago
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Revisa el texto y acepta con tu nombre. No necesitas cuenta.
+            </p>
+          </div>
+          {agreements.map((agreement) => (
+            <AgreementCard
+              key={agreement.id}
+              token={token}
+              agreement={agreement}
+              onAccepted={load}
+            />
+          ))}
+        </section>
       ) : null}
 
       {hasDebt ? (
@@ -413,6 +452,190 @@ export default function PortalPage() {
             : "Vence hoy"}
         </span>
       </footer>
+    </div>
+  );
+}
+
+function AgreementCard({
+  token,
+  agreement,
+  onAccepted,
+}: {
+  token: string;
+  agreement: PortalAgreement;
+  onAccepted: () => void;
+}) {
+  const acceptance = agreement.acceptance;
+  const [name, setName] = useState("");
+  const [checked, setChecked] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const nameError = name.length > 0 ? signerNameError(name) : null;
+  const canSubmit = checked && !sending && !signerNameError(name);
+  const creditLabel = agreement.credit_product?.trim()
+    ? `${agreement.credit_product.trim()} · ${agreement.credit_folio}`
+    : agreement.credit_folio;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending || signerNameError(name)) return;
+
+    setSending(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/public/portal/${encodeURIComponent(token)}/acuerdo`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            promise_id: agreement.id,
+            signer_name: name,
+            website: "",
+          }),
+        }
+      );
+      const json = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok || !json.ok) {
+        setError(
+          json.error ??
+            "No pudimos registrar la aceptación. Intenta de nuevo."
+        );
+        return;
+      }
+
+      onAccepted();
+    } catch {
+      setError("No pudimos conectar con el servidor. Intenta de nuevo.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (acceptance) {
+    return (
+      <div
+        className={`${card} space-y-3 border-emerald-500/40 bg-emerald-500/5`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              Acuerdo aceptado
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {formatUsd(agreement.amount)} · vence{" "}
+              {formatDate(agreement.due_date)} · {creditLabel}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700">
+            <BadgeCheck className="h-3.5 w-3.5" />
+            Firmado
+          </span>
+        </div>
+
+        <p className="text-sm text-foreground">
+          Aceptado por{" "}
+          <span className="font-medium">{acceptance.signer_name}</span> el{" "}
+          {formatDateTime(acceptance.accepted_at)}.
+        </p>
+        <p className="font-mono text-xs text-muted-foreground">
+          Comprobante {acceptance.acceptance_code}
+        </p>
+
+        <details className="rounded-lg border border-border bg-background/60 px-3 py-2">
+          <summary className="cursor-pointer text-xs font-medium text-foreground">
+            Ver el texto aceptado
+          </summary>
+          <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+            {agreement.agreement_text}
+          </p>
+        </details>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${card} space-y-4`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-foreground">
+            Tienes un acuerdo pendiente
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {formatUsd(agreement.amount)} · vence{" "}
+            {formatDate(agreement.due_date)} · {creditLabel}
+          </p>
+        </div>
+        <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+          Por aceptar
+        </span>
+      </div>
+
+      <div className="rounded-xl border border-border bg-muted/30 px-3 py-3">
+        <p className="whitespace-pre-line text-xs leading-relaxed text-foreground/80">
+          {agreement.agreement_text}
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor={`firma-${agreement.id}`}>
+            Escribe tu nombre completo
+          </Label>
+          <Input
+            id={`firma-${agreement.id}`}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="name"
+            maxLength={120}
+            placeholder="Nombre y apellido"
+            aria-invalid={Boolean(nameError)}
+            disabled={sending}
+          />
+          {nameError ? (
+            <p className="text-xs text-red-600">{nameError}</p>
+          ) : null}
+        </div>
+
+        <label className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={(event) => setChecked(event.target.checked)}
+            disabled={sending}
+            className="mt-0.5 size-4 shrink-0 rounded border-border accent-primary"
+          />
+          <span>
+            He leído el acuerdo y acepto pagar el monto indicado en la fecha
+            límite.
+          </span>
+        </label>
+
+        {error ? (
+          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+            {error}
+          </p>
+        ) : null}
+
+        <Button type="submit" disabled={!canSubmit} className="w-full sm:w-auto">
+          {sending ? (
+            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+          ) : (
+            <FileSignature className="mr-1.5 h-4 w-4" />
+          )}
+          Aceptar acuerdo
+        </Button>
+
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          Al aceptar se guarda tu nombre, la fecha y hora, tu dirección IP y una
+          huella digital del texto. El texto no cambia después de aceptado.
+        </p>
+      </form>
     </div>
   );
 }

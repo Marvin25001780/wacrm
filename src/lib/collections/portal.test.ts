@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildPortalUrl,
   isValidPortalToken,
+  normalizeSignerName,
   portalDaysLeft,
   portalFailureMessage,
   portalLinkState,
   portalPath,
+  signerNameError,
 } from "./portal";
 
 const TOKEN = "A".repeat(43);
@@ -90,5 +92,28 @@ describe("portalFailureMessage", () => {
     expect(portalFailureMessage("revoked")).toMatch(/revocó/);
     expect(portalFailureMessage("not_found")).toMatch(/no es válido/);
     expect(portalFailureMessage("server_error")).toMatch(/Intenta de nuevo/);
+  });
+});
+
+describe("signerNameError", () => {
+  it("acepta nombres reales, con acentos y espacios repetidos", () => {
+    expect(normalizeSignerName("  María   José  Pérez ")).toBe(
+      "María José Pérez"
+    );
+    expect(signerNameError("María José Pérez")).toBeNull();
+    expect(signerNameError("José O'Connor")).toBeNull();
+    expect(signerNameError("Ana-María")).toBeNull();
+  });
+
+  it("rechaza vacíos, solo números y controles", () => {
+    expect(signerNameError("")).toMatch(/nombre/i);
+    expect(signerNameError("   ")).toMatch(/nombre/i);
+    expect(signerNameError("123456")).toMatch(/letras/i);
+    expect(signerNameError("Ana\u0000Pérez")).toMatch(/caracteres/i);
+  });
+
+  it("rechaza nombres por debajo o por encima del límite", () => {
+    expect(signerNameError("Al")).toMatch(/nombre/i);
+    expect(signerNameError("A".repeat(121))).toMatch(/largo/i);
   });
 });

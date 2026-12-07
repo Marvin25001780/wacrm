@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   ClipboardList,
   Clock,
+  FileSignature,
   Handshake,
   Link2,
   MessageCircle,
@@ -55,6 +56,7 @@ import {
   SEGMENT_TONE,
   daysOverdue,
   formatDate,
+  formatDateTime,
   formatUsd,
   installmentBalance,
   todayIso,
@@ -74,6 +76,7 @@ import {
   type CollectionOutcome,
   type CollectionPayment,
   type CollectionPromise,
+  type CollectionPromiseAcceptance,
 } from "@/types/collections";
 import { cn } from "@/lib/utils";
 
@@ -90,6 +93,9 @@ export default function DebtorDetailPage() {
   const [installments, setInstallments] = useState<CollectionInstallment[]>([]);
   const [payments, setPayments] = useState<CollectionPayment[]>([]);
   const [promises, setPromises] = useState<CollectionPromise[]>([]);
+  const [promiseAcceptances, setPromiseAcceptances] = useState<
+    CollectionPromiseAcceptance[]
+  >([]);
   const [actions, setActions] = useState<CollectionAction[]>([]);
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<Record<string, string>>({});
@@ -117,6 +123,7 @@ export default function DebtorDetailPage() {
       installmentsRes,
       paymentsRes,
       promisesRes,
+      acceptancesRes,
       actionsRes,
       outcomesRes,
       assigneeRes,
@@ -142,6 +149,15 @@ export default function DebtorDetailPage() {
         .select("*")
         .eq("debtor_id", debtorId)
         .order("due_date", { ascending: true }),
+      // 146: si la migración aún no está aplicada, la ficha sigue
+      // cargando; solo no muestra la firma.
+      supabase
+        .from("collection_promise_acceptances")
+        .select(
+          "id, account_id, debtor_id, promise_id, signer_name, agreement_hash, acceptance_code, accepted_at",
+        )
+        .eq("debtor_id", debtorId)
+        .order("accepted_at", { ascending: false }),
       supabase
         .from("collection_actions")
         .select("*")
@@ -186,6 +202,11 @@ export default function DebtorDetailPage() {
     setInstallments((installmentsRes.data ?? []) as CollectionInstallment[]);
     setPayments((paymentsRes.data ?? []) as CollectionPayment[]);
     setPromises((promisesRes.data ?? []) as CollectionPromise[]);
+    setPromiseAcceptances(
+      acceptancesRes.error
+        ? []
+        : ((acceptancesRes.data ?? []) as CollectionPromiseAcceptance[]),
+    );
     setActions((actionsRes.data ?? []) as CollectionAction[]);
 
     const outcomeMap: Record<string, string> = {};
@@ -226,6 +247,14 @@ export default function DebtorDetailPage() {
       ),
     };
   }, [installments, promises]);
+
+  const acceptanceByPromise = useMemo(() => {
+    const map = new Map<string, CollectionPromiseAcceptance>();
+    for (const acceptance of promiseAcceptances) {
+      map.set(acceptance.promise_id, acceptance);
+    }
+    return map;
+  }, [promiseAcceptances]);
 
   async function resolvePromise(promiseId: string, status: "kept" | "broken" | "cancelled") {
     setBusyPromise(promiseId);
@@ -598,8 +627,17 @@ export default function DebtorDetailPage() {
               <div className="space-y-3">
                 {promises.map((promise) => {
                   const open = promise.status === "pending" || promise.status === "partial";
+                  const acceptance = acceptanceByPromise.get(promise.id);
                   return (
-                    <div key={promise.id} className="rounded-lg border border-border p-3">
+                    <div
+                      key={promise.id}
+                      className={cn(
+                        "rounded-lg border p-3",
+                        acceptance
+                          ? "border-emerald-500/40 bg-emerald-500/5"
+                          : "border-border",
+                      )}
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold tabular-nums">
@@ -621,6 +659,20 @@ export default function DebtorDetailPage() {
                       {promise.paid_amount > 0 ? (
                         <p className="mt-1 text-xs text-emerald-300">
                           Pagado {formatUsd(promise.paid_amount)}
+                        </p>
+                      ) : null}
+                      {acceptance ? (
+                        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-emerald-300">
+                          <FileSignature className="size-3.5 shrink-0" />
+                          Aceptada por {acceptance.signer_name} ·{" "}
+                          {formatDateTime(acceptance.accepted_at)} ·{" "}
+                          <span className="font-mono">
+                            {acceptance.acceptance_code}
+                          </span>
+                        </p>
+                      ) : open ? (
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">
+                          El deudor aún no la acepta en el portal.
                         </p>
                       ) : null}
                       {open ? (

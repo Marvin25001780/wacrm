@@ -64,6 +64,29 @@ export interface PortalInstructions {
   notes: string | null;
 }
 
+/** Comprobante de una PTP aceptada desde el portal. */
+export interface PortalAgreementAcceptance {
+  acceptance_code: string;
+  signer_name: string;
+  accepted_at: string;
+  agreement_hash: string;
+}
+
+/**
+ * Una PTP visible en el portal. `agreement_text` viene congelado por
+ * la base: es exactamente lo que el deudor acepta. Si `acceptance` es
+ * nulo, el acuerdo sigue pendiente de firma.
+ */
+export interface PortalAgreement {
+  id: string;
+  amount: number;
+  due_date: string;
+  credit_folio: string;
+  credit_product: string | null;
+  agreement_text: string;
+  acceptance: PortalAgreementAcceptance | null;
+}
+
 export type PublicPortalPayload =
   | { ok: false; reason: PortalFailureReason }
   | {
@@ -77,6 +100,7 @@ export type PublicPortalPayload =
       next_due_date: string | null;
       credits: PortalCredit[];
       payments: PortalPayment[];
+      agreements: PortalAgreement[];
       pending_receipts: number;
       payment_link_token: string | null;
       instructions: PortalInstructions;
@@ -140,4 +164,34 @@ export function portalPath(token: string): string {
 
 export function buildPortalUrl(origin: string, token: string): string {
   return `${origin.replace(/\/+$/, "")}${portalPath(token)}`;
+}
+
+/** Límites del nombre con el que el deudor firma. */
+export const SIGNER_NAME_MIN_LENGTH = 3;
+export const SIGNER_NAME_MAX_LENGTH = 120;
+
+/** Normaliza espacios y unicode sin recortar letras acentuadas. */
+export function normalizeSignerName(value: string): string {
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Mensaje para el deudor si el nombre no sirve. Devuelve `null` cuando
+ * es válido. La RPC repite la validación: el navegador no es la ley.
+ */
+export function signerNameError(value: string): string | null {
+  const name = normalizeSignerName(value);
+  if (name.length < SIGNER_NAME_MIN_LENGTH) {
+    return "Escribe tu nombre completo.";
+  }
+  if (name.length > SIGNER_NAME_MAX_LENGTH) {
+    return "El nombre es demasiado largo.";
+  }
+  if (/[\u0000-\u001F\u007F]/.test(name)) {
+    return "El nombre contiene caracteres no válidos.";
+  }
+  if (!/\p{L}/u.test(name)) {
+    return "El nombre debe incluir letras.";
+  }
+  return null;
 }

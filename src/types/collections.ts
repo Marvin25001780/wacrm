@@ -368,6 +368,18 @@ export interface CollectionPromise {
   resolved_at?: string | null;
 }
 
+/** 146 — evidencia de una PTP aceptada desde el portal. */
+export interface CollectionPromiseAcceptance {
+  id: string;
+  account_id: string;
+  debtor_id: string;
+  promise_id: string;
+  signer_name: string;
+  agreement_hash: string;
+  acceptance_code: string;
+  accepted_at: string;
+}
+
 export interface CollectionAssignment {
   id: string;
   account_id: string;

@@ -28,6 +28,7 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  FileSignature,
   FileText,
   Gauge,
   Headphones,
@@ -115,6 +116,7 @@ import {
   type CollectionInstallment,
   type CollectionOutcome,
   type CollectionPromise,
+  type CollectionPromiseAcceptance,
   type CollectionQueueRow,
   type CollectionSegment,
 } from "@/types/collections";
@@ -128,6 +130,7 @@ interface Detail {
   credits: CollectionCredit[];
   installments: CollectionInstallment[];
   promises: CollectionPromise[];
+  acceptances: CollectionPromiseAcceptance[];
   actions: CollectionAction[];
 }
 
@@ -135,6 +138,7 @@ const EMPTY_DETAIL: Detail = {
   credits: [],
   installments: [],
   promises: [],
+  acceptances: [],
   actions: [],
 };
 
@@ -350,7 +354,7 @@ export default function ConsolaCobranzaPage() {
   const loadDetail = useCallback(
     async (debtorId: string) => {
       setLoadingDetail(true);
-      const [creditRes, installmentRes, promiseRes, actionRes] =
+      const [creditRes, installmentRes, promiseRes, acceptanceRes, actionRes] =
         await Promise.all([
           supabase
             .from("collection_credits")
@@ -367,6 +371,14 @@ export default function ConsolaCobranzaPage() {
             .select("*")
             .eq("debtor_id", debtorId)
             .order("due_date", { ascending: true }),
+          // 146: la ficha no se cae si la migración aún no está.
+          supabase
+            .from("collection_promise_acceptances")
+            .select(
+              "id, account_id, debtor_id, promise_id, signer_name, agreement_hash, acceptance_code, accepted_at",
+            )
+            .eq("debtor_id", debtorId)
+            .order("accepted_at", { ascending: false }),
           supabase
             .from("collection_actions")
             .select("*")
@@ -389,6 +401,9 @@ export default function ConsolaCobranzaPage() {
         credits: (creditRes.data ?? []) as CollectionCredit[],
         installments: (installmentRes.data ?? []) as CollectionInstallment[],
         promises: (promiseRes.data ?? []) as CollectionPromise[],
+        acceptances: acceptanceRes.error
+          ? []
+          : ((acceptanceRes.data ?? []) as CollectionPromiseAcceptance[]),
         actions: (actionRes.data ?? []) as CollectionAction[],
       });
     },
@@ -1199,6 +1214,7 @@ export default function ConsolaCobranzaPage() {
                   ) : (
                     <HistoryTab
                       promises={detail.promises}
+                      acceptances={detail.acceptances}
                       actions={detail.actions}
                       outcomeLabels={outcomeLabels}
                       userId={userId}
@@ -1799,6 +1815,7 @@ function CreditsTab({
 /** Pestaña de historial: promesas y bitácora del deudor. */
 function HistoryTab({
   promises,
+  acceptances,
   actions,
   outcomeLabels,
   userId,
@@ -1807,6 +1824,7 @@ function HistoryTab({
   onResolvePromise,
 }: {
   promises: CollectionPromise[];
+  acceptances: CollectionPromiseAcceptance[];
   actions: CollectionAction[];
   outcomeLabels: Map<string, string>;
   userId: string | null;
@@ -1817,6 +1835,9 @@ function HistoryTab({
     status: PromiseResolution
   ) => Promise<void>;
 }) {
+  const acceptanceByPromise = new Map(
+    acceptances.map((acceptance) => [acceptance.promise_id, acceptance])
+  );
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <div>
@@ -1829,38 +1850,58 @@ function HistoryTab({
           </p>
         ) : (
           <ul className="space-y-2">
-            {promises.map((promise) => (
-              <li
-                key={promise.id}
-                className="flex items-start justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium tabular-nums text-foreground">
-                    {formatUsd(promise.amount)}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {formatDate(promise.due_date)} ·{" "}
-                    {dueLabel(promise.due_date, todayIso())}
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  <StatusChip
-                    label={labelFor(
-                      COLLECTION_PROMISE_STATUSES,
-                      promise.status
-                    )}
-                    tone={PROMISE_STATUS_TONE[promise.status]}
-                  />
-                  <PromiseActions
-                    status={promise.status}
-                    canReopen={isAdmin}
-                    pending={resolvingPromiseId === promise.id}
-                    onResolve={(status) => void onResolvePromise(promise, status)}
-                    className="justify-end"
-                  />
-                </div>
-              </li>
-            ))}
+            {promises.map((promise) => {
+              const acceptance = acceptanceByPromise.get(promise.id);
+              return (
+                <li
+                  key={promise.id}
+                  className={cn(
+                    "flex items-start justify-between gap-3 rounded-lg border px-3 py-2",
+                    acceptance
+                      ? "border-emerald-500/40 bg-emerald-500/5"
+                      : "border-border bg-muted/20"
+                  )}
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium tabular-nums text-foreground">
+                      {formatUsd(promise.amount)}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatDate(promise.due_date)} ·{" "}
+                      {dueLabel(promise.due_date, todayIso())}
+                    </p>
+                    {acceptance ? (
+                      <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-emerald-300">
+                        <FileSignature className="size-3 shrink-0" />
+                        {acceptance.signer_name} ·{" "}
+                        {formatDate(acceptance.accepted_at)} ·{" "}
+                        <span className="font-mono">
+                          {acceptance.acceptance_code}
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <StatusChip
+                      label={labelFor(
+                        COLLECTION_PROMISE_STATUSES,
+                        promise.status
+                      )}
+                      tone={PROMISE_STATUS_TONE[promise.status]}
+                    />
+                    <PromiseActions
+                      status={promise.status}
+                      canReopen={isAdmin}
+                      pending={resolvingPromiseId === promise.id}
+                      onResolve={(status) =>
+                        void onResolvePromise(promise, status)
+                      }
+                      className="justify-end"
+                    />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

@@ -186,6 +186,9 @@ export const RATE_LIMITS = {
    *  estado de cuenta del deudor; 60/min cubre recargas y navegación
    *  sin permitir enumerar tokens (que además son de 256 bits). */
   publicPortal: { limit: 60, windowMs: 60_000 },
+  /** Firma de una PTP desde el portal, per IP. Una persona acepta uno
+   *  o dos acuerdos; 10/min frena el spam sin bloquear reintentos. */
+  publicPortalAgreement: { limit: 10, windowMs: 60_000 },
 } as const;
 
 /** Test-only helper. Clears the in-memory state so unit tests don't

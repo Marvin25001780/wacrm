@@ -49,10 +49,35 @@ En `/portal/[token]`, con el look claro del resto de páginas públicas:
 - Datos bancarios e instrucciones, si el negocio los cargó.
 - Botón **Pagar y reportar** solo si existe un enlace de pago vigente;
   si no, le dice que se lo pida al asesor.
+- Acuerdos de pago (PTP) abiertos, con el texto completo y un formulario
+  para aceptarlos escribiendo el nombre.
 
 Nunca se exponen documento, teléfono, correo ni datos de otros deudores.
 El token identifica al deudor: la RPC no acepta un `debtor_id` como
 parámetro.
+
+## Aceptación de un acuerdo (bloque 146)
+
+El deudor puede aceptar una PTP sin cuenta ni proveedor externo. Al
+enviar el formulario:
+
+1. La RPC valida que la PTP pertenezca al deudor dueño del token, que
+   siga abierta (`pending`/`partial`) y que no esté vencida en la zona
+   del negocio.
+2. Genera el texto canónico y lo congela en
+   `collection_promise_acceptances.agreement_text`.
+3. Guarda el nombre escrito, la fecha/hora, la IP, el user-agent y el
+   **SHA-256** del texto.
+4. Devuelve un código de comprobante (`PTP-XXXXXXXXXXXX`) visible para
+   el deudor y para el equipo.
+
+La aceptación es idempotente: si el deudor recarga o envía dos veces,
+se devuelve el mismo comprobante. Una PTP aceptada **no se puede
+reescribir**: un trigger bloquea cambios de monto, fecha o crédito. Si
+hay que renegociar, se crea un acuerdo nuevo.
+
+El equipo ve la firma en la ficha del deudor y en la consola de
+cobranza, junto a la PTP correspondiente.
 
 ## Base de datos
 
@@ -64,7 +89,18 @@ Migración `140_collection_client_portal.sql`:
   `anon` no tiene acceso a la tabla.
 - `collection_portal_open(p_token TEXT)` — `SECURITY DEFINER`,
   ejecutable por `anon`: valida hash, revocación y vencimiento, actualiza
-  el uso y devuelve el JSON del deudor dueño del token.
+  el uso y devuelve el JSON del deudor dueño del token (incluye
+  `agreements` desde la 146).
+
+Migración `146_collection_promise_acceptance.sql`:
+
+- `collection_promise_acceptances`: texto congelado, hash SHA-256,
+  nombre, código, fecha, IP y user-agent. RLS de solo lectura para el
+  equipo; la escritura pasa solo por la RPC.
+- `collection_portal_promise_accept(...)` — `SECURITY DEFINER`,
+  ejecutable por `anon`: valida token y PTP, y devuelve el comprobante.
+- Trigger `collection_promise_acceptance_guard`: impide cambiar monto,
+  fecha o crédito de una PTP ya aceptada.
 
 ## API
 
@@ -74,13 +110,16 @@ Migración `140_collection_client_portal.sql`:
 | `POST` | `/api/cobranza/portal/link` | Genera un enlace. Devuelve la URL una sola vez. |
 | `DELETE` | `/api/cobranza/portal/link?token_id=` | Revoca un enlace. |
 | `GET` | `/api/public/portal/[token]` | Abre el portal sin sesión, con límite de 60/min por IP. |
+| `POST` | `/api/public/portal/[token]/acuerdo` | Acepta una PTP; límite de 10/min por IP. |
 
-Si falta la migración, las rutas responden `409` con `migration: "140"`.
+Si falta la migración, las rutas responden `409` con `migration: "140"`
+y la aceptación responde `503`.
 
 ## Decisiones
 
-- El portal es **de solo lectura**. Reportar pagos sigue en `/pagar/[token]`
-  para no duplicar la validación de comprobantes (bloque 135).
+- El portal es **de solo lectura**, salvo la aceptación de una PTP.
+  Reportar pagos sigue en `/pagar/[token]` para no duplicar la
+  validación de comprobantes (bloque 135).
 - El enlace de pago se reutiliza si está vigente; el portal no crea uno
   nuevo por su cuenta.
 - Los pagos mostrados son los ya registrados en la cartera, no los
