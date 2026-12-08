@@ -110,6 +110,7 @@ const cobranzaNav: NavItem = {
     // se marca activo en su ruta exacta (ver `exact`).
     { href: "/cobranza", label: "Panel", icon: LayoutDashboard, minRole: "agent", exact: true },
     { href: "/cobranza/consola", label: "Consola", icon: PhoneCall, minRole: "agent" },
+    { href: "/cobranza/agenda", label: "Agenda", icon: CalendarDays, minRole: "agent" },
     { href: "/cobranza/supervision", label: "Supervisión", icon: Gauge, minRole: "admin" },
     { href: "/cobranza/reportes", label: "Analítica", icon: BarChart3, minRole: "admin" },
     { href: "/cobranza/cartera", label: "Cartera", icon: Users, minRole: "agent" },

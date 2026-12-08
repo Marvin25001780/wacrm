@@ -189,6 +189,9 @@ export const RATE_LIMITS = {
   /** Firma de una PTP desde el portal, per IP. Una persona acepta uno
    *  o dos acuerdos; 10/min frena el spam sin bloquear reintentos. */
   publicPortalAgreement: { limit: 10, windowMs: 60_000 },
+  /** Reservar o cancelar una cita, per IP. Un deudor reserva una vez;
+   *  10/min deja corregir sin abrir la puerta a un bot. */
+  publicPortalBooking: { limit: 10, windowMs: 60_000 },
 } as const;
 
 /** Test-only helper. Clears the in-memory state so unit tests don't

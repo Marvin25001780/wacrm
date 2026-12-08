@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarClock,
   ClipboardList,
   Clock,
   FileSignature,
@@ -63,6 +64,10 @@ import {
 } from "@/lib/collections/format";
 import { paymentReceiptId } from "@/lib/collections/corrections";
 import {
+  bookingStatusLabel,
+  formatBookingWhen,
+} from "@/lib/collections/booking";
+import {
   COLLECTION_CHANNELS,
   COLLECTION_DEBTOR_STATUSES,
   COLLECTION_PAYMENT_METHODS,
@@ -70,6 +75,7 @@ import {
   COLLECTION_SEGMENTS,
   labelFor,
   type CollectionAction,
+  type CollectionCallBooking,
   type CollectionCredit,
   type CollectionDebtor,
   type CollectionInstallment,
@@ -96,6 +102,8 @@ export default function DebtorDetailPage() {
   const [promiseAcceptances, setPromiseAcceptances] = useState<
     CollectionPromiseAcceptance[]
   >([]);
+  const [bookings, setBookings] = useState<CollectionCallBooking[]>([]);
+  const [timezone, setTimezone] = useState("America/Caracas");
   const [actions, setActions] = useState<CollectionAction[]>([]);
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<Record<string, string>>({});
@@ -110,6 +118,7 @@ export default function DebtorDetailPage() {
     null,
   );
   const [busyPromise, setBusyPromise] = useState<string | null>(null);
+  const [busyBooking, setBusyBooking] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [portalOpen, setPortalOpen] = useState(false);
 
@@ -124,9 +133,11 @@ export default function DebtorDetailPage() {
       paymentsRes,
       promisesRes,
       acceptancesRes,
+      bookingsRes,
       actionsRes,
       outcomesRes,
       assigneeRes,
+      settingsRes,
     ] = await Promise.all([
       supabase.from("collection_debtors").select("*").eq("id", debtorId).maybeSingle(),
       supabase
@@ -158,6 +169,16 @@ export default function DebtorDetailPage() {
         )
         .eq("debtor_id", debtorId)
         .order("accepted_at", { ascending: false }),
+      // 147: citas reservadas desde el portal. Si la migración falta,
+      // la ficha sigue cargando sin la sección.
+      supabase
+        .from("collection_call_bookings")
+        .select(
+          "id, account_id, debtor_id, collector_id, scheduled_at, duration_minutes, status, booking_code, debtor_note, created_at",
+        )
+        .eq("debtor_id", debtorId)
+        .order("scheduled_at", { ascending: false })
+        .limit(20),
       supabase
         .from("collection_actions")
         .select("*")
@@ -168,6 +189,7 @@ export default function DebtorDetailPage() {
       // 126: nombre del gestor asignado, aunque `profiles` solo deje
       // ver el perfil propio. Si la migración falta, la ficha sigue.
       supabase.rpc("collection_debtor_assignee", { p_debtor_id: debtorId }),
+      supabase.from("collection_settings").select("timezone").maybeSingle(),
     ]);
 
     // El equipo se resuelve por RPC (109/110): `profiles` bajo RLS
@@ -207,6 +229,13 @@ export default function DebtorDetailPage() {
         ? []
         : ((acceptancesRes.data ?? []) as CollectionPromiseAcceptance[]),
     );
+    setBookings(
+      bookingsRes.error
+        ? []
+        : ((bookingsRes.data ?? []) as CollectionCallBooking[]),
+    );
+    const settings = settingsRes.data as { timezone?: string } | null;
+    if (settings?.timezone) setTimezone(settings.timezone);
     setActions((actionsRes.data ?? []) as CollectionAction[]);
 
     const outcomeMap: Record<string, string> = {};
@@ -272,6 +301,28 @@ export default function DebtorDetailPage() {
       toast.error(error instanceof Error ? error.message : "No se pudo actualizar la PTP.");
     } finally {
       setBusyPromise(null);
+    }
+  }
+
+  async function resolveBooking(
+    bookingId: string,
+    status: "completed" | "no_show" | "cancelled",
+  ) {
+    setBusyBooking(bookingId);
+    try {
+      const response = await fetch(`/api/cobranza/citas/${bookingId}/resolver`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const json = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(json.error ?? "No se pudo cerrar la cita.");
+      toast.success("Cita actualizada");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo cerrar la cita.");
+    } finally {
+      setBusyBooking(null);
     }
   }
 
@@ -701,6 +752,84 @@ export default function DebtorDetailPage() {
                             variant="ghost"
                             disabled={busyPromise === promise.id}
                             onClick={() => resolvePromise(promise.id, "cancelled")}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Citas" subtitle="Llamadas agendadas desde el portal">
+            {bookings.length === 0 ? (
+              <EmptyState icon={CalendarClock} title="Sin citas" />
+            ) : (
+              <div className="space-y-3">
+                {bookings.map((booking) => {
+                  const open = booking.status === "booked";
+                  return (
+                    <div
+                      key={booking.id}
+                      className={cn(
+                        "rounded-lg border p-3",
+                        open ? "border-primary/40 bg-primary/5" : "border-border",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            {formatBookingWhen(booking.scheduled_at, timezone)}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                            {booking.booking_code}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "inline-flex rounded-md border px-2 py-0.5 text-xs font-medium",
+                            open
+                              ? "border-primary/40 bg-primary/10 text-primary"
+                              : "border-border text-muted-foreground",
+                          )}
+                        >
+                          {bookingStatusLabel(booking.status)}
+                        </span>
+                      </div>
+                      {booking.debtor_note ? (
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          Nota del deudor: {booking.debtor_note}
+                        </p>
+                      ) : null}
+                      {open ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            disabled={busyBooking === booking.id}
+                            onClick={() => resolveBooking(booking.id, "completed")}
+                          >
+                            Cumplida
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            disabled={busyBooking === booking.id}
+                            onClick={() => resolveBooking(booking.id, "no_show")}
+                          >
+                            No asistió
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            disabled={busyBooking === booking.id}
+                            onClick={() => resolveBooking(booking.id, "cancelled")}
                           >
                             Cancelar
                           </Button>

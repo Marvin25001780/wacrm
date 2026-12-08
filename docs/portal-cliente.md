@@ -79,6 +79,31 @@ hay que renegociar, se crea un acuerdo nuevo.
 El equipo ve la firma en la ficha del deudor y en la consola de
 cobranza, junto a la PTP correspondiente.
 
+## Agendar una llamada (bloque 147)
+
+El deudor reserva una llamada con su gestor desde el mismo enlace, sin
+Calendly ni cuenta externa. Reglas:
+
+1. La RPC valida el token y toma al gestor de
+   `collection_debtors.assigned_to`; si no hay gestor, la cita se
+   reserva igual y la consola la muestra sin dueño.
+2. Los turnos son de 30 minutos, de lunes a sábado, dentro de
+   `collection_settings.business_hours_start/end` y en su `timezone`,
+   entre hoy y 7 días, con 2 horas de anticipación.
+3. Un gestor no puede tener dos llamadas abiertas en el mismo turno.
+4. Un deudor no acumula citas: si ya tiene una abierta, se devuelve esa
+   (idempotente) y solo se ofrece liberarla.
+5. Si el horario está apagado (`inicio >= fin`), la agenda no se
+   muestra.
+6. `GET /api/public/portal/[token]/cita` devuelve turnos y cita actual;
+   `POST` reserva y `POST .../cita/cancelar` libera. Límite de 10/min
+   por IP.
+7. El gestor recibe una notificación interna (`collection_call_booked`).
+
+El equipo ve la cita en la ficha del deudor y en `/cobranza/agenda`, y
+puede marcarla como cumplida, no asistió o cancelada con
+`POST /api/cobranza/citas/[id]/resolver`.
+
 ## Base de datos
 
 Migración `140_collection_client_portal.sql`:
@@ -102,6 +127,24 @@ Migración `146_collection_promise_acceptance.sql`:
 - Trigger `collection_promise_acceptance_guard`: impide cambiar monto,
   fecha o crédito de una PTP ya aceptada.
 
+Migración `147_collection_call_booking.sql`:
+
+- `collection_call_bookings`: `account_id`, `debtor_id`, `collector_id`,
+  `portal_token_id`, `scheduled_at`, `duration_minutes`, `status`,
+  `booking_code`, nota del deudor, IP y user-agent. RLS de solo lectura
+  para el equipo; la escritura pasa solo por las RPC.
+- Índice único parcial `(account_id, collector_id, scheduled_at)` sobre
+  citas `booked` para impedir choques de agenda.
+- `collection_portal_booking_options(token)`,
+  `collection_portal_book_call(token, ...)` y
+  `collection_portal_cancel_call(token, booking_id)` — `SECURITY
+  DEFINER`, ejecutables por `anon`; nunca aceptan `debtor_id`.
+- `collection_resolve_call_booking(booking_id, status)` — solo
+  `authenticated` con rol agente.
+- `collection_team_agenda(from, to)` — `SECURITY DEFINER`, solo
+  `authenticated`: citas de las cuentas del usuario con nombres
+  resueltos e `is_mine` para "mis llamadas".
+
 ## API
 
 | Método | Ruta | Uso |
@@ -111,22 +154,32 @@ Migración `146_collection_promise_acceptance.sql`:
 | `DELETE` | `/api/cobranza/portal/link?token_id=` | Revoca un enlace. |
 | `GET` | `/api/public/portal/[token]` | Abre el portal sin sesión, con límite de 60/min por IP. |
 | `POST` | `/api/public/portal/[token]/acuerdo` | Acepta una PTP; límite de 10/min por IP. |
+| `GET` | `/api/public/portal/[token]/cita` | Turnos libres de los próximos 7 días y cita actual. |
+| `POST` | `/api/public/portal/[token]/cita` | Reserva una llamada; límite de 10/min por IP. |
+| `POST` | `/api/public/portal/[token]/cita/cancelar` | Libera la cita del deudor. |
+| `POST` | `/api/cobranza/citas/[id]/resolver` | El equipo cierra la cita (`completed`/`no_show`/`cancelled`). |
 
 Si falta la migración, las rutas responden `409` con `migration: "140"`
 y la aceptación responde `503`.
 
 ## Decisiones
 
-- El portal es **de solo lectura**, salvo la aceptación de una PTP.
+- El portal es **de solo lectura**, salvo la aceptación de una PTP y la
+  reserva/liberación de una llamada.
   Reportar pagos sigue en `/pagar/[token]` para no duplicar la
   validación de comprobantes (bloque 135).
 - El enlace de pago se reutiliza si está vigente; el portal no crea uno
   nuevo por su cuenta.
 - Los pagos mostrados son los ya registrados en la cartera, no los
   comprobantes pendientes; esos se anuncian aparte como "en revisión".
+- La agenda usa el horario del negocio, no disponibilidad por franjas
+  del gestor: `agent_shifts` es para adherencia de turnos, no para
+  reservas públicas.
 
 ## Pendiente (no comprometido)
 
 - OTP como segundo factor cuando haya canal verificado.
 - Descarga de un estado de cuenta en PDF.
 - Notificar al deudor por WhatsApp cuando se le genera el enlace.
+- Reagendar (hoy se libera y se reserva de nuevo) y recordatorio de la
+  cita por WhatsApp.

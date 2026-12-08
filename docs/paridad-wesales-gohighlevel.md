@@ -22,7 +22,7 @@ Ruta real en este repositorio.
 | WhatsApp (conversaciones, plantillas, campañas) | Sí | `/inbox`, `/channels`, `/broadcasts`, API de Meta directa | **Sí, y sin intermediario** |
 | CRM: contactos, empresas, leads, pipelines | Sí | `/contacts`, `/organizations`, `/leads`, `/pipelines` | **Sí** |
 | Automatizaciones y bots | Sí (tipo n8n) | `/flows`, `/automations`, webhooks + API pública `/api/v1`, n8n | **Sí** |
-| Calendario y citas | Sí (tipo Calendly) | `/calendar` + reserva de turnos por el asistente de IA | **Sí** |
+| Calendario y citas | Sí (tipo Calendly) | `/calendar` + reserva de turnos por el asistente de IA + agenda pública de cobranza (147) | **Sí** |
 | Analítica y reportes | Sí (vía Looker Studio) | `/metrics`, `/productivity`, `/segments`, `/audit`, `/cobranza/reportes` + CSV | **Sí, nativo** |
 | Cobranza: cartera, PTP, consola, supervisión | No es su fuerte | `/cobranza/*` (073–145) | **Sí, más profundo que ellos** |
 | Pagos y comprobantes | Facturación básica | Enlaces de pago (135), captura de comprobantes (136), conciliación (139), portal (140) | **Sí** |
@@ -43,7 +43,7 @@ Ruta real en este repositorio.
 
 | Necesidad | Proyecto libre | Licencia | Veredicto |
 |---|---|---|---|
-| Calendly | [Cal.com](https://github.com/calcom/cal.com) | AGPL-3.0 | Ya cubierto por `/calendar`; no vale la pena |
+| Calendly | [Cal.com](https://github.com/calcom/cal.com) | AGPL-3.0 | Ya cubierto: `/calendar` y la agenda pública de cobranza (147); no vale la pena |
 | ClickSign | [Documenso](https://github.com/documenso/documenso) o [DocuSeal](https://github.com/docusealco/docuseal) | AGPL-3.0 | **Sí, útil para acuerdos de pago** |
 | Zapier | [n8n](https://github.com/n8n-io/n8n), [Activepieces](https://github.com/activepieces/activepieces) | SUL / MIT | Ya cubierto por webhooks + n8n |
 | Looker Studio | [Metabase](https://github.com/metabase/metabase), [Superset](https://github.com/apache/superset) | AGPL / Apache-2.0 | Opcional, si quieres BI aparte |
@@ -69,7 +69,9 @@ Ruta real en este repositorio.
    con nombre, fecha, IP y texto congelado. Sin dependencias externas.
    **Hecho en la migración 146.**
 2. **Agenda pública de cobranza**: enlace para que el deudor reserve una
-   llamada con su gestor (equivalente a Calendly, usando `/calendar`).
+   llamada con su gestor (equivalente a Calendly, usando el horario del
+   negocio y la asignación de la cartera).
+   **Hecho en la migración 147.**
 3. **Conector BI opcional** (Metabase) sobre vistas de solo lectura, si quieres
    tableros fuera del CRM.
 4. **Telefonía real** (LiveKit + SIP), que es lo único que hoy está a medias y

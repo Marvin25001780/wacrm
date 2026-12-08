@@ -60,6 +60,7 @@ describe("barra de navegación de cobranza", () => {
     expect(labels(admin.children!)).toEqual([
       "Panel",
       "Consola",
+      "Agenda",
       "Supervisión",
       "Analítica",
       "Cartera",
@@ -77,7 +78,7 @@ describe("barra de navegación de cobranza", () => {
 
   it("el agente solo ve las pantallas que puede abrir", () => {
     const agent = group(navItemsForRole("agent", ALL_MODULES), "Cobranza");
-    expect(labels(agent.children!)).toEqual(["Panel", "Consola", "Cartera"]);
+    expect(labels(agent.children!)).toEqual(["Panel", "Consola", "Agenda", "Cartera"]);
   });
 
   it("agrupa la telefonía en un submenú en vez de seis filas", () => {
@@ -108,7 +109,7 @@ describe("barra de navegación de cobranza", () => {
   it("con solo cobranza habilitada deja una sola sección", () => {
     const nav = navItemsForRole("admin", ["collections"]);
     expect(labels(nav)).toEqual(["Cobranza"]);
-    expect(nav[0].children).toHaveLength(11);
+    expect(nav[0].children).toHaveLength(12);
   });
 
   it("el encabezado muestra sección y título", () => {

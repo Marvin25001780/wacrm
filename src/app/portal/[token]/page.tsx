@@ -40,6 +40,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  BOOKING_NOTE_MAX_LENGTH,
+  bookingNoteError,
+  formatBookingDay,
+  formatBookingTime,
+  formatBookingWhen,
+  groupBookingSlots,
+  type PortalBooking,
+  type PortalBookingOptions,
+} from "@/lib/collections/booking";
+import {
   formatDate,
   formatDateTime,
   formatUsd,
@@ -221,6 +231,8 @@ export default function PortalPage() {
           ))}
         </section>
       ) : null}
+
+      {token ? <BookingSection token={token} /> : null}
 
       {hasDebt ? (
         <section className={`${card} space-y-3`}>
@@ -637,5 +649,275 @@ function AgreementCard({
         </p>
       </form>
     </div>
+  );
+}
+
+/**
+ * Agenda de llamadas.
+ *
+ * Se oculta sin ruido cuando el negocio no tiene agenda abierta o el
+ * enlace no sirve. Si ya hay una cita, esa manda y solo se ofrece
+ * liberarla.
+ */
+function BookingSection({ token }: { token: string }) {
+  const [options, setOptions] = useState<PortalBookingOptions | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [day, setDay] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(
+        `/api/public/portal/${encodeURIComponent(token)}/cita`,
+        { cache: "no-store" }
+      );
+      if (!response.ok) {
+        // Agenda apagada o enlace vencido: no se muestra nada.
+        setOptions(null);
+        return;
+      }
+      const json = (await response.json().catch(() => null)) as
+        | PortalBookingOptions
+        | null;
+      setOptions(json?.ok ? json : null);
+    } catch {
+      setOptions(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
+
+  const days = options ? groupBookingSlots(options.slots) : [];
+  const activeDay = days.find((entry) => entry.date === day) ?? days[0];
+
+  async function handleBook() {
+    if (!selectedSlot || sending) return;
+    const noteProblem = bookingNoteError(note);
+    if (noteProblem) {
+      setError(noteProblem);
+      return;
+    }
+
+    setSending(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/public/portal/${encodeURIComponent(token)}/cita`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scheduled_at: selectedSlot,
+            note,
+            website: "",
+          }),
+        }
+      );
+      const json = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !json.ok) {
+        setError(
+          json.error ?? "No pudimos agendar la llamada. Intenta de nuevo."
+        );
+        return;
+      }
+      setSelectedSlot(null);
+      setNote("");
+      await load();
+    } catch {
+      setError("No pudimos conectar con el servidor. Intenta de nuevo.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleCancel(booking: PortalBooking) {
+    if (cancelling) return;
+    if (
+      !window.confirm(
+        "¿Liberar el turno? Podrás agendar otro si queda disponibilidad."
+      )
+    ) {
+      return;
+    }
+
+    setCancelling(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/public/portal/${encodeURIComponent(token)}/cita/cancelar`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ booking_id: booking.id }),
+        }
+      );
+      const json = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !json.ok) {
+        setError(json.error ?? "No pudimos liberar la cita.");
+        return;
+      }
+      await load();
+    } catch {
+      setError("No pudimos conectar con el servidor. Intenta de nuevo.");
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  if (loading) return null;
+
+  if (options?.booking) {
+    const booking = options.booking;
+    return (
+      <section className={`${card} space-y-3 border-primary/30`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <CalendarClock className="h-4 w-4 text-primary" />
+              Tu llamada agendada
+            </h2>
+            <p className="mt-1 text-sm text-foreground">
+              {formatBookingWhen(booking.scheduled_at, options.timezone)}
+              {booking.collector_name
+                ? ` · con ${booking.collector_name}`
+                : ""}
+            </p>
+            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+              {booking.booking_code}
+            </p>
+          </div>
+          <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+            Agendada
+          </span>
+        </div>
+
+        {booking.note ? (
+          <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            Tu nota: {booking.note}
+          </p>
+        ) : null}
+
+        {error ? (
+          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+            {error}
+          </p>
+        ) : null}
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => handleCancel(booking)}
+          disabled={cancelling}
+        >
+          {cancelling ? (
+            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+          ) : null}
+          Liberar el turno
+        </Button>
+      </section>
+    );
+  }
+
+  if (!options?.enabled || days.length === 0) return null;
+
+  return (
+    <section className={`${card} space-y-4`}>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <CalendarClock className="h-4 w-4 text-primary" />
+          Agenda una llamada
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Turnos de 30 minutos, hora de {options.timezone}.
+        </p>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {days.map((entry) => (
+          <button
+            key={entry.date}
+            type="button"
+            onClick={() => {
+              setDay(entry.date);
+              setSelectedSlot(null);
+            }}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition ${
+              activeDay?.date === entry.date
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {formatBookingDay(entry.date)}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {(activeDay?.slots ?? []).map((slot) => (
+          <button
+            key={slot.at}
+            type="button"
+            onClick={() => setSelectedSlot(slot.at)}
+            aria-pressed={selectedSlot === slot.at}
+            className={`rounded-lg border px-2 py-2 text-xs font-medium tabular-nums transition ${
+              selectedSlot === slot.at
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-foreground hover:border-primary/50"
+            }`}
+          >
+            {formatBookingTime(slot.at, options.timezone)}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="cita-nota">Nota (opcional)</Label>
+        <textarea
+          id="cita-nota"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={BOOKING_NOTE_MAX_LENGTH}
+          rows={2}
+          placeholder="Ej.: puedo atender después de las 10."
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
+      </div>
+
+      {error ? (
+        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+          {error}
+        </p>
+      ) : null}
+
+      <Button
+        type="button"
+        onClick={handleBook}
+        disabled={!selectedSlot || sending}
+        className="w-full sm:w-auto"
+      >
+        {sending ? (
+          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+        ) : (
+          <CalendarClock className="mr-1.5 h-4 w-4" />
+        )}
+        Reservar llamada
+      </Button>
+    </section>
   );
 }

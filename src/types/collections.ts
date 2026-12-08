@@ -380,6 +380,36 @@ export interface CollectionPromiseAcceptance {
   accepted_at: string;
 }
 
+/** 147 — cita de cobranza reservada desde el portal. */
+export interface CollectionCallBooking {
+  id: string;
+  account_id: string;
+  debtor_id: string;
+  collector_id: string | null;
+  scheduled_at: string;
+  duration_minutes: number;
+  status: "booked" | "completed" | "no_show" | "cancelled";
+  booking_code: string;
+  debtor_note: string | null;
+  created_at: string;
+}
+
+/** 147 — fila de la agenda del equipo (RPC `collection_team_agenda`). */
+export interface CollectionTeamAgendaRow {
+  id: string;
+  account_id: string;
+  debtor_id: string;
+  debtor_name: string;
+  collector_id: string | null;
+  collector_name: string | null;
+  scheduled_at: string;
+  duration_minutes: number;
+  status: "booked" | "completed" | "no_show" | "cancelled";
+  booking_code: string;
+  debtor_note: string | null;
+  is_mine: boolean;
+}
+
 export interface CollectionAssignment {
   id: string;
   account_id: string;

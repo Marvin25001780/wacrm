@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { Notification } from "@/types";
-import { Bell, CheckCheck, Loader2, UserPlus } from "lucide-react";
+import { Bell, CalendarClock, CheckCheck, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 // (conversation_assigned) but this keeps future types a one-line add.
 const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   conversation_assigned: UserPlus,
+  collection_call_booked: CalendarClock,
 };
 
 export default function NotificationsPage() {
@@ -167,7 +168,7 @@ export default function NotificationsPage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Notificaciones</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Las conversaciones que otros compañeros te asignan aparecen aquí.
+            Conversaciones que te asignan y llamadas que agendan tus deudores.
           </p>
         </div>
         <Button
@@ -194,8 +195,8 @@ export default function NotificationsPage() {
             Aún no hay notificaciones
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Verás una alerta aquí cuando alguien te asigne una
-            conversación.
+            Verás una alerta aquí cuando te asignen una conversación o un
+            deudor agende una llamada contigo.
           </p>
         </div>
       ) : (
