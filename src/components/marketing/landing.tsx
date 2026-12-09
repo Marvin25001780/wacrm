@@ -281,9 +281,14 @@ export function Landing() {
       <header className="sticky top-0 z-40 bg-brand-navy">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
           <Link className="flex items-center gap-3" href="/">
-            <span className="flex h-10 w-10 items-center justify-center border border-white/25 bg-white/5 text-lg font-semibold text-white">
-              N
-            </span>
+            <Image
+              alt=""
+              className="h-12 w-12 shrink-0 object-contain"
+              height={48}
+              priority
+              src="/brand/nexus-bpo-symbol.png"
+              width={48}
+            />
             <span className="leading-none">
               <span className="block text-lg font-semibold uppercase tracking-[0.12em] text-white">
                 Nexus
@@ -1061,9 +1066,13 @@ export function Landing() {
       <footer className="bg-brand-navy text-white">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center text-center">
-            <span className="flex h-12 w-12 items-center justify-center border border-white/25 bg-white/5 text-xl font-semibold text-white">
-              N
-            </span>
+            <Image
+              alt=""
+              className="h-16 w-16 object-contain"
+              height={64}
+              src="/brand/nexus-bpo-symbol.png"
+              width={64}
+            />
             <p className="mt-4 text-lg font-semibold uppercase tracking-[0.14em]">
               Nexus
             </p>
