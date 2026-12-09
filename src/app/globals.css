@@ -12,6 +12,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-editorial: var(--font-newsreader);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -86,6 +87,45 @@
   --color-brand-navy: #0e284d;
   --color-brand-teal: #009788;
   --color-brand-mist: #f0f3fa;
+  /* Landing editorial: papel, tinta y sello de cobranza. */
+  --color-brand-paper: #f4efe4;
+  --color-brand-paper-deep: #e9e1cf;
+  --color-brand-sheet: #fbf8f0;
+  --color-brand-ink: #12263d;
+  --color-brand-teal-deep: #00655c;
+  --color-brand-oxide: #a33b2b;
+}
+
+/* Superficies del navegador dentro de la landing: selección, foco y
+ * el único movimiento autorado (el sello que cae sobre el acuerdo). */
+.landing ::selection {
+  background: #cfe6e1;
+  color: #0b1f33;
+}
+.landing a:focus-visible,
+.landing button:focus-visible,
+.landing summary:focus-visible {
+  outline: 2px solid var(--color-brand-teal-deep);
+  outline-offset: 3px;
+}
+@keyframes landing-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-13deg) scale(1.28);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-5deg) scale(1);
+  }
+}
+.landing-stamp {
+  animation: landing-stamp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-stamp {
+    animation: none;
+    transform: rotate(-5deg);
+  }
 }
 
 /* ============================================================

@@ -1,15 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ContactForm } from "@/components/marketing/contact-form";
 
 // ============================================================
 // Landing pública de Nexus BPO.
 //
-// Composición institucional de cobranza: azul marino, verde teal
-// y superficies claras. Sin CDN, sin fotografías de stock y sin
-// promesas que el producto no cumpla. Los paneles muestran
-// operaciones de ejemplo, marcadas como tales.
+// Dirección: la mesa de cartera. Papel cálido, tinta, líneas de
+// libro mayor y comprobantes reales (cartera, acuerdo firmado,
+// agenda). Sin fotos de stock, sin métricas inventadas y sin
+// tarjetas genéricas: cada bloque se lee como un documento de la
+// operación. Los paneles son ejemplos y lo dicen.
 //
 // Los logos de canal viven en /public/logos y se sirven locales.
 // ============================================================
@@ -44,21 +46,16 @@ const QUICK_LINKS = [
   },
 ];
 
-const FEATURED_SERVICES = [
+const MODULES = [
   {
     id: "cartera",
-    index: "01",
     title: "Cartera y priorización",
     description:
       "Importe saldos, vencimientos y responsables. La cola del día se ordena por urgencia, valor, propensión y contactabilidad.",
-    points: [
-      "Un gestor asignado por deudor",
-      "Saldos en USD, sin conversión inventada",
-    ],
+    points: ["Un gestor asignado por deudor", "Saldos en USD, sin conversión inventada"],
   },
   {
     id: "acuerdos",
-    index: "02",
     title: "Acuerdos de pago",
     description:
       "Promesas con monto, fecha y estado. El deudor acepta desde el portal y el texto del acuerdo queda congelado como evidencia.",
@@ -66,46 +63,37 @@ const FEATURED_SERVICES = [
   },
   {
     id: "agenda",
-    index: "03",
     title: "Agenda de llamadas",
     description:
       "El deudor reserva un cupo de 30 minutos con su gestor, de lunes a sábado. El equipo cierra la cita con su resultado.",
     points: ["Sin choques de cupo por gestor", "Zona horaria del negocio"],
   },
-];
-
-const OTHER_SERVICES = [
   {
     id: "bandeja",
-    index: "04",
     title: "Bandeja omnicanal",
     description:
       "WhatsApp, Instagram, Messenger y TikTok en una sola cola, cruzados con su deudor.",
   },
   {
     id: "conciliacion",
-    index: "05",
     title: "Pagos y conciliación",
     description:
       "Pagos en USD o Bs con tasa, fecha y origen. Sin tasa, no hay conversión.",
   },
   {
     id: "portal",
-    index: "06",
     title: "Portal del deudor",
     description:
       "Enlace con token: solo su saldo, sus acuerdos y sus citas. Nada de terceros.",
   },
   {
     id: "analitica",
-    index: "07",
     title: "Analítica de cobranza",
     description:
       "Recuperación, promesas y contacto efectivo por espacio activo.",
   },
   {
     id: "controles",
-    index: "08",
     title: "Controles y cierre",
     description:
       "Cierre diario de solo lectura y correcciones de dinero con motivo.",
@@ -158,24 +146,36 @@ const CONTROLS = [
   },
 ];
 
-function Check({ className = "text-brand-teal" }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`h-4 w-4 shrink-0 ${className}`}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        d="M5 13l4 4L19 7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2.5"
-      />
-    </svg>
-  );
-}
+const CARTERA = [
+  {
+    name: "Comercial Andina C.A.",
+    state: "Vencido · 45 días",
+    amount: "USD 4.820,00",
+    tone: "bg-brand-oxide",
+  },
+  {
+    name: "María Rondón",
+    state: "Promesa · hoy",
+    amount: "USD 310,00",
+    tone: "bg-brand-teal-deep",
+  },
+  {
+    name: "Inversiones Delta",
+    state: "Abono parcial",
+    amount: "USD 2.150,00",
+    tone: "bg-brand-ink/30",
+  },
+];
+
+const AGENDA_DAYS = ["Lun 08", "Mar 09", "Mié 10"];
+
+const AGENDA_ROWS: { time: string; cells: (string | null)[] }[] = [
+  { time: "09:00", cells: [null, "Comercial Andina", null] },
+  { time: "09:30", cells: [null, null, null] },
+  { time: "10:00", cells: [null, null, null] },
+  { time: "10:30", cells: ["María Rondón", null, "J. Pérez"] },
+  { time: "11:00", cells: [null, null, null] },
+];
 
 function Arrow({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -187,49 +187,49 @@ function Arrow({ className = "h-4 w-4" }: { className?: string }) {
       viewBox="0 0 24 24"
     >
       <path
-        d="M5 12h14m-6-6 6 6-6 6"
+        d="M4 12h15m-5.5-5.5L19 12l-5.5 5.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="2"
+        strokeWidth="1.5"
       />
     </svg>
   );
 }
 
-function SectionHead({
-  kicker,
+function Check({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={`h-3.5 w-3.5 shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 16 16"
+    >
+      <path
+        d="m2.5 8.5 3.5 3.5 7.5-8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
+
+function SectionHeading({
   title,
-  intro,
-  tone = "light",
+  note,
 }: {
-  kicker: string;
   title: string;
-  intro?: string;
-  tone?: "light" | "dark";
+  note?: string;
 }) {
   return (
-    <div className="mx-auto max-w-3xl text-center">
-      <p
-        className={`text-[11px] font-semibold uppercase tracking-[0.22em] ${
-          tone === "dark" ? "text-[#7FD8CF]" : "text-brand-teal"
-        }`}
-      >
-        {kicker}
-      </p>
-      <h2
-        className={`mt-4 text-2xl font-semibold uppercase leading-tight tracking-tight sm:text-[2.15rem] ${
-          tone === "dark" ? "text-white" : "text-brand-navy"
-        }`}
-      >
+    <div className="flex flex-col gap-4 border-t border-brand-ink/20 pt-6 sm:flex-row sm:items-end sm:justify-between">
+      <h2 className="max-w-2xl font-editorial text-[clamp(1.9rem,3.2vw,2.65rem)] font-medium leading-[1.04] tracking-[-0.015em] text-brand-ink">
         {title}
       </h2>
-      {intro ? (
-        <p
-          className={`mx-auto mt-5 max-w-2xl text-sm leading-relaxed sm:text-base ${
-            tone === "dark" ? "text-white/65" : "text-slate-600"
-          }`}
-        >
-          {intro}
+      {note ? (
+        <p className="max-w-[19rem] font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-brand-ink/65">
+          {note}
         </p>
       ) : null}
     </div>
@@ -238,37 +238,37 @@ function SectionHead({
 
 export function Landing() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="landing min-h-screen bg-brand-paper text-brand-ink">
       <a
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:bg-brand-navy focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:bg-brand-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-paper"
         href="#contenido"
       >
         Ir al contenido
       </a>
 
-      {/* ---------------- Barra superior ---------------- */}
-      <div className="bg-[#081D36] text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-[11px] sm:px-6 lg:px-8">
-          <div className="flex items-center gap-5">
+      {/* ---------------- Franja de contacto ---------------- */}
+      <div className="border-b border-brand-ink/15">
+        <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-5 py-2 font-mono text-[10px] uppercase tracking-[0.09em] sm:px-8">
+          <div className="flex items-center gap-6">
             <a
-              className="font-medium text-white/75 transition-colors hover:text-white"
+              className="tracking-[0.03em] text-brand-ink/70 transition-colors hover:text-brand-teal-deep"
               href="tel:+584222433946"
             >
               +58 422 2433946
             </a>
             <a
-              className="hidden font-medium text-white/75 transition-colors hover:text-white sm:inline"
+              className="hidden normal-case tracking-[0.02em] text-brand-ink/70 transition-colors hover:text-brand-teal-deep sm:inline"
               href="mailto:contacto@nexusbpo.space"
             >
               contacto@nexusbpo.space
             </a>
           </div>
-          <div className="flex items-center gap-5">
-            <span className="hidden text-white/45 md:inline">
-              Lun a sáb · 9:00 a 18:00 (Caracas)
+          <div className="flex items-center gap-6">
+            <span className="hidden text-brand-ink/65 md:inline">
+              Lun a sáb · 9:00 a 18:00 · UTC−4
             </span>
             <a
-              className="font-semibold text-white transition-colors hover:text-white/75"
+              className="border-b border-brand-ink/30 pb-0.5 font-semibold text-brand-ink transition-colors hover:border-brand-teal-deep hover:text-brand-teal-deep"
               href="/login"
             >
               Acceso clientes
@@ -278,22 +278,22 @@ export function Landing() {
       </div>
 
       {/* ---------------- Cabecera ---------------- */}
-      <header className="sticky top-0 z-40 bg-brand-navy">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 border-b border-brand-ink/15 bg-brand-paper">
+        <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-6 px-5 py-3.5 sm:px-8">
           <Link className="flex items-center gap-3" href="/">
             <Image
               alt=""
-              className="h-12 w-12 shrink-0 object-contain"
-              height={48}
+              className="h-10 w-10 shrink-0 object-contain mix-blend-multiply"
+              height={40}
               priority
               src="/brand/nexus-bpo-symbol.png"
-              width={48}
+              width={40}
             />
             <span className="leading-none">
-              <span className="block text-lg font-semibold uppercase tracking-[0.12em] text-white">
+              <span className="block font-editorial text-[25px] font-medium leading-none tracking-[-0.01em] text-brand-ink">
                 Nexus
               </span>
-              <span className="mt-1 block text-[9px] font-medium uppercase tracking-[0.2em] text-white/50">
+              <span className="mt-1 block font-mono text-[8px] uppercase tracking-[0.36em] text-brand-ink/65">
                 BPO
               </span>
             </span>
@@ -301,42 +301,54 @@ export function Landing() {
 
           <nav
             aria-label="Navegación principal"
-            className="hidden items-center gap-8 text-[13px] font-medium text-white/80 lg:flex"
+            className="hidden items-center gap-7 text-[12px] font-medium text-brand-ink/65 lg:flex"
           >
-            <a className="text-white" href="#inicio">
+            <a
+              className="border-b border-brand-teal-deep pb-1 text-brand-ink"
+              href="#inicio"
+            >
               Inicio
             </a>
-            <a className="transition-colors hover:text-white" href="#servicios">
+            <a
+              className="border-b border-transparent pb-1 transition-colors hover:border-brand-ink/30 hover:text-brand-ink"
+              href="#servicios"
+            >
               Servicios
             </a>
             <a
-              className="transition-colors hover:text-white"
+              className="border-b border-transparent pb-1 transition-colors hover:border-brand-ink/30 hover:text-brand-ink"
               href="#como-funciona"
             >
               Cómo funciona
             </a>
-            <a className="transition-colors hover:text-white" href="#seguridad">
+            <a
+              className="border-b border-transparent pb-1 transition-colors hover:border-brand-ink/30 hover:text-brand-ink"
+              href="#seguridad"
+            >
               Seguridad
             </a>
-            <a className="transition-colors hover:text-white" href="#contacto">
+            <a
+              className="border-b border-transparent pb-1 transition-colors hover:border-brand-ink/30 hover:text-brand-ink"
+              href="#contacto"
+            >
               Contacto
             </a>
           </nav>
 
           <div className="flex items-center gap-3">
             <a
-              className="hidden rounded-full bg-brand-teal px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#00796E] sm:inline-flex"
+              className="hidden bg-brand-ink px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-paper transition-colors hover:bg-brand-teal-deep sm:inline-flex"
               href="#contacto"
             >
               Solicitar demo
             </a>
 
             <details className="group relative lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center gap-2 border border-white/25 px-3 py-2 text-xs font-semibold text-white">
+              <summary className="flex cursor-pointer list-none items-center gap-2 border border-brand-ink/25 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-ink">
                 Menú
                 <svg
                   aria-hidden="true"
-                  className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                  className="h-3 w-3 transition-transform group-open:rotate-180"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -345,11 +357,11 @@ export function Landing() {
                     d="m6 9 6 6 6-6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
+                    strokeWidth="1.5"
                   />
                 </svg>
               </summary>
-              <div className="absolute right-0 top-full z-50 mt-2 w-72 border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+              <div className="absolute right-0 top-full z-50 mt-2 w-72 border border-brand-ink/20 bg-brand-paper p-1.5 shadow-[0_18px_30px_-20px_rgba(18,38,61,0.5)]">
                 {[
                   { label: "Inicio", href: "#inicio" },
                   { label: "Servicios", href: "#servicios" },
@@ -358,7 +370,7 @@ export function Landing() {
                   { label: "Contacto", href: "#contacto" },
                 ].map((item) => (
                   <a
-                    className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-mist"
+                    className="block px-3 py-2.5 text-sm font-medium text-brand-ink/75 hover:bg-brand-paper-deep"
                     href={item.href}
                     key={item.label}
                   >
@@ -366,7 +378,7 @@ export function Landing() {
                   </a>
                 ))}
                 <a
-                  className="mt-1 block bg-brand-teal px-3 py-2 text-center text-sm font-semibold text-white"
+                  className="mt-1 block bg-brand-ink px-3 py-3 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-paper"
                   href="#contacto"
                 >
                   Solicitar demo
@@ -378,324 +390,302 @@ export function Landing() {
       </header>
 
       <main id="contenido">
-        {/* ---------------- Hero ---------------- */}
-        <section className="relative bg-white" id="inicio">
-          <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 pb-24 pt-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:pb-28 lg:pt-24 lg:px-8">
-            <div>
-              <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                <span className="h-px w-8 bg-brand-teal" />
-                Gestión de cobranza para empresas y BPOs
-              </p>
-
-              <h1 className="mt-6 text-4xl font-semibold uppercase leading-[1.06] tracking-[-0.01em] text-brand-navy sm:text-5xl lg:text-[3.4rem]">
-                <span className="block">Cobranza</span>
-                <span className="block">ordenada.</span>
+        {/* ---------------- Portada ---------------- */}
+        <section className="border-b border-brand-ink/15" id="inicio">
+          <div className="mx-auto grid max-w-[1240px] gap-14 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pb-20 lg:pt-20">
+            <div className="lg:col-span-7 lg:pr-8">
+              <h1 className="font-editorial text-[clamp(2.9rem,6vw,4.9rem)] font-medium leading-[0.94] tracking-[-0.03em] text-brand-ink">
+                Cobranza ordenada.
+                <span className="mt-1 block italic text-brand-teal-deep">
+                  Cartera bajo control.
+                </span>
               </h1>
 
-              <p className="mt-4 text-base font-semibold uppercase tracking-[0.06em] text-brand-teal sm:text-lg">
-                Cartera bajo control.
-              </p>
-
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className="mt-8 max-w-[54ch] text-[17px] leading-[1.7] text-brand-ink/70">
                 Nexus reúne cartera, conversaciones, acuerdos de pago y agenda de
                 llamadas en una sola operación. Su equipo ve qué cobrar primero,
                 qué se prometió y qué se pagó, sin planillas paralelas.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-7">
                 <a
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-teal px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#00796E]"
+                  className="group inline-flex items-center justify-between gap-6 bg-brand-ink px-6 py-3.5 text-sm font-semibold text-brand-paper transition-colors hover:bg-brand-teal-deep"
                   href="#contacto"
                 >
                   Solicitar una demostración
-                  <Arrow />
+                  <Arrow className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </a>
                 <a
-                  className="inline-flex items-center justify-center rounded-full border border-brand-navy/20 px-7 py-3.5 text-sm font-semibold text-brand-navy transition-colors hover:border-brand-navy"
+                  className="inline-flex items-center gap-2 self-start border-b border-brand-ink/40 pb-1 text-sm font-semibold text-brand-ink transition-colors hover:border-brand-teal-deep hover:text-brand-teal-deep"
                   href="#servicios"
                 >
                   Conocer los módulos
+                  <Arrow className="h-3.5 w-3.5" />
                 </a>
               </div>
 
-              <p className="mt-4 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                <span aria-hidden="true" className="h-1.5 w-1.5 bg-brand-teal" />
-                Dos años en el mercado venezolano
+              <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.1em] text-brand-ink/65">
+                Dos años en el mercado venezolano · Desde 2024
               </p>
 
-              <ul className="mt-8 grid max-w-xl grid-cols-1 gap-x-8 gap-y-3 border-t border-slate-200 pt-6 text-sm sm:grid-cols-2">
-                {[
-                  "Portal del deudor con enlace seguro",
-                  "Acuerdos firmados con evidencia",
-                  "Pagos con tasa registrada",
-                  "Cierre diario y trazabilidad",
-                ].map((item) => (
-                  <li className="flex items-start gap-2.5 text-slate-700" key={item}>
-                    <Check className="mt-0.5" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-11 border-t border-brand-ink/15 pt-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand-ink/65">
+                  Dentro de la operación
+                </p>
+                <ul className="mt-3 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-2 text-[13px] text-brand-ink/75 sm:grid-cols-2">
+                  {[
+                    "Portal del deudor con enlace seguro",
+                    "Acuerdos firmados con evidencia",
+                    "Pagos con tasa registrada",
+                    "Cierre diario y trazabilidad",
+                  ].map((item) => (
+                    <li className="flex items-start gap-2.5" key={item}>
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 bg-brand-teal-deep"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            {/* Panel de ejemplo */}
-            <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 translate-x-4 translate-y-4 bg-brand-mist"
-              />
+            {/* Cartera del día + acuerdo firmado */}
+            <div className="lg:col-span-5 lg:border-l lg:border-brand-ink/15 lg:pl-10">
+              <div className="relative mx-auto w-full max-w-[430px] lg:mt-2">
+                <div className="border border-brand-ink/25 bg-brand-sheet">
+                  <div className="flex items-center justify-between bg-brand-ink px-4 py-2.5">
+                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-brand-paper">
+                      Cartera del día
+                    </span>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand-paper/60">
+                      Ejemplo
+                    </span>
+                  </div>
 
-              <div className="relative border border-slate-200 bg-white">
-                <div className="flex items-center justify-between bg-brand-navy px-5 py-3">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
-                    Cartera del día
-                  </span>
-                  <span className="text-[10px] text-white/50">
-                    Ejemplo de operación
-                  </span>
-                </div>
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-brand-ink/15">
+                        <th className="px-4 py-2 font-mono text-[8px] font-normal uppercase tracking-[0.1em] text-brand-ink/65">
+                          Deudor
+                        </th>
+                        <th className="px-2 py-2 font-mono text-[8px] font-normal uppercase tracking-[0.1em] text-brand-ink/65">
+                          Estado
+                        </th>
+                        <th className="px-4 py-2 text-right font-mono text-[8px] font-normal uppercase tracking-[0.1em] text-brand-ink/65">
+                          Saldo
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {CARTERA.map((row) => (
+                        <tr
+                          className="border-b border-brand-ink/10 last:border-0"
+                          key={row.name}
+                        >
+                          <td className="px-4 py-3 text-[11px] font-semibold leading-tight">
+                            {row.name}
+                          </td>
+                          <td className="px-2 py-3">
+                            <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.04em] text-brand-ink/65">
+                              <span
+                                aria-hidden="true"
+                                className={`h-1.5 w-1.5 shrink-0 ${row.tone}`}
+                              />
+                              {row.state}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-[10px] tabular-nums">
+                            {row.amount}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
 
-                <div className="px-5 py-5">
-                  <div className="flex items-end justify-between border-b border-slate-100 pb-4">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
-                        Saldo exigible
-                      </p>
-                      <p className="mt-1 text-xl font-semibold tabular-nums text-brand-navy">
+                  <div className="flex items-end justify-between border-t border-brand-ink/25 px-4 py-3">
+                    <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-brand-ink/65">
+                      Total exigible
+                    </span>
+                    <div className="text-right">
+                      <p className="font-mono text-[12px] font-semibold tabular-nums">
                         USD 184.320,00
                       </p>
+                      <p className="font-mono text-[8px] uppercase tracking-[0.06em] text-brand-ink/60">
+                        12 gestiones hoy
+                      </p>
                     </div>
-                    <p className="text-[10px] text-slate-500">
-                      12 gestiones hoy
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-brand-ink/15 bg-brand-paper px-4 py-2 font-mono text-[8px] uppercase tracking-[0.08em] text-brand-ink/60">
+                    <span>Ejemplo de operación</span>
+                    <span>Actualizado 09:00</span>
+                  </div>
+                </div>
+
+                <div className="relative z-10 ml-5 mt-5 rotate-[-1.4deg] border border-brand-ink/25 bg-brand-sheet px-4 py-4 shadow-[0_18px_28px_-22px_rgba(18,38,61,0.55)] sm:ml-8">
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-brand-ink/65">
+                      Acuerdo de pago · PTP-2481
                     </p>
+                    <span className="landing-stamp absolute right-4 top-2 border-2 border-brand-teal-deep/80 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-brand-teal-deep">
+                      Firmado
+                    </span>
                   </div>
-
-                  <ul className="divide-y divide-slate-100">
-                    <DebtorRow
-                      amount="USD 4.820,00"
-                      name="Comercial Andina C.A."
-                      note="Vencido · 45 días"
-                      tone="amber"
-                    />
-                    <DebtorRow
-                      amount="USD 310,00"
-                      name="María Rondón"
-                      note="Promesa de pago · hoy"
-                      tone="teal"
-                    />
-                    <DebtorRow
-                      amount="USD 2.150,00"
-                      name="Inversiones Delta"
-                      note="Abono parcial registrado"
-                      tone="slate"
-                    />
-                  </ul>
-
-                  <div className="mt-4 flex items-center gap-3 border border-slate-200 bg-brand-mist px-3 py-2.5">
-                    <Check className="h-4 w-4" />
-                    <div>
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                        Acuerdo firmado
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-medium text-brand-navy">
-                        María Rondón · USD 310,00 · 12 dic 2026
-                      </p>
-                    </div>
+                  <p className="mt-2 font-editorial text-[21px] italic leading-none">
+                    María Rondón
+                  </p>
+                  <p className="mt-1.5 font-mono text-[10px] tabular-nums text-brand-ink/70">
+                    USD 310,00 · compromiso 12 dic 2026
+                  </p>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed border-brand-ink/25 pt-2">
+                    <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-brand-ink/65">
+                      Firma del deudor
+                    </span>
+                    <span className="font-mono text-[8px] tabular-nums text-brand-ink/65">
+                      10:42 · IP registrada
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3">
-                  <span className="text-[10px] text-slate-500">
-                    Urgencia · valor · contactabilidad
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-teal">
-                    Abrir cartera
-                  </span>
-                </div>
+                <p className="mt-7 text-right font-mono text-[8px] uppercase tracking-[0.1em] text-brand-ink/60">
+                  Cifras en USD · sin conversión sin tasa registrada
+                </p>
               </div>
             </div>
           </div>
+        </section>
 
-          {/* Accesos rápidos */}
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="relative z-20 grid border border-slate-200 bg-white sm:grid-cols-2 lg:grid-cols-4">
-              {QUICK_LINKS.map((link) => {
-                const content = (
-                  <>
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-navy">
-                        {link.title}
-                      </span>
-                      <span className="text-brand-teal">
-                        <Arrow className="h-3.5 w-3.5" />
-                      </span>
+        {/* ---------------- Accesos rápidos ---------------- */}
+        <section aria-label="Accesos rápidos" className="border-b border-brand-ink/15">
+          <div className="mx-auto grid max-w-[1240px] px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+            {QUICK_LINKS.map((link) => {
+              const content = (
+                <>
+                  <span>
+                    <span className="block text-[12px] font-semibold">
+                      {link.title}
                     </span>
-                    <span className="mt-1.5 block text-xs text-slate-500">
+                    <span className="mt-0.5 block text-[11px] text-brand-ink/65">
                       {link.description}
                     </span>
-                  </>
-                );
+                  </span>
+                  <Arrow className="h-4 w-4 shrink-0 text-brand-ink/25 transition-all group-hover:translate-x-0.5 group-hover:text-brand-teal-deep" />
+                </>
+              );
+              const className =
+                "group flex items-center justify-between gap-5 border-b border-brand-ink/10 py-4 transition-colors hover:bg-brand-paper-deep/50 sm:first:border-b-0 sm:border-b-0 lg:border-l lg:border-b-0 lg:px-6 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0";
 
-                return link.href.startsWith("#") ? (
-                  <a
-                    className="group border-b border-slate-200 px-6 py-5 transition-colors last:border-b-0 hover:bg-brand-mist sm:border-r sm:last:border-r-0 lg:border-b-0"
-                    href={link.href}
-                    key={link.title}
-                  >
-                    {content}
-                  </a>
-                ) : (
-                  <Link
-                    className="group border-b border-slate-200 px-6 py-5 transition-colors last:border-b-0 hover:bg-brand-mist sm:border-r sm:last:border-r-0 lg:border-b-0"
-                    href={link.href}
-                    key={link.title}
-                  >
-                    {content}
-                  </Link>
-                );
-              })}
-            </div>
+              return link.href.startsWith("#") ? (
+                <a className={className} href={link.href} key={link.title}>
+                  {content}
+                </a>
+              ) : (
+                <Link className={className} href={link.href} key={link.title}>
+                  {content}
+                </Link>
+              );
+            })}
           </div>
         </section>
 
         {/* ---------------- Canales ---------------- */}
-        <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-9 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Canales conectados
-              </p>
-              <p className="mt-1 text-sm font-medium text-brand-navy">
-                Una sola bandeja para todo el equipo
-              </p>
-            </div>
+        <section className="border-b border-brand-ink/15">
+          <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-5 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand-ink/65">
+              Canales · una sola bandeja
+            </p>
 
-            <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-12">
+            <ul className="flex flex-wrap items-center gap-x-7 gap-y-3">
               {CHANNELS.map((channel) => (
-                <div className="flex items-center gap-2.5" key={channel.name}>
+                <li className="flex items-center gap-2" key={channel.name}>
                   <Image
                     alt=""
-                    className="h-6 w-6"
-                    height={24}
+                    className="h-5 w-5"
+                    height={20}
                     src={channel.src}
                     unoptimized
-                    width={24}
+                    width={20}
                   />
-                  <span className="text-xs font-medium text-slate-600">
+                  <span className="text-[12px] font-medium text-brand-ink/75">
                     {channel.name}
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
 
-            <p className="text-[11px] text-slate-500">
-              Moneda base USD · Bolívares solo con tasa registrada
+            <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-brand-ink/65">
+              USD base · Bs con tasa registrada
             </p>
           </div>
         </section>
 
-        {/* ---------------- Servicios ---------------- */}
+        {/* ---------------- Módulos ---------------- */}
         <section
-          className="scroll-mt-24 bg-brand-mist py-20"
+          className="scroll-mt-20 border-b border-brand-ink/15 py-16 lg:py-20"
           id="servicios"
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <SectionHead
-              intro="Cada módulo reemplaza una planilla o un archivo aparte. La cartera, la conversación, el acuerdo y el pago viven en el mismo registro del deudor."
-              kicker="Servicios"
+          <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+            <SectionHeading
+              note="Ocho módulos sobre el mismo registro de deudor. Cada uno reemplaza una planilla o un archivo aparte."
               title="Una operación de cobranza completa"
             />
 
-            <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {FEATURED_SERVICES.map((service) => (
-                <article
-                  className="flex scroll-mt-28 flex-col border border-slate-200 border-t-2 border-t-brand-teal bg-white p-7"
-                  id={service.id}
-                  key={service.id}
+            <div className="mt-9 border-t border-brand-ink/20">
+              {MODULES.map((module) => (
+                <a
+                  className="group -mx-3 grid scroll-mt-24 grid-cols-1 gap-1 border-b border-brand-ink/15 px-3 py-5 transition-colors hover:bg-brand-paper-deep/60 lg:grid-cols-12 lg:items-baseline lg:gap-6"
+                  href="#contacto"
+                  id={module.id}
+                  key={module.id}
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-                    {service.index} · Módulo
-                  </p>
-                  <h3 className="mt-3 text-lg font-semibold text-brand-navy">
-                    {service.title}
+                  <h3 className="text-[15px] font-semibold tracking-[-0.01em] lg:col-span-4">
+                    {module.title}
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                    {service.description}
-                  </p>
-                  <ul className="mt-5 space-y-2 text-xs font-medium text-slate-600">
-                    {service.points.map((point) => (
-                      <li className="flex items-start gap-2" key={point}>
-                        <Check className="mt-0.5 h-3.5 w-3.5" />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-auto pt-6">
-                    <a
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-teal hover:underline"
-                      href="#contacto"
-                    >
-                      Ver en la demo
-                      <Arrow className="h-3.5 w-3.5" />
-                    </a>
+                  <div className="lg:col-span-7">
+                    <p className="max-w-[62ch] text-[13px] leading-relaxed text-brand-ink/65">
+                      {module.description}
+                    </p>
+                    {module.points ? (
+                      <p className="mt-1.5 font-mono text-[9px] uppercase leading-relaxed tracking-[0.05em] text-brand-teal-deep/90">
+                        {module.points.join(" · ")}
+                      </p>
+                    ) : null}
                   </div>
-                </article>
+                  <span className="hidden justify-self-end text-brand-ink/25 transition-colors group-hover:text-brand-teal-deep lg:col-span-1 lg:block">
+                    <Arrow className="h-4 w-4" />
+                  </span>
+                </a>
               ))}
-            </div>
-
-            <div className="mt-12">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                También incluye
-              </p>
-              <div className="mt-4 grid grid-cols-1 border-t border-slate-300 sm:grid-cols-2 lg:grid-cols-5">
-                {OTHER_SERVICES.map((service) => (
-                  <article
-                    className="scroll-mt-28 border-b border-slate-300 py-5 sm:px-5 sm:first:pl-0 lg:border-b-0 lg:border-r lg:last:border-r-0 lg:first:pl-0"
-                    id={service.id}
-                    key={service.id}
-                  >
-                    <p className="text-[10px] font-semibold tabular-nums text-brand-teal">
-                      {service.index}
-                    </p>
-                    <h3 className="mt-2 text-sm font-semibold text-brand-navy">
-                      {service.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                      {service.description}
-                    </p>
-                  </article>
-                ))}
-              </div>
             </div>
           </div>
         </section>
 
-        {/* ---------------- Cómo funciona ---------------- */}
-        <section className="scroll-mt-24 bg-white py-20" id="como-funciona">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <SectionHead
-              intro="Cuatro pasos con un responsable claro en cada uno. Sin estados inventados ni cifras que nadie puede sostener."
-              kicker="Método"
+        {/* ---------------- Método ---------------- */}
+        <section
+          className="scroll-mt-20 border-b border-brand-ink/15 bg-brand-paper-deep py-16 lg:py-20"
+          id="como-funciona"
+        >
+          <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+            <SectionHeading
+              note="Cuatro pasos con un responsable claro en cada uno. Sin estados inventados ni cifras que nadie puede sostener."
               title="Del archivo de cartera al cierre del día"
             />
 
-            <ol className="relative mt-14 grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
-              <div
-                aria-hidden="true"
-                className="absolute left-0 right-0 top-5 hidden border-t border-slate-200 lg:block"
-              />
+            <ol className="mt-9 grid gap-px border border-brand-ink/15 bg-brand-ink/15 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, index) => (
-                <li className="relative" key={step.title}>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-teal bg-white text-sm font-semibold text-brand-teal">
-                    {index + 1}
-                  </span>
-                  <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    Paso {index + 1}
+                <li
+                  className="bg-brand-paper-deep px-5 pb-7 pt-5"
+                  key={step.title}
+                >
+                  <p className="font-editorial text-[32px] leading-none text-brand-ink/60">
+                    {String(index + 1).padStart(2, "0")}
                   </p>
-                  <h3 className="mt-2 text-sm font-semibold text-brand-navy">
+                  <h3 className="mt-5 text-[13px] font-semibold leading-snug">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+                  <p className="mt-2 text-[12px] leading-relaxed text-brand-ink/70">
                     {step.description}
                   </p>
                 </li>
@@ -705,23 +695,20 @@ export function Landing() {
         </section>
 
         {/* ---------------- Acuerdos ---------------- */}
-        <section className="bg-brand-mist py-20" id="plataforma">
-          <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-teal">
-                Acuerdos con evidencia
-              </p>
-              <h2 className="mt-4 text-2xl font-semibold uppercase leading-tight tracking-tight text-brand-navy sm:text-[2.15rem]">
+        <section className="border-b border-brand-ink/15 py-16 lg:py-20">
+          <div className="mx-auto grid max-w-[1240px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-14">
+            <div className="lg:col-span-6">
+              <h2 className="max-w-[19ch] font-editorial text-[clamp(1.9rem,3.2vw,2.65rem)] font-medium leading-[1.04] tracking-[-0.015em]">
                 Una promesa de pago no es un mensaje: es un registro firmado
               </h2>
-              <p className="mt-5 text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="mt-6 max-w-[54ch] text-[15px] leading-[1.7] text-brand-ink/70">
                 El gestor registra monto y fecha. El deudor la acepta en su portal
                 con nombre, fecha e IP, y el texto del acuerdo queda congelado. Si
                 después hay que renegociar, se crea un acuerdo nuevo con su propio
                 registro.
               </p>
 
-              <ul className="mt-7 space-y-3 text-sm text-slate-700">
+              <ul className="mt-8 space-y-2.5 border-t border-brand-ink/15 pt-5 text-[13px] text-brand-ink/75">
                 {[
                   "Solo se firman promesas abiertas de hoy en adelante.",
                   "La firma es idempotente: repetirla no duplica el comprobante.",
@@ -729,168 +716,158 @@ export function Landing() {
                   "El comprobante conserva el texto aceptado.",
                 ].map((item) => (
                   <li className="flex items-start gap-2.5" key={item}>
-                    <Check className="mt-0.5" />
+                    <Check className="mt-0.5 text-brand-teal-deep" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
 
               <a
-                className="mt-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand-navy underline decoration-brand-teal decoration-2 underline-offset-8 hover:text-brand-teal"
+                className="group mt-8 inline-flex items-center gap-2 border-b border-brand-ink/40 pb-1 text-[12px] font-semibold text-brand-ink transition-colors hover:border-brand-teal-deep hover:text-brand-teal-deep"
                 href="#contacto"
               >
                 Ver el flujo con su cartera
-                <Arrow />
+                <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </a>
             </div>
 
-            <div className="border border-slate-200 bg-white">
-              <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                    Acuerdo de pago
+            <div className="lg:col-span-6">
+              <div className="border border-brand-ink/25 bg-brand-sheet">
+                <div className="flex items-start justify-between gap-4 border-b-2 border-brand-ink/40 px-6 py-4">
+                  <div>
+                    <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-brand-ink/65">
+                      Comprobante de acuerdo
+                    </p>
+                    <p className="mt-1 font-editorial text-[22px] leading-none">
+                      PTP-2481
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 border border-brand-teal-deep/50 px-2 py-1 font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-brand-teal-deep">
+                    <Check />
+                    Firmado
+                  </span>
+                </div>
+
+                <dl className="px-6 py-1 text-[13px]">
+                  <AgreementRow label="Deudor" value="María Rondón" />
+                  <AgreementRow label="Monto" value="USD 310,00" strong />
+                  <AgreementRow
+                    label="Compromiso"
+                    value="12 de diciembre de 2026"
+                  />
+                  <AgreementRow label="Canal" value="WhatsApp Business" />
+                </dl>
+
+                <div className="mx-6 mb-4 mt-3 border border-brand-ink/15 bg-brand-paper p-4">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-brand-ink/65">
+                    Aceptación del deudor
                   </p>
-                  <p className="mt-1 text-lg font-semibold text-brand-navy">
-                    Promesa #PTP-2481
+                  <p className="mt-2 font-editorial text-[22px] italic leading-none text-brand-ink">
+                    María Rondón
+                  </p>
+                  <p className="mt-1 font-mono text-[9px] tabular-nums text-brand-ink/65">
+                    08/12/2026 · 10:42 · IP registrada
+                  </p>
+                  <p className="mt-3 border-t border-dashed border-brand-ink/20 pt-2 text-[10px] leading-relaxed text-brand-ink/65">
+                    Texto del acuerdo congelado al momento de la firma.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand-teal">
-                  <Check className="h-3.5 w-3.5" />
-                  Firmado
-                </span>
-              </div>
 
-              <dl className="divide-y divide-slate-100 px-6 text-sm">
-                <AgreementRow label="Deudor" value="María Rondón" />
-                <AgreementRow label="Monto" value="USD 310,00" strong />
-                <AgreementRow label="Compromiso" value="12 de diciembre de 2026" />
-                <AgreementRow label="Canal" value="WhatsApp Business" />
-              </dl>
-
-              <div className="m-6 border border-slate-200 bg-brand-mist p-5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  Aceptación del deudor
-                </p>
-                <p className="mt-2 text-sm font-semibold text-slate-800">
-                  María Rondón
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  08/12/2026 · 10:42 · IP registrada
-                </p>
-                <p className="mt-3 border-t border-slate-200 pt-3 text-[11px] leading-relaxed text-slate-500">
-                  Texto del acuerdo congelado al momento de la firma.
+                <p className="border-t border-brand-ink/15 px-6 py-3 font-mono text-[8px] uppercase tracking-[0.1em] text-brand-ink/60">
+                  Ejemplo de operación
                 </p>
               </div>
-
-              <p className="px-6 pb-4 text-[10px] uppercase tracking-[0.14em] text-slate-400">
-                Ejemplo de operación
-              </p>
             </div>
           </div>
         </section>
 
         {/* ---------------- Agenda ---------------- */}
-        <section className="bg-white py-20">
-          <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-            <div className="order-2 lg:order-1">
-              <div className="border border-slate-200 bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <section className="border-b border-brand-ink/15 pb-16 lg:pb-20">
+          <div className="mx-auto grid max-w-[1240px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-14">
+            <div className="order-2 lg:order-1 lg:col-span-6">
+              <div className="border border-brand-ink/25 bg-brand-sheet">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-ink/20 px-4 py-3">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-brand-ink/65">
                       Agenda del equipo
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-brand-navy">
+                    <p className="mt-1 text-[12px] font-semibold">
                       Semana del 8 de diciembre
                     </p>
                   </div>
-                  <div className="flex border border-slate-200 text-[10px] font-semibold">
-                    <span className="bg-brand-navy px-2.5 py-1.5 text-white">
+                  <div className="flex border border-brand-ink/20 font-mono text-[8px] uppercase tracking-[0.06em]">
+                    <span className="bg-brand-ink px-2 py-1 text-brand-paper">
                       Mis llamadas
                     </span>
-                    <span className="px-2.5 py-1.5 text-slate-500">Todas</span>
+                    <span className="px-2 py-1 text-brand-ink/65">Todas</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 p-5">
-                  {[
-                    {
-                      day: "Lun 08",
-                      slots: [
-                        { time: "09:00", label: "Cupo libre", free: true },
-                        { time: "10:30", label: "María Rondón", free: false },
-                        { time: "14:00", label: "Cupo libre", free: true },
-                      ],
-                    },
-                    {
-                      day: "Mar 09",
-                      slots: [
-                        { time: "09:00", label: "Comercial Andina", free: false },
-                        { time: "10:30", label: "Cupo libre", free: true },
-                        { time: "14:00", label: "J. Pérez", free: false },
-                      ],
-                    },
-                    {
-                      day: "Mié 10",
-                      slots: [
-                        { time: "09:00", label: "Cupo libre", free: true },
-                        { time: "10:30", label: "Cupo libre", free: true },
-                        { time: "14:00", label: "Cupo libre", free: true },
-                      ],
-                    },
-                  ].map((column) => (
-                    <div key={column.day}>
-                      <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                        {column.day}
-                      </p>
-                      <div className="space-y-2">
-                        {column.slots.map((slot) => (
-                          <div
-                            className={`border px-2 py-2 text-center ${
-                              slot.free
-                                ? "border-dashed border-slate-300 bg-white text-slate-400"
-                                : "border-brand-teal/30 bg-[#E6F4F3] text-brand-navy"
+                <table className="w-full table-fixed border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="w-11 border-b border-brand-ink/20 px-2 py-2 text-left font-mono text-[8px] font-normal uppercase tracking-[0.06em] text-brand-ink/60">
+                        Hora
+                      </th>
+                      {AGENDA_DAYS.map((day) => (
+                        <th
+                          className="border-b border-l border-brand-ink/20 px-2 py-2 text-left font-mono text-[8px] font-normal uppercase tracking-[0.06em] text-brand-ink/60"
+                          key={day}
+                        >
+                          {day}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {AGENDA_ROWS.map((row) => (
+                      <tr key={row.time}>
+                        <td className="border-b border-brand-ink/10 px-2 py-2 font-mono text-[9px] tabular-nums text-brand-ink/60">
+                          {row.time}
+                        </td>
+                        {row.cells.map((cell, index) => (
+                          <td
+                            className={`border-b border-l border-brand-ink/10 px-2 py-2 align-middle ${
+                              cell
+                                ? "bg-[#dcefe9]"
+                                : "text-brand-ink/65"
                             }`}
-                            key={`${column.day}-${slot.time}`}
+                            key={`${row.time}-${AGENDA_DAYS[index]}`}
                           >
-                            <p className="text-[10px] font-semibold tabular-nums">
-                              {slot.time}
-                            </p>
-                            <p className="mt-0.5 truncate text-[9px] leading-tight">
-                              {slot.label}
-                            </p>
-                          </div>
+                            {cell ? (
+                              <span className="block truncate text-[9px] font-semibold leading-tight text-brand-ink">
+                                {cell}
+                              </span>
+                            ) : (
+                              <span className="font-mono text-[8px] uppercase tracking-[0.06em]">
+                                Libre
+                              </span>
+                            )}
+                          </td>
                         ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-5 py-3 text-[10px] text-slate-500">
-                  <span>Cupos de 30 min · Lun a sáb</span>
-                  <span className="font-semibold text-brand-teal">
-                    Cerrar: cumplida / no asistió
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[8px] uppercase tracking-[0.08em] text-brand-ink/60">
+                  <span>Cupos de 30 min · lun a sáb</span>
+                  <span>Ejemplo de operación</span>
                 </div>
-                <p className="px-5 pb-4 text-[10px] uppercase tracking-[0.14em] text-slate-400">
-                  Ejemplo de operación
-                </p>
               </div>
             </div>
 
-            <div className="order-1 lg:order-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-teal">
-                Agenda de llamadas
-              </p>
-              <h2 className="mt-4 text-2xl font-semibold uppercase leading-tight tracking-tight text-brand-navy sm:text-[2.15rem]">
+            <div className="order-1 lg:order-2 lg:col-span-6">
+              <h2 className="max-w-[18ch] font-editorial text-[clamp(1.9rem,3.2vw,2.65rem)] font-medium leading-[1.04] tracking-[-0.015em]">
                 El deudor reserva. El gestor llega con el contexto.
               </h2>
-              <p className="mt-5 text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="mt-6 max-w-[52ch] text-[15px] leading-[1.7] text-brand-ink/70">
                 El portal ofrece cupos reales del gestor asignado, con la zona
                 horaria del negocio. No hay ida y vuelta de mensajes para cuadrar
                 una hora, y cada cita queda con su resultado.
               </p>
 
-              <ul className="mt-7 space-y-3 text-sm text-slate-700">
+              <ul className="mt-8 space-y-2.5 border-t border-brand-ink/15 pt-5 text-[13px] text-brand-ink/75">
                 {[
                   "Cupos de 30 minutos, de lunes a sábado.",
                   "Mínimo dos horas de anticipación para reservar.",
@@ -898,7 +875,7 @@ export function Landing() {
                   "El gestor la cierra como cumplida, no asistió o cancelada.",
                 ].map((item) => (
                   <li className="flex items-start gap-2.5" key={item}>
-                    <Check className="mt-0.5" />
+                    <Check className="mt-0.5 text-brand-teal-deep" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -908,45 +885,52 @@ export function Landing() {
         </section>
 
         {/* ---------------- Analítica y controles ---------------- */}
-        <section className="scroll-mt-24 bg-brand-navy py-20 text-white" id="seguridad">
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-16 lg:px-8">
+        <section
+          className="scroll-mt-20 bg-brand-ink py-16 text-brand-paper lg:py-20"
+          id="seguridad"
+        >
+          <div className="mx-auto grid max-w-[1240px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:items-start lg:gap-16">
             <div className="lg:col-span-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#7FD8CF]">
-                Analítica y control
-              </p>
-              <h2 className="mt-4 text-2xl font-semibold uppercase leading-tight tracking-tight sm:text-[2.15rem]">
+              <h2 className="max-w-[14ch] font-editorial text-[clamp(1.9rem,3.2vw,2.65rem)] font-medium leading-[1.04] tracking-[-0.015em]">
                 Números que salen de su operación
               </h2>
-              <p className="mt-5 text-sm leading-relaxed text-white/65 sm:text-base">
+              <p className="mt-6 max-w-[44ch] text-[14px] leading-[1.7] text-brand-paper/70">
                 Los reportes se filtran por el espacio activo. Si un bloque no
                 puede calcularse, se nombra el error en vez de mostrar un cero
                 engañoso.
               </p>
               <a
-                className="mt-7 inline-flex items-center gap-2 border-b border-[#7FD8CF] pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#7FD8CF] transition-colors hover:text-white"
+                className="group mt-7 inline-flex items-center gap-2 border-b border-[#7FD8CF]/60 pb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[#7FD8CF] transition-colors hover:border-brand-paper hover:text-brand-paper"
                 href="#contacto"
               >
                 Ver un reporte de ejemplo
-                <Arrow className="h-3.5 w-3.5" />
+                <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </a>
+
+              <p className="mt-10 font-mono text-[9px] uppercase leading-relaxed tracking-[0.1em] text-brand-paper/60">
+                RLS por espacio
+                <br />
+                Token sin datos ajenos
+                <br />
+                Correcciones con motivo
+                <br />
+                Cierre de solo lectura
+              </p>
             </div>
 
             <div className="lg:col-span-7">
-              <div className="border-t border-white/15">
-                {CONTROLS.map((control, index) => (
+              <div className="border-t border-brand-paper/15">
+                {CONTROLS.map((control) => (
                   <div
-                    className="flex gap-6 border-b border-white/15 py-5"
+                    className="border-b border-brand-paper/15 py-5"
                     key={control.title}
                   >
-                    <span className="w-8 shrink-0 text-xs font-semibold tabular-nums text-[#7FD8CF]">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold">{control.title}</h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-white/55">
-                        {control.description}
-                      </p>
-                    </div>
+                    <h3 className="text-[13px] font-semibold">
+                      {control.title}
+                    </h3>
+                    <p className="mt-1.5 max-w-[60ch] text-[12px] leading-relaxed text-brand-paper/65">
+                      {control.description}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -954,101 +938,89 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ---------------- CTA ---------------- */}
-        <section className="bg-brand-teal py-14 text-white">
-          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-7 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
-            <div>
-              <h2 className="text-xl font-semibold uppercase tracking-tight sm:text-2xl">
+        {/* ---------------- Cierre ---------------- */}
+        <section className="border-b border-brand-ink/15 bg-brand-paper py-12 lg:py-16">
+          <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 sm:px-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <h2 className="max-w-[22ch] font-editorial text-[clamp(1.8rem,3vw,2.45rem)] font-medium leading-[1.06] tracking-[-0.015em]">
                 ¿Necesita ordenar su cobranza este trimestre?
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-white/80">
+              <p className="mt-3 max-w-[52ch] text-[14px] leading-relaxed text-brand-ink/65">
                 Revisamos su cartera actual y le mostramos cómo quedaría la cola
                 del día, los acuerdos y el cierre.
               </p>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center lg:col-span-4 lg:justify-end">
               <a
-                className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-mist"
+                className="inline-flex items-center justify-center bg-brand-ink px-6 py-3.5 text-sm font-semibold text-brand-paper transition-colors hover:bg-brand-teal-deep"
                 href="#contacto"
               >
                 Agendar demostración
               </a>
               <a
-                className="inline-flex items-center justify-center rounded-full border border-white/50 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex items-center gap-2 self-start border-b border-brand-ink/40 pb-1 text-[12px] font-semibold transition-colors hover:border-brand-teal-deep hover:text-brand-teal-deep"
                 href="https://wa.me/584222433946"
                 rel="noreferrer"
                 target="_blank"
               >
-                Escribir por WhatsApp
+                <Image
+                  alt=""
+                  className="h-4 w-4"
+                  height={16}
+                  src="/logos/whatsapp.svg"
+                  unoptimized
+                  width={16}
+                />
+                WhatsApp
               </a>
             </div>
           </div>
         </section>
 
         {/* ---------------- Contacto ---------------- */}
-        <section className="scroll-mt-24 bg-white py-20" id="contacto">
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:px-8">
+        <section
+          className="scroll-mt-20 py-16 lg:py-20"
+          id="contacto"
+        >
+          <div className="mx-auto grid max-w-[1240px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:items-start lg:gap-14">
             <div className="lg:col-span-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-teal">
-                Contacto
-              </p>
-              <h2 className="mt-4 text-2xl font-semibold uppercase leading-tight tracking-tight text-brand-navy sm:text-[2.15rem]">
+              <h2 className="max-w-[13ch] font-editorial text-[clamp(1.9rem,3.2vw,2.65rem)] font-medium leading-[1.04] tracking-[-0.015em]">
                 Cuéntenos cómo cobra hoy
               </h2>
-              <p className="mt-5 text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="mt-6 max-w-[46ch] text-[14px] leading-[1.7] text-brand-ink/70">
                 Déjenos sus datos. Coordinamos una demostración con su equipo y
                 revisamos cartera, canales, acuerdos y reportes con casos reales de
                 su operación.
               </p>
 
-              <dl className="mt-8 border-t border-slate-200 text-sm">
-                <div className="flex items-start gap-4 border-b border-slate-200 py-4">
-                  <dt className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    Correo
-                  </dt>
-                  <dd>
-                    <a
-                      className="font-medium text-brand-navy hover:text-brand-teal"
-                      href="mailto:contacto@nexusbpo.space"
-                    >
-                      contacto@nexusbpo.space
-                    </a>
-                  </dd>
-                </div>
-                <div className="flex items-start gap-4 border-b border-slate-200 py-4">
-                  <dt className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    Teléfono
-                  </dt>
-                  <dd>
-                    <a
-                      className="font-medium text-brand-navy hover:text-brand-teal"
-                      href="tel:+584222433946"
-                    >
-                      +58 422 2433946
-                    </a>
-                  </dd>
-                </div>
-                <div className="flex items-start gap-4 border-b border-slate-200 py-4">
-                  <dt className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    Horario
-                  </dt>
-                  <dd className="text-slate-700">
-                    Lunes a sábado, 9:00 a 18:00 (America/Caracas)
-                  </dd>
-                </div>
-                <div className="flex items-start gap-4 py-4">
-                  <dt className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    Ubicación
-                  </dt>
-                  <dd className="text-slate-700">Caracas, Venezuela</dd>
-                </div>
+              <dl className="mt-8 border-t border-brand-ink/20 text-[13px]">
+                <ContactRow label="Correo">
+                  <a
+                    className="border-b border-brand-ink/25 pb-0.5 font-medium transition-colors hover:border-brand-teal-deep hover:text-brand-teal-deep"
+                    href="mailto:contacto@nexusbpo.space"
+                  >
+                    contacto@nexusbpo.space
+                  </a>
+                </ContactRow>
+                <ContactRow label="Teléfono">
+                  <a
+                    className="border-b border-brand-ink/25 pb-0.5 font-medium transition-colors hover:border-brand-teal-deep hover:text-brand-teal-deep"
+                    href="tel:+584222433946"
+                  >
+                    +58 422 2433946
+                  </a>
+                </ContactRow>
+                <ContactRow label="Horario">
+                  Lunes a sábado, 9:00 a 18:00 (America/Caracas)
+                </ContactRow>
+                <ContactRow label="Ubicación">Caracas, Venezuela</ContactRow>
               </dl>
 
-              <div className="mt-7 border-l-2 border-brand-teal bg-brand-mist px-5 py-4">
-                <p className="text-xs font-semibold text-brand-navy">
+              <div className="mt-7 border border-brand-ink/15 bg-brand-paper-deep px-5 py-4">
+                <p className="text-[12px] font-semibold text-brand-ink">
                   ¿Ya es cliente y busca su acuerdo?
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-[12px] leading-relaxed text-brand-ink/70">
                   El enlace seguro llega por WhatsApp al número registrado. Si no
                   lo encuentra, escriba a su gestor de cobranza.
                 </p>
@@ -1062,77 +1034,86 @@ export function Landing() {
         </section>
       </main>
 
-      {/* ---------------- Footer ---------------- */}
-      <footer className="bg-brand-navy text-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center text-center">
-            <Image
-              alt=""
-              className="h-16 w-16 object-contain"
-              height={64}
-              src="/brand/nexus-bpo-symbol.png"
-              width={64}
-            />
-            <p className="mt-4 text-lg font-semibold uppercase tracking-[0.14em]">
-              Nexus
-            </p>
-            <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-white/45">
-              BPO
-            </p>
-            <p className="mt-4 max-w-md text-xs leading-relaxed text-white/55">
-              Firma venezolana con dos años acompañando operaciones de cobranza.
-              Caracas, Venezuela.
-            </p>
+      {/* ---------------- Pie ---------------- */}
+      <footer className="bg-brand-ink text-brand-paper">
+        <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8">
+          <div className="grid gap-10 border-b border-brand-paper/15 pb-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-3">
+                <Image
+                  alt=""
+                  className="h-12 w-12 object-contain"
+                  height={48}
+                  src="/brand/nexus-bpo-symbol.png"
+                  width={48}
+                />
+                <span className="leading-none">
+                  <span className="block font-editorial text-[25px] font-medium leading-none">
+                    Nexus
+                  </span>
+                  <span className="mt-1 block font-mono text-[8px] uppercase tracking-[0.36em] text-brand-paper/60">
+                    BPO
+                  </span>
+                </span>
+              </div>
+              <p className="mt-5 max-w-[32ch] text-[12px] leading-relaxed text-brand-paper/65">
+                Firma venezolana con dos años acompañando operaciones de
+                cobranza. Caracas, Venezuela.
+              </p>
+              <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.1em] text-brand-paper/55">
+                Desde 2024
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
+              <FooterColumn
+                links={[
+                  { label: "Cartera y priorización", href: "#cartera" },
+                  { label: "Acuerdos de pago", href: "#acuerdos" },
+                  { label: "Agenda de llamadas", href: "#agenda" },
+                  { label: "Portal del deudor", href: "#portal" },
+                ]}
+                title="Producto"
+              />
+              <FooterColumn
+                links={[
+                  { label: "Bandeja omnicanal", href: "#bandeja" },
+                  { label: "Pagos y conciliación", href: "#conciliacion" },
+                  { label: "Analítica de cobranza", href: "#analitica" },
+                  { label: "Controles y cierre", href: "#controles" },
+                ]}
+                title="Plataforma"
+              />
+              <FooterColumn
+                links={[
+                  { label: "Cómo funciona", href: "#como-funciona" },
+                  { label: "Seguridad", href: "/seguridad" },
+                  { label: "Estado del sistema", href: "/estado-del-sistema" },
+                  { label: "Acceso clientes", href: "/login" },
+                ]}
+                title="Recursos"
+              />
+              <FooterColumn
+                links={[
+                  { label: "Términos de servicio", href: "/terminos" },
+                  { label: "Política de privacidad", href: "/privacidad" },
+                  { label: "Cumplimiento Meta & API", href: "/cumplimiento" },
+                  { label: "Todas las políticas", href: "/politicas" },
+                ]}
+                title="Legal"
+              />
+            </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-2 gap-10 border-t border-white/10 pt-10 md:grid-cols-4">
-            <FooterColumn
-              links={[
-                { label: "Cartera y priorización", href: "#cartera" },
-                { label: "Acuerdos de pago", href: "#acuerdos" },
-                { label: "Agenda de llamadas", href: "#agenda" },
-                { label: "Portal del deudor", href: "#portal" },
-              ]}
-              title="Producto"
-            />
-            <FooterColumn
-              links={[
-                { label: "Bandeja omnicanal", href: "#bandeja" },
-                { label: "Pagos y conciliación", href: "#conciliacion" },
-                { label: "Analítica de cobranza", href: "#analitica" },
-                { label: "Controles y cierre", href: "#controles" },
-              ]}
-              title="Plataforma"
-            />
-            <FooterColumn
-              links={[
-                { label: "Cómo funciona", href: "#como-funciona" },
-                { label: "Seguridad", href: "/seguridad" },
-                { label: "Estado del sistema", href: "/estado-del-sistema" },
-                { label: "Acceso clientes", href: "/login" },
-              ]}
-              title="Recursos"
-            />
-            <FooterColumn
-              links={[
-                { label: "Términos de servicio", href: "/terminos" },
-                { label: "Política de privacidad", href: "/privacidad" },
-                { label: "Cumplimiento Meta & API", href: "/cumplimiento" },
-                { label: "Todas las políticas", href: "/politicas" },
-              ]}
-              title="Legal"
-            />
-          </div>
-
-          <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-[11px] text-white/40 sm:flex-row">
+          <div className="mt-7 flex flex-col gap-3 font-mono text-[9px] uppercase tracking-[0.08em] text-brand-paper/55 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 Nexus BPO · Caracas, Venezuela</p>
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span>Cloud API oficial</span>
               <span>SSL 256-bit</span>
-              <Link className="hover:text-white" href="/eliminacion-de-datos">
+              <Link className="hover:text-brand-paper" href="/eliminacion-de-datos">
                 Eliminación de datos
               </Link>
-              <Link className="hover:text-white" href="/signup">
+              <Link className="hover:text-brand-paper" href="/signup">
                 Crear cuenta
               </Link>
             </div>
@@ -1142,52 +1123,21 @@ export function Landing() {
 
       <a
         aria-label="Escribir por WhatsApp"
-        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white shadow-[0_10px_30px_rgba(8,29,54,0.22)] transition-transform hover:scale-105"
+        className="fixed bottom-5 right-5 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-brand-ink/15 bg-brand-paper shadow-[0_14px_28px_-14px_rgba(18,38,61,0.6)] transition-transform hover:scale-105"
         href="https://wa.me/584222433946"
         rel="noreferrer"
         target="_blank"
       >
         <Image
           alt=""
-          className="h-8 w-8"
-          height={32}
+          className="h-6 w-6"
+          height={24}
           src="/logos/whatsapp.svg"
           unoptimized
-          width={32}
+          width={24}
         />
       </a>
     </div>
-  );
-}
-
-function DebtorRow({
-  name,
-  note,
-  amount,
-  tone,
-}: {
-  name: string;
-  note: string;
-  amount: string;
-  tone: "amber" | "teal" | "slate";
-}) {
-  const tones = {
-    amber: "bg-amber-400",
-    teal: "bg-brand-teal",
-    slate: "bg-slate-300",
-  } as const;
-
-  return (
-    <li className="flex items-center gap-3 py-3">
-      <span className={`h-8 w-0.5 shrink-0 ${tones[tone]}`} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-semibold text-brand-navy">{name}</p>
-        <p className="mt-0.5 text-[10px] text-slate-500">{note}</p>
-      </div>
-      <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-700">
-        {amount}
-      </span>
-    </li>
   );
 }
 
@@ -1201,17 +1151,36 @@ function AgreementRow({
   strong?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="text-xs text-slate-500">{label}</dt>
+    <div className="flex items-baseline justify-between gap-4 border-b border-brand-ink/10 py-2.5 last:border-0">
+      <dt className="font-mono text-[9px] uppercase tracking-[0.08em] text-brand-ink/65">
+        {label}
+      </dt>
       <dd
         className={
           strong
-            ? "text-sm font-semibold tabular-nums text-brand-navy"
-            : "text-sm font-medium text-slate-800"
+            ? "font-mono text-[12px] font-semibold tabular-nums"
+            : "text-[12px] font-medium"
         }
       >
         {value}
       </dd>
+    </div>
+  );
+}
+
+function ContactRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline gap-5 border-b border-brand-ink/15 py-3.5 last:border-0">
+      <dt className="w-20 shrink-0 font-mono text-[9px] uppercase tracking-[0.08em] text-brand-ink/65">
+        {label}
+      </dt>
+      <dd className="text-brand-ink/75">{children}</dd>
     </div>
   );
 }
@@ -1225,20 +1194,26 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+      <h3 className="font-mono text-[8px] uppercase tracking-[0.14em] text-brand-paper/55">
         {title}
       </h3>
-      <ul className="mt-4 space-y-2.5 text-xs text-white/65">
+      <ul className="mt-4 space-y-2.5 text-[12px] text-brand-paper/65">
         {links.map((link) =>
           link.href.startsWith("#") ? (
             <li key={link.label}>
-              <a className="transition-colors hover:text-white" href={link.href}>
+              <a
+                className="transition-colors hover:text-brand-paper"
+                href={link.href}
+              >
                 {link.label}
               </a>
             </li>
           ) : (
             <li key={link.label}>
-              <Link className="transition-colors hover:text-white" href={link.href}>
+              <Link
+                className="transition-colors hover:text-brand-paper"
+                href={link.href}
+              >
                 {link.label}
               </Link>
             </li>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Newsreader } from "next/font/google";
 
 import { Landing } from "@/components/marketing/landing";
 
-const poppins = Poppins({
+const editorial = Newsreader({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function LandingPage() {
   return (
-    <div className={poppins.className}>
+    <div className={`${editorial.variable} font-sans`}>
       <Landing />
     </div>
   );
