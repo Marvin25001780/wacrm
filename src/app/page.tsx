@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+import { Poppins } from "next/font/google";
 
 import { Landing } from "@/components/marketing/landing";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Nexus CRM — Software de cobranza omnicanal",
@@ -26,5 +33,9 @@ export const metadata: Metadata = {
 };
 
 export default function LandingPage() {
-  return <Landing />;
+  return (
+    <div className={poppins.className}>
+      <Landing />
+    </div>
+  );
 }
