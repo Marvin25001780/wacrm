@@ -10,9 +10,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Nexus CRM — Software de cobranza omnicanal",
+  title: "Nexus BPO — Software de cobranza omnicanal",
   description:
-    "Cartera priorizada, acuerdos de pago firmados en el portal del deudor, agenda de llamadas y conciliación con tasa registrada. Una operación de cobranza completa.",
+    "Nexus BPO: cartera priorizada, acuerdos de pago firmados en el portal del deudor, agenda de llamadas y conciliación con tasa registrada. Dos años en el mercado venezolano.",
   keywords: [
     "software de cobranza",
     "gestión de cartera",
@@ -24,9 +24,9 @@ export const metadata: Metadata = {
     "Venezuela",
   ],
   openGraph: {
-    title: "Nexus CRM — Cobranza ordenada, cartera bajo control",
+    title: "Nexus BPO — Cobranza ordenada, cartera bajo control",
     description:
-      "Cartera, conversaciones, acuerdos de pago y agenda de llamadas en una sola operación. Con portal del deudor y evidencia de cada acuerdo.",
+      "Cartera, conversaciones, acuerdos de pago y agenda de llamadas en una sola operación. Con portal del deudor y evidencia de cada acuerdo. Caracas, Venezuela.",
     type: "website",
     locale: "es_VE",
   },

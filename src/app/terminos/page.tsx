@@ -11,7 +11,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "1. Identificación del prestador",
     paragraphs: [
-      "Estos Términos de Servicio regulan el acceso y uso de la plataforma Nexus CRM, operada por REPRESENTACIONES J.J.D.C, CA (“NEXUS BPO”, “nosotros”, “nuestro”), con domicilio en CTRA VIEJA DE LOS TEQUES CASA NRO 4 BARRIO MAMERA, CARACAS, DISTRITO CAPITAL, ZONA POSTAL 1000, Venezuela.",
+      "Estos Términos de Servicio regulan el acceso y uso de la plataforma Nexus CRM, operada por REPRESENTACIONES J.J.D.C, CA (“NEXUS BPO”, “nosotros”, “nuestro”), con domicilio en Caracas, Venezuela.",
       "El uso de la plataforma implica la aceptación plena de estos términos. Si no estás de acuerdo, no uses el servicio.",
     ],
   },
@@ -147,7 +147,7 @@ const SECTIONS: LegalSection[] = [
     bullets: [
       "Correo: contacto@nexusbpo.space",
       "Teléfono: 0422 2433946",
-      "Dirección: CTRA VIEJA DE LOS TEQUES CASA NRO 4 BARRIO MAMERA, CARACAS, DISTRITO CAPITAL, ZONA POSTAL 1000.",
+      "Dirección: Caracas, Venezuela.",
     ],
   },
 ];

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ContactForm } from "@/components/marketing/contact-form";
 
 // ============================================================
-// Landing pública de Nexus CRM.
+// Landing pública de Nexus BPO.
 //
 // Composición institucional de cobranza: azul marino, verde teal
 // y superficies claras. Sin CDN, sin fotografías de stock y sin
@@ -289,7 +289,7 @@ export function Landing() {
                 Nexus
               </span>
               <span className="mt-1 block text-[9px] font-medium uppercase tracking-[0.2em] text-white/50">
-                CRM de cobranza
+                BPO
               </span>
             </span>
           </Link>
@@ -413,7 +413,12 @@ export function Landing() {
                 </a>
               </div>
 
-              <ul className="mt-10 grid max-w-xl grid-cols-1 gap-x-8 gap-y-3 border-t border-slate-200 pt-6 text-sm sm:grid-cols-2">
+              <p className="mt-4 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                <span aria-hidden="true" className="h-1.5 w-1.5 bg-brand-teal" />
+                Dos años en el mercado venezolano
+              </p>
+
+              <ul className="mt-8 grid max-w-xl grid-cols-1 gap-x-8 gap-y-3 border-t border-slate-200 pt-6 text-sm sm:grid-cols-2">
                 {[
                   "Portal del deudor con enlace seguro",
                   "Acuerdos firmados con evidencia",
@@ -1028,11 +1033,9 @@ export function Landing() {
                 </div>
                 <div className="flex items-start gap-4 py-4">
                   <dt className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    Cobertura
+                    Ubicación
                   </dt>
-                  <dd className="text-slate-700">
-                    Venezuela y operaciones de cobranza en Latinoamérica
-                  </dd>
+                  <dd className="text-slate-700">Caracas, Venezuela</dd>
                 </div>
               </dl>
 
@@ -1065,11 +1068,11 @@ export function Landing() {
               Nexus
             </p>
             <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-white/45">
-              CRM de cobranza
+              BPO
             </p>
             <p className="mt-4 max-w-md text-xs leading-relaxed text-white/55">
-              Cartera, conversaciones, acuerdos de pago, agenda y conciliación en
-              una sola operación.
+              Firma venezolana con dos años acompañando operaciones de cobranza.
+              Caracas, Venezuela.
             </p>
           </div>
 
@@ -1113,7 +1116,7 @@ export function Landing() {
           </div>
 
           <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-[11px] text-white/40 sm:flex-row">
-            <p>© 2026 Nexus BPO · Nexus CRM</p>
+            <p>© 2026 Nexus BPO · Caracas, Venezuela</p>
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
               <span>Cloud API oficial</span>
               <span>SSL 256-bit</span>

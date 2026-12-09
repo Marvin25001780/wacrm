@@ -90,10 +90,7 @@ export default function EliminacionDeDatosPage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Correo: contacto@nexusbpo.space</li>
             <li>Teléfono: 0422 2433946</li>
-            <li>
-              Dirección: CTRA VIEJA DE LOS TEQUES CASA NRO 4 BARRIO MAMERA CARACAS
-              DISTRITO CAPITAL ZONA POSTAL 1000
-            </li>
+            <li>Dirección: Caracas, Venezuela</li>
           </ul>
         </section>
       </div>

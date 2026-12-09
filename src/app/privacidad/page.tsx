@@ -153,7 +153,7 @@ const SECTIONS: LegalSection[] = [
     bullets: [
       "Correo: contacto@nexusbpo.space",
       "Teléfono: 0422 2433946",
-      "Dirección: CTRA VIEJA DE LOS TEQUES CASA NRO 4 BARRIO MAMERA, CARACAS, DISTRITO CAPITAL, ZONA POSTAL 1000.",
+      "Dirección: Caracas, Venezuela.",
     ],
   },
 ];

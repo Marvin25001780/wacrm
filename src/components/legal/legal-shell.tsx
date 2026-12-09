@@ -134,10 +134,7 @@ export function LegalShell({
             </strong>{" "}
             — NEXUS BPO / Nexus CRM
           </p>
-          <p className="mt-1">
-            CTRA VIEJA DE LOS TEQUES CASA NRO 4 BARRIO MAMERA, CARACAS,
-            DISTRITO CAPITAL, ZONA POSTAL 1000, Venezuela.
-          </p>
+          <p className="mt-1">Caracas, Venezuela.</p>
           <p className="mt-1">
             Contacto:{" "}
             <a
