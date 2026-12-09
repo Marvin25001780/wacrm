@@ -8,7 +8,7 @@ import { useState } from "react";
 type Status = "idle" | "sending" | "sent" | "error";
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand-purple focus:ring-2 focus:ring-purple-100";
+  "w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand-blue focus:ring-2 focus:ring-brand-sky";
 
 export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -55,7 +55,7 @@ export function ContactForm() {
 
   if (status === "sent") {
     return (
-      <div className="flex h-full flex-col items-start justify-center rounded-2xl border border-emerald-200 bg-emerald-50 p-8">
+      <div className="flex h-full flex-col items-start justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-8">
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
           <svg
             className="h-6 w-6"
@@ -85,7 +85,7 @@ export function ContactForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8"
+      className="rounded-lg border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-8"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
@@ -146,7 +146,7 @@ export function ContactForm() {
           name="message"
           rows={4}
           maxLength={2000}
-          placeholder="Cuéntanos cuántos agentes usan WhatsApp y qué quieres automatizar."
+          placeholder="Cuéntenos cuántos deudores gestiona y qué quiere ordenar."
           className={inputClass}
         />
       </label>
@@ -170,14 +170,14 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-brand-purple px-6 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-purple-500/20 transition-all hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-70"
+        className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-brand-blue px-6 py-3.5 text-sm font-extrabold text-white transition-colors hover:bg-[#0f5496] disabled:cursor-not-allowed disabled:opacity-70"
       >
         {status === "sending" ? "Enviando..." : "Solicitar información"}
       </button>
 
       <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
         Al enviar aceptas la{" "}
-        <a href="/privacidad" className="underline hover:text-brand-purple">
+        <a href="/privacidad" className="underline hover:text-brand-blue">
           Política de Privacidad
         </a>
         . Usamos tus datos solo para contactarte.

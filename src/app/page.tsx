@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
+
 import { Landing } from "@/components/marketing/landing";
 
 export const metadata: Metadata = {
-  title:
-    "Nexus CRM — El CRM omnicanal para WhatsApp, Instagram y TikTok",
+  title: "Nexus CRM — Software de cobranza omnicanal",
   description:
-    "Centraliza WhatsApp, Instagram, Facebook Messenger y TikTok en una sola bandeja. Automatiza ventas, cobranzas y atención con IA integrada.",
+    "Cartera priorizada, acuerdos de pago firmados en el portal del deudor, agenda de llamadas y conciliación con tasa registrada. Una operación de cobranza completa.",
   keywords: [
-    "CRM",
-    "WhatsApp Business",
-    "Instagram",
-    "TikTok",
-    "omnicanal",
-    "cobranza",
-    "inteligencia artificial",
+    "software de cobranza",
+    "gestión de cartera",
+    "cartera vencida",
+    "promesas de pago",
+    "portal del deudor",
+    "CRM de cobranza",
+    "cobranza omnicanal",
     "Venezuela",
   ],
   openGraph: {
-    title: "Nexus CRM — CRM omnicanal para WhatsApp y redes sociales",
+    title: "Nexus CRM — Cobranza ordenada, cartera bajo control",
     description:
-      "Una sola bandeja para WhatsApp, Instagram, Messenger y TikTok, con embudos, agentes de IA y cobranza.",
+      "Cartera, conversaciones, acuerdos de pago y agenda de llamadas en una sola operación. Con portal del deudor y evidencia de cada acuerdo.",
     type: "website",
     locale: "es_VE",
   },

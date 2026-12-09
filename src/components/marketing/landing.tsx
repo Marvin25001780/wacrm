@@ -1,1217 +1,94 @@
-"use client";
-
 import Link from "next/link";
 
 import { ContactForm } from "@/components/marketing/contact-form";
 
 // ============================================================
-// Landing pública de NEXUS CRM.
+// Landing pública de Nexus CRM.
 //
-// Usa el Tailwind compilado del proyecto: los colores de marca viven
-// en globals.css (@theme) y las animaciones en el bloque de estilos
-// de abajo. Nada de CDN, así que no hay parpadeo ni dependencia
-// externa.
+// Composición institucional de cobranza: azul marino, blanco y
+// azul de acento. Sin CDN, sin imágenes externas y sin promesas
+// que el producto no cumpla: cada bloque describe una función
+// que existe en el CRM de cobranza.
 //
-// Los enlaces legales y de acceso apuntan a rutas reales del CRM.
+// Los valores de los paneles son ejemplos de operación y están
+// marcados como tales. No representan métricas de la empresa.
 // ============================================================
 
 const LANDING_CSS = `
   html { scroll-behavior: smooth; }
-  .text-gradient-purple {
-    background: linear-gradient(135deg, #1E1035 0%, #6D28D9 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+  .lp-grid {
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.10) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.10) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 70% 20%, black 20%, transparent 75%);
   }
-  .text-gradient-glow {
-    background: linear-gradient(135deg, #A78BFA 0%, #C4B5FD 50%, #38BDF8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+  .lp-summary { list-style: none; }
+  .lp-summary::-webkit-details-marker { display: none; }
+  .lp-rise { animation: lp-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .lp-rise-2 { animation: lp-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both; }
+  @keyframes lp-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
   }
-  .badge-blur { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-  @keyframes float-slow {
-    0%, 100% { transform: translateY(0px) rotate(0deg); }
-    50% { transform: translateY(-10px) rotate(1deg); }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .lp-rise, .lp-rise-2 { animation: none; }
   }
-  @keyframes float-reverse {
-    0%, 100% { transform: translateY(0px) rotate(0deg); }
-    50% { transform: translateY(12px) rotate(-1.5deg); }
-  }
-  .animate-float-1 { animation: float-slow 5s ease-in-out infinite; }
-  .animate-float-2 { animation: float-reverse 6s ease-in-out infinite; }
 `;
 
-export function Landing() {
-  return (
-    <div className="min-h-screen bg-white font-sans text-slate-800 antialiased selection:bg-purple-100 selection:text-brand-purple">
-      <style dangerouslySetInnerHTML={{ __html: LANDING_CSS }} />
+type IconName =
+  | "wallet"
+  | "chat"
+  | "signature"
+  | "calendar"
+  | "chart"
+  | "link"
+  | "shield"
+  | "gauge";
 
-      {/* ---------------- Navbar ---------------- */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-20 items-center justify-between">
-            <Link
-              href="/"
-              className="group flex items-center gap-3"
-              title="Nexus CRM Inicio"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-purple to-purple-500 text-white shadow-md shadow-purple-500/20 transition-transform group-hover:scale-105">
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-              <span className="text-2xl font-black tracking-tight text-slate-900">
-                Nexus<span className="text-brand-purple">CRM</span>
-              </span>
-            </Link>
+const ICON_PATHS: Record<IconName, string> = {
+  wallet:
+    "M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1h-3a3 3 0 0 0 0 6h3v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm14 3h4v4h-4a2 2 0 0 1 0-4Z",
+  chat: "M4 5h16v10H8l-4 4V5Z",
+  signature: "M4 17c3 0 3-8 6-8s3 8 6 8 3-3 4-3M4 20h16",
+  calendar: "M5 6h14v14H5V6Zm0 4h14M8 4v4m8-4v4",
+  chart: "M4 19V5m0 14h16M8 16v-4m4 4V8m4 8v-6",
+  link: "M10 13a4 4 0 0 0 5.7 0l2.3-2.3A4 4 0 0 0 12.3 5L11 6.3M14 11a4 4 0 0 0-5.7 0L6 13.3A4 4 0 0 0 11.7 19L13 17.7",
+  shield: "M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Zm-3 9 2 2 4-4",
+  gauge: "M12 13l4-4M5 19a8 8 0 1 1 14 0",
+};
 
-            <nav
-              aria-label="Navegación principal"
-              className="hidden items-center space-x-8 md:flex"
-            >
-              <div className="group relative">
-                <button className="flex items-center py-2 text-sm font-semibold text-slate-600 transition-colors hover:text-brand-purple">
-                  <span>Soluciones</span>
-                  <svg
-                    className="ml-1 h-4 w-4 text-slate-400 transition-transform group-hover:rotate-180 group-hover:text-brand-purple"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M19 9l-7 7-7-7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                </button>
-                <div className="invisible absolute -left-4 top-full w-60 rounded-2xl border border-slate-100 bg-white p-3 opacity-0 shadow-xl transition-all duration-200 group-hover:visible group-hover:opacity-100">
-                  <a
-                    className="block rounded-xl p-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-purple-50 hover:text-brand-purple"
-                    href="#ventas"
-                  >
-                    <span className="block font-bold">Para Equipos de Ventas</span>
-                    <span className="text-xs text-slate-500">
-                      Pipelines &amp; seguimiento
-                    </span>
-                  </a>
-                  <a
-                    className="block rounded-xl p-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-purple-50 hover:text-brand-purple"
-                    href="#atencion"
-                  >
-                    <span className="block font-bold">Atención &amp; Soporte 24/7</span>
-                    <span className="text-xs text-slate-500">
-                      Bots e inteligencia artificial
-                    </span>
-                  </a>
-                  <a
-                    className="block rounded-xl p-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-purple-50 hover:text-brand-purple"
-                    href="#cobranzas"
-                  >
-                    <span className="block font-bold">Gestión de Cobranzas</span>
-                    <span className="text-xs text-slate-500">
-                      Avisos y estados de cuenta
-                    </span>
-                  </a>
-                </div>
-              </div>
-              <a
-                className="text-sm font-semibold text-slate-600 transition-colors hover:text-brand-purple"
-                href="#omnicanalidad"
-              >
-                Omnicanalidad
-              </a>
-              <a
-                className="text-sm font-semibold text-slate-600 transition-colors hover:text-brand-purple"
-                href="#canales"
-              >
-                Integraciones
-              </a>
-              <a
-                className="text-sm font-semibold text-slate-600 transition-colors hover:text-brand-purple"
-                href="#ia-automatizacion"
-              >
-                Automatizaciones
-              </a>
-              <a
-                className="text-sm font-semibold text-slate-600 transition-colors hover:text-brand-purple"
-                href="#precios"
-              >
-                Precios
-              </a>
-            </nav>
-
-            <div className="flex items-center space-x-4">
-              <div className="hidden items-center space-x-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 sm:flex">
-                <span>ES</span>
-              </div>
-              <Link
-                className="px-3 py-2 text-sm font-bold text-slate-700 transition-colors hover:text-brand-purple"
-                href="/login"
-              >
-                Iniciar sesión
-              </Link>
-              <Link
-                className="inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-extrabold text-white shadow-md transition-all duration-200 hover:bg-brand-purple hover:shadow-brand-purple/30"
-                href="/signup"
-              >
-                Prueba gratis
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ---------------- Hero ---------------- */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-purple-50/50 via-white to-white pb-24 pt-12">
-        <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-96 w-full max-w-7xl -translate-x-1/2 rounded-full bg-gradient-to-r from-purple-200/30 via-pink-200/20 to-emerald-100/30 blur-3xl" />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
-            <div className="space-y-8 text-center lg:col-span-7 lg:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-purple-200/60 bg-purple-100 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-purple sm:text-sm">
-                <span className="h-2 w-2 animate-ping rounded-full bg-brand-whatsapp" />
-                El CRM de WhatsApp y Redes Sociales nº1
-              </div>
-
-              <h1 className="text-4xl font-black leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-                Crea relaciones con tus clientes por{" "}
-                <span className="text-brand-purple">WhatsApp</span> y haz crecer
-                tu empresa
-              </h1>
-
-              <p className="mx-auto max-w-2xl text-lg font-normal leading-relaxed text-slate-600 sm:text-xl lg:mx-0">
-                Convierte conversaciones en ventas. Centraliza los chats de{" "}
-                <strong>
-                  WhatsApp Business, Instagram DM, Facebook Messenger y TikTok
-                </strong>{" "}
-                en una única bandeja con embudos Kanban y agentes de IA.
-              </p>
-
-              <div className="space-y-4 pt-2">
-                <div className="flex flex-col items-center justify-center gap-4 sm:flex-row lg:justify-start">
-                  <Link
-                    className="w-full rounded-full bg-slate-900 px-8 py-4 text-center text-base font-extrabold text-white shadow-xl shadow-slate-900/10 transition-all hover:bg-brand-purple hover:shadow-brand-purple/30 sm:w-auto"
-                    href="/signup"
-                  >
-                    Empieza tu prueba gratis
-                  </Link>
-                  <a
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-slate-300 px-8 py-4 text-center text-base font-bold text-slate-700 transition-all hover:border-slate-800 hover:text-slate-900 sm:w-auto"
-                    href="#omnicanalidad"
-                  >
-                    <svg
-                      className="h-5 w-5 text-brand-purple"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        clipRule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
-                        fillRule="evenodd"
-                      />
-                    </svg>
-                    Ver demostración
-                  </a>
-                </div>
-                <div className="flex items-center justify-center gap-6 text-xs font-medium text-slate-500 lg:justify-start">
-                  <span className="flex items-center gap-1.5">
-                    <svg
-                      className="h-4 w-4 text-emerald-500"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M5 13l4 4L19 7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2.5"
-                      />
-                    </svg>
-                    Sin tarjeta de crédito
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <svg
-                      className="h-4 w-4 text-emerald-500"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M5 13l4 4L19 7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2.5"
-                      />
-                    </svg>
-                    Conexión en minutos por QR
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-5 border-t border-slate-100 pt-4 lg:justify-start">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                  Canales verificados:
-                </span>
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                    <span className="h-2 w-2 rounded-full bg-brand-whatsapp" />{" "}
-                    WhatsApp Cloud API
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-200 bg-pink-50 px-3 py-1 text-xs font-bold text-pink-700">
-                    <span className="h-2 w-2 rounded-full bg-brand-instagram" />{" "}
-                    Instagram Direct
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
-                    <span className="h-2 w-2 rounded-full bg-slate-900" /> TikTok
-                    for Business
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Mockup expresivo */}
-            <div className="relative flex justify-center lg:col-span-5">
-              <div className="relative flex aspect-square w-full max-w-lg items-center justify-center">
-                <div className="absolute -left-6 -top-6 h-36 w-36 rotate-12 rounded-3xl bg-pink-300 opacity-60 blur-sm" />
-                <div className="absolute -bottom-6 -right-6 h-44 w-44 rounded-full bg-blue-300 opacity-50 blur-sm" />
-                <div className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-200/70" />
-
-                <div className="animate-float-1 relative z-20 flex h-44 w-44 items-center justify-center rounded-full border-4 border-white bg-gradient-to-tr from-[#1EBE5D] to-[#25D366] shadow-2xl shadow-emerald-500/40 sm:h-52 sm:w-52">
-                  <svg
-                    className="h-24 w-24 text-white drop-shadow-md"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
-                  </svg>
-                </div>
-
-                <div className="animate-float-2 absolute -top-2 right-2 z-30 max-w-[210px] rounded-2xl border border-slate-100 bg-white/95 p-3.5 shadow-xl backdrop-blur-md sm:right-0">
-                  <div className="mb-1.5 flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    <span className="text-[11px] font-black uppercase text-slate-500">
-                      Nuevo Lead Calificado
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-slate-800">Andrea Mújica</p>
-                  <p className="truncate text-[11px] text-slate-500">
-                    &quot;Hola, quiero automatizar mis cobranzas&quot;
-                  </p>
-                  <span className="mt-1 inline-block rounded bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-brand-purple">
-                    WhatsApp • $32,000
-                  </span>
-                </div>
-
-                <div className="absolute -left-2 bottom-2 z-30 max-w-[220px] rounded-2xl bg-slate-900 p-4 text-white shadow-2xl sm:-left-6">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-purple-400">
-                      Agente IA Nexus
-                    </span>
-                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-success">
-                      Respuesta 1s
-                    </span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-200">
-                    Cotización enviada y cita agendada en calendario
-                  </p>
-                  <div className="mt-2.5 flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    <span className="text-[10px] text-slate-400">
-                      Lead transferido a Ventas
-                    </span>
-                  </div>
-                </div>
-
-                <div className="absolute -bottom-4 right-10 z-20 flex h-20 w-20 rotate-6 flex-col items-center justify-center rounded-3xl border-4 border-white bg-amber-400 shadow-lg">
-                  <div className="flex gap-2">
-                    <div className="h-4 w-3 rounded-full bg-slate-900" />
-                    <div className="h-4 w-3 rounded-full bg-slate-900" />
-                  </div>
-                  <div className="mt-1.5 h-2 w-4 rounded-b-full bg-slate-900" />
-                  <span className="mt-1 text-[9px] font-black uppercase tracking-tighter text-slate-900">
-                    24/7 ACTIVO
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Beneficios ---------------- */}
-      <section className="border-y border-slate-800 bg-slate-900 py-10 text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <Benefit
-              title="Todo en una bandeja"
-              description="WhatsApp, Instagram, Messenger y TikTok sin cambiar de pestaña."
-            />
-            <Benefit
-              title="IA que responde"
-              description="Agentes entrenados con tu información, disponibles a toda hora."
-            />
-            <Benefit
-              title="Cobranza ordenada"
-              description="Cartera, cuotas y pagos con recordatorios y reportes."
-            />
-            <Benefit
-              title="Conecta en minutos"
-              description="Cada canal se activa con su flujo oficial, sin programar."
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Bandeja unificada ---------------- */}
-      <section className="bg-slate-50 py-24" id="omnicanalidad">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto mb-16 max-w-3xl space-y-4 text-center">
-            <span className="rounded-full bg-purple-100/70 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-brand-purple">
-              Bandeja de Entrada Unificada
-            </span>
-            <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-              Todos tus canales en un solo lugar. Adiós a los mensajes perdidos.
-            </h2>
-            <p className="text-base text-slate-600 sm:text-lg">
-              No cambies entre WhatsApp Web, la app de Instagram o la cuenta
-              publicitaria de TikTok. Todo tu equipo atiende desde una consola
-              unificada en tiempo real.
-            </p>
-          </div>
-
-          <div className="mx-auto max-w-5xl rounded-3xl border border-slate-800 bg-slate-950 p-4 text-slate-100 shadow-2xl sm:p-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-3">
-                <span className="h-3 w-3 rounded-full bg-red-500" />
-                <span className="h-3 w-3 rounded-full bg-yellow-500" />
-                <span className="h-3 w-3 rounded-full bg-green-500" />
-                <span className="ml-2 font-mono text-xs font-bold text-slate-400">
-                  nexusbpo.space/inbox
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-purple-900/60 px-2.5 py-1 text-xs font-bold text-purple-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> 4
-                Canales Activos
-              </span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 overflow-hidden rounded-xl border border-slate-800/80 bg-[#0F0C1B] md:grid-cols-12">
-              <div className="space-y-2 border-r border-slate-800/80 p-3 md:col-span-5">
-                <div className="p-2">
-                  <div className="w-full rounded-lg border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs text-slate-500">
-                    Buscar conversaciones...
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-slate-800/90 bg-slate-900/70 p-3 transition-colors hover:bg-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-600/20 text-sm font-bold text-pink-500">
-                        IG
-                      </div>
-                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-purple text-[10px] font-bold text-white">
-                        1
-                      </span>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white">
-                          @andrea_boutique
-                        </span>
-                        <span className="text-[10px] text-slate-500">Hace 5m</span>
-                      </div>
-                      <p className="truncate text-[11px] text-slate-400">
-                        ¿Tienen catálogo para mayoreo?
-                      </p>
-                    </div>
-                  </div>
-                  <span className="h-2 w-2 rounded-full bg-brand-purple" />
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-purple-500/40 bg-purple-950/40 p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600/20 text-sm font-bold text-success">
-                        WA
-                      </div>
-                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
-                        3
-                      </span>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white">
-                          +58 422 2433946
-                        </span>
-                        <span className="text-[10px] text-purple-300">Ahora</span>
-                      </div>
-                      <p className="truncate text-[11px] font-medium text-slate-300">
-                        Acabo de transferir, adjunto comprobante
-                      </p>
-                    </div>
-                  </div>
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-transparent bg-slate-900/50 p-3 hover:border-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-950 text-sm font-bold text-info">
-                      TT
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white">
-                          carlos.ventas20
-                        </span>
-                        <span className="text-[10px] text-slate-500">1h</span>
-                      </div>
-                      <p className="truncate text-[11px] text-slate-400">
-                        Vi su video, me interesa su CRM
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-between bg-slate-900/40 p-4 md:col-span-7">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-success">
-                      WA
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">
-                        +58 422 2433946 (Andrea Mujica)
-                      </p>
-                      <p className="text-[10px] text-success">
-                        Etapa: Calificado ($32,000)
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded border border-purple-500/30 bg-purple-600/30 px-2.5 py-1 text-[11px] font-semibold text-purple-300">
-                    Bot Auto-responder: ON
-                  </span>
-                </div>
-
-                <div className="space-y-4 py-6 text-xs">
-                  <div className="flex items-end gap-2">
-                    <div className="max-w-sm rounded-2xl rounded-bl-none bg-slate-800 p-3">
-                      <p className="text-slate-200">
-                        Hola, me interesa el plan empresarial para 15 asesores de
-                        ventas y conectar WhatsApp Business.
-                      </p>
-                      <span className="mt-1 block text-[10px] text-slate-500">
-                        11:42 AM
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-end justify-end gap-2">
-                    <div className="max-w-sm rounded-2xl rounded-br-none border border-purple-600/40 bg-purple-900/60 p-3 text-right">
-                      <span className="mb-0.5 block text-[10px] font-bold text-purple-300">
-                        Nexus AI Bot
-                      </span>
-                      <p className="text-white">
-                        ¡Hola Andrea! Encantado. El plan Business incluye asesores
-                        ilimitados, IA y WhatsApp multiagente oficial. ¿Te gustaría
-                        agendar una demo guiada de 10 minutos?
-                      </p>
-                      <span className="mt-1 block text-[10px] text-purple-300">
-                        11:42 AM • Entregado
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 border-t border-slate-800 pt-3">
-                  <div className="w-full rounded-xl border border-slate-700/60 bg-slate-800/80 px-4 py-2.5 text-xs text-slate-500">
-                    Escribe una respuesta o usa &apos;/&apos; para atajos...
-                  </div>
-                  <span className="rounded-xl bg-brand-purple px-4 py-2.5 text-xs font-bold text-white">
-                    Enviar
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Tres pilares ---------------- */}
-      <section className="bg-white py-24" id="ventas">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto mb-16 max-w-3xl space-y-3 text-center">
-            <span className="rounded-full border border-purple-200 bg-purple-50 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-brand-purple">
-              Soluciones por Área
-            </span>
-            <h2 className="text-3xl font-black text-slate-900 sm:text-4xl">
-              Diseñado para cada etapa de tu negocio
-            </h2>
-            <p className="text-base text-slate-600">
-              Una sola plataforma para potenciar ventas comerciales, automatizar
-              cobranzas recurrentes y fidelizar clientes con atención inmediata.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <article className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 transition-all hover:border-purple-200 hover:shadow-xl">
-              <div>
-                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-100 font-bold text-brand-purple transition-transform group-hover:scale-110">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-2 text-xl font-black text-slate-900">
-                  1. Para Equipos de Ventas
-                </h3>
-                <p className="mb-6 text-sm text-slate-600">
-                  Visualiza cada oportunidad en pipelines Kanban personalizables.
-                  Asigna prospectos automáticamente a tus asesores y no pierdas ni
-                  un solo cierre.
-                </p>
-
-                <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs text-slate-200">
-                  <div className="flex justify-between border-b border-slate-800 pb-1.5 text-[10px] font-bold uppercase text-slate-400">
-                    <span>Pipeline de Ventas</span>
-                    <span className="text-purple-400">Total: $32,000 US$</span>
-                  </div>
-                  <div className="space-y-1.5 pt-1">
-                    <div className="rounded border border-slate-700 bg-slate-800 p-2 text-[11px]">
-                      <p className="font-bold text-white">Prueba Software BPO</p>
-                      <p className="text-[10px] text-slate-400">
-                        10 US$ • Andrea Mujica
-                      </p>
-                    </div>
-                    <div className="rounded border border-slate-700 bg-slate-800 p-2 text-[11px]">
-                      <p className="font-bold text-white">
-                        Suscripción Anual Meta
-                      </p>
-                      <p className="text-[10px] text-slate-400">
-                        1,200 US$ • En Negociación
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <ul className="mt-6 space-y-2 text-xs font-semibold text-slate-700">
-                <li className="flex items-center gap-2">
-                  <Check /> Embudos múltiples por producto o país
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check /> Distribución equitativa tipo Round-Robin
-                </li>
-              </ul>
-            </article>
-
-            <article
-              className="group flex flex-col justify-between rounded-3xl border border-purple-200 bg-gradient-to-b from-purple-50/30 to-white p-8 shadow-lg shadow-purple-500/5"
-              id="atencion"
-            >
-              <div>
-                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 font-bold text-brand-whatsapp transition-transform group-hover:scale-110">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                </div>
-                <div className="mb-2 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
-                  Más Popular
-                </div>
-                <h3 className="mb-2 text-xl font-black text-slate-900">
-                  2. Atención y Soporte 24/7
-                </h3>
-                <p className="mb-6 text-sm text-slate-600">
-                  Resuelve dudas recurrentes en segundos con agentes de
-                  Inteligencia Artificial entrenados con las preguntas y políticas
-                  de tu empresa.
-                </p>
-
-                <div className="space-y-2 rounded-xl border border-purple-100 bg-white p-4 shadow-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-bold text-slate-900">
-                      Respuestas rápidas instantáneas
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    Plantillas aprobadas por Meta para envíos masivos y
-                    recordatorios sin riesgo de baneo.
-                  </p>
-                </div>
-              </div>
-              <ul className="mt-6 space-y-2 text-xs font-semibold text-slate-700">
-                <li className="flex items-center gap-2">
-                  <Check /> Multiagente: 1 solo número para todo el staff
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check /> Encuestas de satisfacción CSAT al finalizar
-                </li>
-              </ul>
-            </article>
-
-            <article className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 transition-all hover:border-purple-200 hover:shadow-xl" id="cobranzas">
-              <div>
-                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 font-bold text-amber-700 transition-transform group-hover:scale-110">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-2 text-xl font-black text-slate-900">
-                  3. Módulo de Cobranzas
-                </h3>
-                <p className="mb-6 text-sm text-slate-600">
-                  Recupera cartera vencida y automatiza recordatorios de
-                  vencimiento antes, durante y después del plazo con botones de
-                  pago dinámicos.
-                </p>
-
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                  <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span>Recordatorio Preventivo</span>
-                    <span className="rounded bg-emerald-50 px-2 py-0.5 text-emerald-600">
-                      Enviado por WhatsApp
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    &quot;Estimado cliente, su factura vence en 3 días. Haga clic
-                    aquí para liquidar en línea.&quot;
-                  </p>
-                </div>
-              </div>
-              <ul className="mt-6 space-y-2 text-xs font-semibold text-slate-700">
-                <li className="flex items-center gap-2">
-                  <Check /> Historial de promesas de pago y notas
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check /> Carga masiva de cartera y pagos
-                </li>
-              </ul>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Canales ---------------- */}
-      <section
-        className="relative overflow-hidden bg-slate-900 py-24 text-white"
-        id="canales"
-      >
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-12 flex flex-col justify-between md:flex-row md:items-end">
-            <div className="max-w-2xl space-y-3">
-              <span className="rounded-full border border-emerald-800/80 bg-emerald-950/70 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-success">
-                Conexión Rápida Sin Código
-              </span>
-              <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-                Canales de Mensajería Oficiales
-              </h2>
-              <p className="text-base text-slate-400">
-                Conecta WhatsApp escaneando un código QR o usando la Cloud API
-                oficial de Meta. Cada canal se activa en tiempo récord con
-                sincronización bidireccional.
-              </p>
-            </div>
-            <div className="mt-4 md:mt-0">
-              <span className="inline-flex items-center gap-2 rounded-xl border border-amber-800/50 bg-amber-950/40 px-3.5 py-2 text-xs text-warning">
-                <svg
-                  className="h-4 w-4 text-warning"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                  />
-                </svg>
-                Webhooks registrados de forma automática
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <ChannelCard
-              code="WA"
-              title="WhatsApp Business"
-              description="Meta Cloud API y Evolution QR. Vincula tu número en segundos."
-              footer="API Oficial Meta"
-              badge="Conectado"
-              tone="emerald"
-            />
-            <ChannelCard
-              code="IG"
-              title="Instagram Direct"
-              description="Recibe DMs y respuestas a Stories directamente en tu bandeja."
-              footer="Login directo"
-              badge="Conectado"
-              tone="pink"
-            />
-            <ChannelCard
-              code="FB"
-              title="Facebook Messenger"
-              description="Atiende los mensajes que ingresan a tus páginas de empresa."
-              footer="Página vinculada"
-              badge="Conectado"
-              tone="blue"
-            />
-            <ChannelCard
-              code="TT"
-              title="TikTok Business"
-              description="Conecta con los leads generados en tus videos y campañas virales."
-              footer="Login Kit"
-              badge="Vinculado"
-              tone="cyan"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- IA y automatizaciones ---------------- */}
-      <section className="bg-white py-24" id="ia-automatizacion">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-2">
-            <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-purple-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-purple">
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                  />
-                </svg>
-                Automatización e IA Generativa
-              </div>
-              <h2 className="text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-4xl">
-                Pon a tu empresa en piloto automático sin perder el toque humano
-              </h2>
-              <p className="text-base text-slate-600 sm:text-lg">
-                Configura disparadores en segundos: califica presupuestos,
-                distribuye chats entre agentes según su disponibilidad y guarda
-                contactos en tu base de datos de inmediato.
-              </p>
-
-              <div className="space-y-4 pt-2">
-                <FeatureStep
-                  number="1"
-                  tone="purple"
-                  title="Calificación Automática de Prospectos"
-                  description="El bot pregunta el presupuesto y la necesidad antes de transferir la conversación a un asesor humano."
-                />
-                <FeatureStep
-                  number="2"
-                  tone="emerald"
-                  title="Respuestas con Inteligencia Artificial"
-                  description="Entrena el bot con tu PDF de precios o tu web y responderá consultas técnicas con lenguaje natural 24 horas al día."
-                />
-                <FeatureStep
-                  number="3"
-                  tone="blue"
-                  title="Sincronización con Webhooks y ERPs"
-                  description="Conecta tu sistema de facturación o bases de datos externas sin programadores."
-                />
-              </div>
-            </div>
-
-            <div className="relative rounded-3xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
-              <div className="mb-6 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
-                <span>Flujo de Trabajo Inteligente</span>
-                <span className="flex items-center gap-1 font-bold text-emerald-600">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" /> Activo
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                <FlowStep
-                  code="WA"
-                  tone="emerald"
-                  title="Disparador: Nuevo mensaje recibido"
-                  subtitle="De cualquier número no registrado"
-                  step="Paso 1"
-                />
-                <div className="flex justify-center">
-                  <div className="-my-1 h-6 w-0.5 bg-purple-300" />
-                </div>
-                <FlowStep
-                  code="IA"
-                  tone="purple"
-                  title="Agente de IA califica intención"
-                  subtitle='Detecta "¿Cuánto cuesta?" o "Quiero contratar"'
-                  step="Paso 2"
-                />
-                <div className="flex justify-center">
-                  <div className="-my-1 h-6 w-0.5 bg-purple-300" />
-                </div>
-                <FlowStep
-                  code="CRM"
-                  tone="blue"
-                  title='Crear lead en Pipeline "Calificado"'
-                  subtitle="Asignar al asesor disponible y notificar al equipo"
-                  step="Paso 3"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Contacto ---------------- */}
-      <section className="bg-white py-24" id="contacto">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div className="space-y-5">
-              <span className="inline-block rounded-full border border-purple-200 bg-purple-50 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-brand-purple">
-                Hablemos
-              </span>
-              <h2 className="text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-4xl">
-                Cuéntanos qué necesitas y te mostramos el CRM con tus canales
-              </h2>
-              <p className="max-w-xl text-base text-slate-600">
-                Déjanos tus datos y coordinamos una demostración con tu equipo.
-                Revisamos cómo usas WhatsApp hoy, qué quieres automatizar y qué
-                módulos te convienen.
-              </p>
-
-              <ul className="space-y-2 text-sm font-medium text-slate-700">
-                <li className="flex items-center gap-2">
-                  <Check /> Demostración guiada, sin compromiso
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check /> Configuración de módulos según tu operación
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check /> Te contactamos en horario laborable
-                </li>
-              </ul>
-
-              <div className="space-y-1 pt-2 text-sm text-slate-600">
-                <p>
-                  Correo:{" "}
-                  <a
-                    className="font-semibold text-brand-purple underline"
-                    href="mailto:contacto@nexusbpo.space"
-                  >
-                    contacto@nexusbpo.space
-                  </a>
-                </p>
-                <p>Teléfono: 0422 2433946</p>
-              </div>
-            </div>
-
-            <ContactForm />
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Precios / CTA ---------------- */}
-      <section
-        className="relative overflow-hidden bg-slate-900 py-20 text-white"
-        id="precios"
-      >
-        <div className="pointer-events-none absolute -bottom-20 -right-20 h-96 w-96 rounded-full bg-brand-purple/20 blur-3xl" />
-        <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-          <div className="space-y-8">
-            <span className="inline-block rounded-full border border-purple-500/30 bg-purple-500/20 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-purple-300">
-              Empieza hoy mismo sin costo inicial
-            </span>
-            <h2 className="mx-auto max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-5xl">
-              ¿Listo para transformar tus conversaciones de WhatsApp en ingresos?
-            </h2>
-            <p className="mx-auto max-w-2xl text-lg text-slate-400">
-              Únete a las empresas que usan Nexus CRM para unificar sus canales,
-              automatizar respuestas y cerrar más ventas a diario.
-            </p>
-            <div className="flex flex-col items-center justify-center gap-4 pt-4 sm:flex-row">
-              <Link
-                className="w-full rounded-full bg-brand-purple px-10 py-4 text-base font-black text-white shadow-xl shadow-purple-500/30 transition-all hover:bg-purple-600 sm:w-auto"
-                href="/signup"
-              >
-                Prueba gratis
-              </Link>
-              <a
-                className="w-full rounded-full border border-slate-700 px-8 py-4 text-base font-bold text-slate-300 transition-all hover:border-slate-500 sm:w-auto"
-                href="#contacto"
-              >
-                Agendar una videollamada guiada
-              </a>
-            </div>
-            <p className="text-xs text-slate-500">
-              Sin tarjeta de crédito requerida • Soporte en español
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- Footer ---------------- */}
-      <footer className="border-t border-slate-100 bg-white py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-12 grid grid-cols-2 gap-8 md:grid-cols-5">
-            <div className="col-span-2 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-purple text-sm font-bold text-white">
-                  N
-                </div>
-                <span className="text-xl font-black text-slate-900">
-                  Nexus<span className="text-brand-purple">CRM</span>
-                </span>
-              </div>
-              <p className="max-w-sm text-xs leading-relaxed text-slate-500">
-                Plataforma omnicanal para equipos de ventas, soporte y cobranzas
-                en WhatsApp, Instagram, TikTok y Facebook Messenger.
-              </p>
-              <div className="flex items-center gap-3 pt-2 text-xs text-slate-400">
-                <span>© 2026 Nexus BPO / Nexus CRM.</span>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-900">
-                Producto
-              </h4>
-              <ul className="space-y-2.5 text-xs text-slate-600">
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#omnicanalidad"
-                  >
-                    Bandeja Unificada
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#ventas"
-                  >
-                    Pipelines Kanban
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#canales"
-                  >
-                    Integración WhatsApp
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#ia-automatizacion"
-                  >
-                    Agentes de IA
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-900">
-                Soluciones
-              </h4>
-              <ul className="space-y-2.5 text-xs text-slate-600">
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#ventas"
-                  >
-                    Para Ventas
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#cobranzas"
-                  >
-                    Para Cobranzas
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="transition-colors hover:text-brand-purple"
-                    href="#atencion"
-                  >
-                    Para Atención al Cliente
-                  </a>
-                </li>
-                <li>
-                  <span className="text-slate-400">BPOs y Call Centers</span>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-900">
-                Seguridad &amp; Legal
-              </h4>
-              <ul className="space-y-2.5 text-xs text-slate-600">
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/terminos"
-                  >
-                    Términos de Servicio
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/privacidad"
-                  >
-                    Política de Privacidad
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/cumplimiento"
-                  >
-                    Cumplimiento Meta &amp; API
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/seguridad"
-                  >
-                    Seguridad
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/estado-del-sistema"
-                  >
-                    Estado del sistema
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/eliminacion-de-datos"
-                  >
-                    Eliminación de datos
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/politicas"
-                  >
-                    Todas las políticas
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="transition-colors hover:text-brand-purple"
-                    href="/login"
-                  >
-                    Acceder al CRM
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-100 pt-8 text-xs text-slate-400 sm:flex-row">
-            <p>Nexus CRM — Gestión omnicanal para empresas en Latinoamérica.</p>
-            <div className="flex items-center space-x-6">
-              <span>Cloud API oficial</span>
-              <span>Conexión OAuth</span>
-              <span>SSL 256-bit</span>
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      {/* Tailwind compilado: no se carga ningún CDN. */}
-    </div>
-  );
-}
-
-function Benefit({
-  title,
-  description,
+function Icon({
+  name,
+  className = "h-5 w-5",
 }: {
-  title: string;
-  description: string;
+  name: IconName;
+  className?: string;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-purple">
-        <svg
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M5 13l4 4L19 7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2.5"
-          />
-        </svg>
-      </span>
-      <div>
-        <p className="text-sm font-bold text-white">{title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-          {description}
-        </p>
-      </div>
-    </div>
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d={ICON_PATHS[name]}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
   );
 }
 
-function Check() {
+function Check({ className = "text-brand-blue" }: { className?: string }) {
   return (
     <svg
-      className="h-4 w-4 text-emerald-500"
+      aria-hidden="true"
+      className={`h-4 w-4 shrink-0 ${className}`}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -1226,165 +103,1175 @@ function Check() {
   );
 }
 
-const TONES = {
-  emerald: {
-    icon: "bg-emerald-950 text-success",
-    badge: "border-emerald-700/60 bg-emerald-950 text-success",
-    dot: "bg-emerald-400",
-    ring: "hover:border-emerald-500/50",
-  },
-  pink: {
-    icon: "bg-pink-950 text-pink-400",
-    badge: "border-emerald-700/60 bg-emerald-950 text-success",
-    dot: "bg-emerald-400",
-    ring: "hover:border-pink-500/50",
-  },
-  blue: {
-    icon: "bg-blue-950 text-info",
-    badge: "border-emerald-700/60 bg-emerald-950 text-success",
-    dot: "bg-emerald-400",
-    ring: "hover:border-blue-500/50",
-  },
-  cyan: {
-    icon: "bg-slate-800 text-info",
-    badge: "border-cyan-700/60 bg-cyan-950 text-info",
-    dot: "bg-cyan-400",
-    ring: "hover:border-cyan-500/50",
-  },
-} as const;
-
-function ChannelCard({
-  code,
-  title,
-  description,
-  footer,
-  badge,
-  tone,
-}: {
-  code: string;
-  title: string;
-  description: string;
-  footer: string;
-  badge: string;
-  tone: keyof typeof TONES;
-}) {
-  const styles = TONES[tone];
+function Arrow({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <div
-      className={`flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/70 p-5 transition-colors ${styles.ring}`}
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
     >
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <div
-            className={`flex h-10 w-10 items-center justify-center rounded-xl font-bold ${styles.icon}`}
-          >
-            {code}
-          </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${styles.badge}`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} /> {badge}
-          </span>
-        </div>
-        <h4 className="mb-1 text-base font-bold text-white">{title}</h4>
-        <p className="mb-4 text-xs text-slate-400">{description}</p>
-      </div>
-      <div className="flex items-center justify-between border-t border-slate-800/80 pt-3 text-xs text-slate-400">
-        <span>{footer}</span>
-        <Link className="font-bold text-purple-400 hover:underline" href="/login">
-          Gestionar →
-        </Link>
-      </div>
-    </div>
+      <path
+        d="M5 12h14m-6-6 6 6-6 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+      />
+    </svg>
   );
 }
 
-const STEP_TONES = {
-  purple: "bg-purple-100 text-brand-purple",
-  emerald: "bg-emerald-100 text-brand-whatsapp",
-  blue: "bg-blue-100 text-blue-600",
-} as const;
-
-function FeatureStep({
-  number,
-  title,
-  description,
-  tone,
-}: {
-  number: string;
+type Service = {
+  id: string;
+  icon: IconName;
   title: string;
   description: string;
-  tone: keyof typeof STEP_TONES;
-}) {
+  points: [string, string];
+};
+
+const SERVICES: Service[] = [
+  {
+    id: "cartera",
+    icon: "wallet",
+    title: "Cartera y priorización",
+    description:
+      "Importe saldos, vencimientos y responsables. La cola del día se ordena por urgencia, valor, propensión y contactabilidad.",
+    points: ["Un gestor asignado por deudor", "Saldos en USD, sin conversión inventada"],
+  },
+  {
+    id: "bandeja",
+    icon: "chat",
+    title: "Bandeja omnicanal",
+    description:
+      "WhatsApp, Instagram, Messenger y TikTok en una sola cola. Cada conversación se cruza con su deudor por contacto o teléfono.",
+    points: ["Historial por deudor, no por número suelto", "Asignación y seguimiento del gestor"],
+  },
+  {
+    id: "acuerdos",
+    icon: "signature",
+    title: "Acuerdos de pago",
+    description:
+      "Promesas con monto, fecha y estado. El deudor acepta desde el portal y el texto del acuerdo queda congelado como evidencia.",
+    points: ["Firma con nombre, fecha e IP", "Cumplida, parcial o pendiente"],
+  },
+  {
+    id: "agenda",
+    icon: "calendar",
+    title: "Agenda de llamadas",
+    description:
+      "El deudor reserva un cupo de 30 minutos con su gestor, de lunes a sábado. El equipo cierra la cita con su resultado.",
+    points: ["Sin choques de cupo por gestor", "Zona horaria del negocio"],
+  },
+  {
+    id: "conciliacion",
+    icon: "chart",
+    title: "Pagos y conciliación",
+    description:
+      "Registre pagos en USD o bolívares con tasa, fecha y origen. Si no hay tasa cargada, el sistema no convierte: no inventa cifras.",
+    points: ["Tasa desde el registro de cambios", "Correcciones con motivo y auditoría"],
+  },
+  {
+    id: "portal",
+    icon: "link",
+    title: "Portal del deudor",
+    description:
+      "Un enlace con token muestra solo el saldo, los acuerdos y las citas de ese deudor. Nunca documento, teléfono ni datos de terceros.",
+    points: ["Sin inicio de sesión para el deudor", "Consultas acotadas a su propio registro"],
+  },
+  {
+    id: "analitica",
+    icon: "gauge",
+    title: "Analítica de cobranza",
+    description:
+      "Recuperación, promesas cumplidas y contacto efectivo por período, filtrados por el espacio activo de la operación.",
+    points: ["Bloques con error identificado", "Sin cifras cuando falta la fuente"],
+  },
+  {
+    id: "controles",
+    icon: "shield",
+    title: "Controles y cierre diario",
+    description:
+      "El cierre del día es de solo lectura y corta a las 00:00 de Caracas. Las correcciones de dinero quedan registradas con su motivo.",
+    points: ["Corrección de dinero solo para administradores", "Historial de cada gestión"],
+  },
+];
+
+const NAV_SERVICES = SERVICES.filter((service) =>
+  ["cartera", "bandeja", "acuerdos", "agenda", "conciliacion", "portal"].includes(
+    service.id,
+  ),
+);
+
+const STEPS = [
+  {
+    title: "Cargue su cartera",
+    description:
+      "Saldos, vencimientos y gestores. La moneda base es USD y cada deudor queda con un responsable.",
+  },
+  {
+    title: "Priorice el día",
+    description:
+      "El sistema ordena la cola por urgencia, valor y contactabilidad. El gestor sabe por dónde empezar.",
+  },
+  {
+    title: "Gestione y acuerde",
+    description:
+      "Conversación omnicanal, promesa de pago con monto y fecha, y firma del deudor en su portal.",
+  },
+  {
+    title: "Concilie y cierre",
+    description:
+      "Pago con tasa registrada, cierre diario de solo lectura y ajustes con motivo auditado.",
+  },
+];
+
+const CONTROLS: { title: string; description: string; icon: IconName }[] = [
+  {
+    title: "Aislamiento por espacio",
+    icon: "shield",
+    description:
+      "Cada tabla tiene RLS. Una consulta sin la política del espacio devuelve cero filas, incluso contra la API.",
+  },
+  {
+    title: "Portal sin datos sensibles",
+    icon: "link",
+    description:
+      "El token identifica al deudor. Las funciones del portal no aceptan un identificador ajeno ni exponen documentos o teléfonos.",
+  },
+  {
+    title: "Correcciones trazables",
+    icon: "signature",
+    description:
+      "Cambiar o anular un pago exige motivo y permisos de administrador. El antes y el después quedan en el historial.",
+  },
+  {
+    title: "Cierre diario inmutable",
+    icon: "calendar",
+    description:
+      "El corte es de solo lectura. Recalcular la prioridad es una acción manual y explícita, no un efecto invisible.",
+  },
+];
+
+export function Landing() {
   return (
-    <div className="flex items-start gap-4">
-      <div
-        className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-sm font-bold ${STEP_TONES[tone]}`}
+    <div className="min-h-screen bg-white text-slate-900">
+      <style>{LANDING_CSS}</style>
+
+      <a
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-brand-navy focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        href="#contenido"
       >
-        {number}
+        Ir al contenido
+      </a>
+
+      {/* ---------------- Barra superior ---------------- */}
+      <div className="bg-brand-navy text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-[11px] sm:px-6 lg:px-8">
+          <div className="flex items-center gap-5">
+            <a
+              className="inline-flex items-center gap-1.5 font-medium text-white/80 transition-colors hover:text-white"
+              href="tel:+584222433946"
+            >
+              <svg
+                aria-hidden="true"
+                className="h-3.5 w-3.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M3 5c0 8.3 6.7 15 15 15h3v-4l-4-1-2 2a12 12 0 0 1-9-9l2-2-1-4H3v3Z"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.8"
+                />
+              </svg>
+              +58 422 2433946
+            </a>
+            <a
+              className="hidden items-center gap-1.5 font-medium text-white/80 transition-colors hover:text-white sm:inline-flex"
+              href="mailto:contacto@nexusbpo.space"
+            >
+              contacto@nexusbpo.space
+            </a>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="hidden text-white/50 md:inline">
+              Lun a sáb · 9:00 a 18:00 (Caracas)
+            </span>
+            <Link
+              className="font-semibold text-white transition-colors hover:text-white/80"
+              href="/login"
+            >
+              Acceso clientes
+            </Link>
+          </div>
+        </div>
       </div>
-      <div>
-        <h4 className="text-base font-bold text-slate-900">{title}</h4>
-        <p className="text-sm text-slate-600">{description}</p>
-      </div>
+
+      {/* ---------------- Cabecera ---------------- */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
+          <Link className="flex items-center gap-3" href="/">
+            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-navy text-lg font-black text-white">
+              N
+            </span>
+            <span className="leading-tight">
+              <span className="block text-lg font-black tracking-tight text-brand-navy">
+                Nexus
+              </span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                CRM de cobranza
+              </span>
+            </span>
+          </Link>
+
+          <nav
+            aria-label="Navegación principal"
+            className="hidden items-center gap-7 text-sm font-semibold text-slate-700 lg:flex"
+          >
+            <details className="group relative">
+              <summary className="lp-summary flex cursor-pointer items-center gap-1.5 py-2 transition-colors hover:text-brand-blue">
+                Servicios
+                <svg
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="m6 9 6 6 6-6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                  />
+                </svg>
+              </summary>
+              <div className="absolute left-0 top-full z-50 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+                {NAV_SERVICES.map((service) => (
+                  <a
+                    className="flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-brand-sky"
+                    href={`#${service.id}`}
+                    key={service.id}
+                  >
+                    <span className="mt-0.5 text-brand-blue">
+                      <Icon className="h-4 w-4" name={service.icon} />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-bold text-slate-900">
+                        {service.title}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">
+                        {service.points[0]}
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </details>
+            <a className="py-2 transition-colors hover:text-brand-blue" href="#plataforma">
+              Plataforma
+            </a>
+            <a
+              className="py-2 transition-colors hover:text-brand-blue"
+              href="#como-funciona"
+            >
+              Cómo funciona
+            </a>
+            <a className="py-2 transition-colors hover:text-brand-blue" href="#seguridad">
+              Seguridad
+            </a>
+            <a className="py-2 transition-colors hover:text-brand-blue" href="#contacto">
+              Contacto
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <a
+              className="hidden rounded-md bg-brand-blue px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#0f5496] sm:inline-flex"
+              href="#contacto"
+            >
+              Solicitar demostración
+            </a>
+
+            <details className="group relative lg:hidden">
+              <summary className="lp-summary flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700">
+                Menú
+                <svg
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="m6 9 6 6 6-6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                  />
+                </svg>
+              </summary>
+              <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+                {NAV_SERVICES.map((service) => (
+                  <a
+                    className="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-sky"
+                    href={`#${service.id}`}
+                    key={service.id}
+                  >
+                    {service.title}
+                  </a>
+                ))}
+                <div className="my-1 border-t border-slate-100" />
+                <a
+                  className="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-sky"
+                  href="#plataforma"
+                >
+                  Plataforma
+                </a>
+                <a
+                  className="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-sky"
+                  href="#como-funciona"
+                >
+                  Cómo funciona
+                </a>
+                <a
+                  className="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-sky"
+                  href="#seguridad"
+                >
+                  Seguridad
+                </a>
+                <a
+                  className="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-sky"
+                  href="#contacto"
+                >
+                  Contacto
+                </a>
+                <a
+                  className="mt-1 block rounded-md bg-brand-blue px-3 py-2 text-sm font-bold text-white"
+                  href="#contacto"
+                >
+                  Solicitar demostración
+                </a>
+              </div>
+            </details>
+          </div>
+        </div>
+      </header>
+
+      <main id="contenido">
+        {/* ---------------- Hero ---------------- */}
+        <section className="relative overflow-hidden bg-[#08243D] text-white">
+          <div aria-hidden="true" className="lp-grid absolute inset-0" />
+          <div
+            aria-hidden="true"
+            className="absolute -right-32 -top-32 h-[30rem] w-[30rem] rounded-full bg-brand-blue/25 blur-3xl"
+          />
+
+          <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
+            <div className="lg:col-span-7">
+              <p className="lp-rise inline-flex items-center gap-2 border-l-2 border-brand-blue pl-3 text-xs font-bold uppercase tracking-[0.16em] text-white/70">
+                Gestión de cobranza para empresas y BPOs
+              </p>
+
+              <h1 className="lp-rise mt-6 max-w-3xl text-4xl font-black leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+                Cobranza ordenada.
+                <br />
+                <span className="text-[#6FB4EE]">Cartera bajo control.</span>
+              </h1>
+
+              <p className="lp-rise mt-6 max-w-2xl text-base leading-relaxed text-white/75 sm:text-lg">
+                Nexus reúne cartera, conversaciones, acuerdos de pago y agenda de
+                llamadas en una sola operación. Su equipo ve qué cobrar primero,
+                qué se prometió y qué se pagó, sin planillas paralelas.
+              </p>
+
+              <div className="lp-rise mt-8 flex flex-col gap-3 sm:flex-row">
+                <a
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-blue px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#0f5496]"
+                  href="#contacto"
+                >
+                  Solicitar una demostración
+                  <Arrow />
+                </a>
+                <a
+                  className="inline-flex items-center justify-center rounded-md border border-white/25 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-white/60 hover:bg-white/5"
+                  href="#plataforma"
+                >
+                  Conocer los módulos
+                </a>
+              </div>
+
+              <ul className="lp-rise-2 mt-10 grid max-w-xl grid-cols-1 gap-x-8 gap-y-4 border-t border-white/15 pt-6 text-sm sm:grid-cols-2">
+                {[
+                  "Portal del deudor con enlace seguro",
+                  "Acuerdos firmados con evidencia",
+                  "Pagos con tasa registrada",
+                  "Cierre diario y trazabilidad",
+                ].map((item) => (
+                  <li className="flex items-start gap-2.5" key={item}>
+                    <Check className="mt-0.5 text-[#6FB4EE]" />
+                    <span className="text-white/80">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Panel de ejemplo */}
+            <div className="lp-rise-2 lg:col-span-5">
+              <div className="rounded-xl border border-white/15 bg-white p-1.5 text-slate-900 shadow-2xl shadow-black/30">
+                <div className="rounded-lg border border-slate-200">
+                  <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-wider text-brand-navy">
+                        Cartera priorizada
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        Vista de ejemplo de la operación
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      En vivo
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+                    <div>
+                      <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
+                        Saldo
+                      </p>
+                      <p className="mt-0.5 text-sm font-black text-brand-navy">
+                        USD 184.320
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
+                        Gestiones
+                      </p>
+                      <p className="mt-0.5 text-sm font-black text-brand-navy">12</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
+                        Acuerdos
+                      </p>
+                      <p className="mt-0.5 text-sm font-black text-brand-navy">4</p>
+                    </div>
+                  </div>
+
+                  <ul className="divide-y divide-slate-100">
+                    <DebtorRow
+                      amount="USD 4.820,00"
+                      name="Comercial Andina C.A."
+                      note="Vencido · 45 días"
+                      tone="urgent"
+                    />
+                    <DebtorRow
+                      amount="USD 310,00"
+                      name="María Rondón"
+                      note="Promesa de pago · hoy"
+                      tone="promise"
+                    />
+                    <DebtorRow
+                      amount="USD 2.150,00"
+                      name="Inversiones Delta"
+                      note="Abono parcial registrado"
+                      tone="partial"
+                    />
+                  </ul>
+
+                  <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+                    <span className="text-[10px] text-slate-500">
+                      Ordenado por urgencia, valor y contactabilidad
+                    </span>
+                    <span className="text-[10px] font-bold text-brand-blue">
+                      Ver cola
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Canales ---------------- */}
+        <section className="border-b border-slate-200 bg-white">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-5 px-4 py-7 sm:px-6 md:flex-row md:items-center lg:px-8">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+              Operación omnicanal sobre
+            </p>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm font-bold text-slate-700">
+              <span className="inline-flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-[10px] font-black text-emerald-700">
+                  WA
+                </span>
+                WhatsApp Business
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-pink-50 text-[10px] font-black text-pink-700">
+                  IG
+                </span>
+                Instagram
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-[10px] font-black text-blue-700">
+                  FB
+                </span>
+                Messenger
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-100 text-[10px] font-black text-slate-700">
+                  TT
+                </span>
+                TikTok
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Moneda base USD · Bolívares solo con tasa registrada
+            </p>
+          </div>
+        </section>
+
+        {/* ---------------- Servicios ---------------- */}
+        <section className="bg-white py-20 scroll-mt-24" id="servicios">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid gap-6 border-b border-slate-200 pb-10 lg:grid-cols-12 lg:items-end">
+              <div className="lg:col-span-7">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-blue">
+                  Servicios
+                </p>
+                <h2 className="mt-3 text-3xl font-black tracking-tight text-brand-navy sm:text-4xl">
+                  Una operación de cobranza completa, no un chat suelto
+                </h2>
+              </div>
+              <p className="text-base leading-relaxed text-slate-600 lg:col-span-5">
+                Cada módulo reemplaza una planilla o un archivo aparte. La cartera,
+                la conversación, el acuerdo y el pago viven en el mismo registro
+                del deudor.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
+              {SERVICES.map((service, index) => (
+                <article
+                  className="group flex scroll-mt-28 flex-col bg-white p-6 transition-colors hover:bg-brand-sky/50"
+                  id={service.id}
+                  key={service.id}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-sky text-brand-blue">
+                      <Icon name={service.icon} />
+                    </span>
+                    <span className="text-xs font-black tabular-nums text-slate-300">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-base font-black text-brand-navy">
+                    {service.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {service.description}
+                  </p>
+                  <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-4 text-[11px] font-semibold text-slate-600">
+                    {service.points.map((point) => (
+                      <li className="flex items-start gap-1.5" key={point}>
+                        <Check className="mt-0.5 h-3.5 w-3.5" />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Cómo funciona ---------------- */}
+        <section className="bg-[#F4F8FC] py-20 scroll-mt-24" id="como-funciona">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-blue">
+                Cómo funciona
+              </p>
+              <h2 className="mt-3 text-3xl font-black tracking-tight text-brand-navy sm:text-4xl">
+                Del archivo de cartera al cierre del día
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600">
+                Cuatro pasos con un responsable claro en cada uno. Sin estados
+                inventados ni cifras que nadie puede sostener.
+              </p>
+            </div>
+
+            <ol className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((step, index) => (
+                <li
+                  className="relative rounded-lg border border-slate-200 bg-white p-6"
+                  key={step.title}
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-navy text-sm font-black text-white">
+                    {index + 1}
+                  </span>
+                  {index < STEPS.length - 1 ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-3 top-10 hidden h-px w-6 bg-slate-300 lg:block"
+                    />
+                  ) : null}
+                  <h3 className="mt-5 text-base font-black text-brand-navy">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {step.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ---------------- Acuerdos ---------------- */}
+        <section className="bg-white py-20 scroll-mt-24" id="plataforma">
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-blue">
+                Acuerdos con evidencia
+              </p>
+              <h2 className="mt-3 text-3xl font-black tracking-tight text-brand-navy sm:text-4xl">
+                Una promesa de pago no es un mensaje: es un registro firmado
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600">
+                El gestor registra monto y fecha. El deudor la acepta en su portal
+                con nombre, fecha e IP, y el texto del acuerdo queda congelado. Si
+                después hay que renegociar, se crea un acuerdo nuevo con su propio
+                registro.
+              </p>
+
+              <ul className="mt-6 space-y-3 text-sm text-slate-700">
+                {[
+                  "Solo se firman promesas abiertas de hoy en adelante.",
+                  "La firma es idempotente: repetirla no duplica el comprobante.",
+                  "El equipo ve la evidencia en la ficha del deudor.",
+                  "El comprobante sigue visible en la ficha del deudor.",
+                ].map((item) => (
+                  <li className="flex items-start gap-2.5" key={item}>
+                    <Check className="mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <a
+                className="mt-8 inline-flex items-center gap-2 text-sm font-bold text-brand-blue hover:underline"
+                href="#contacto"
+              >
+                Ver el flujo con su cartera
+                <Arrow />
+              </a>
+            </div>
+
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="absolute -left-4 -top-4 hidden h-full w-full rounded-lg border border-brand-sky bg-brand-sky/40 sm:block"
+              />
+              <div className="relative rounded-lg border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5">
+                <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Acuerdo de pago
+                    </p>
+                    <p className="mt-1 text-lg font-black text-brand-navy">
+                      Promesa #PTP-2481
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                    <Check className="h-3 w-3 text-emerald-600" />
+                    Firmado
+                  </span>
+                </div>
+
+                <dl className="divide-y divide-slate-100 text-sm">
+                  <AgreementRow label="Deudor" value="María Rondón" />
+                  <AgreementRow label="Monto" value="USD 310,00" strong />
+                  <AgreementRow label="Compromiso" value="12 de diciembre de 2026" />
+                  <AgreementRow label="Canal" value="WhatsApp Business" />
+                </dl>
+
+                <div className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    Aceptación del deudor
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-slate-800">
+                    María Rondón
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    08/12/2026 · 10:42 · IP registrada
+                  </p>
+                  <div className="mt-3 flex items-start gap-2 border-t border-slate-200 pt-3 text-[11px] leading-relaxed text-slate-500">
+                    <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-blue" name="shield" />
+                    Texto del acuerdo congelado al momento de la firma.
+                  </div>
+                </div>
+
+                <p className="mt-4 text-center text-[10px] uppercase tracking-wide text-slate-400">
+                  Vista de ejemplo
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Agenda ---------------- */}
+        <section className="border-y border-slate-200 bg-[#F4F8FC] py-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+            <div className="order-2 lg:order-1">
+              <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Agenda del equipo
+                    </p>
+                    <p className="mt-1 text-sm font-black text-brand-navy">
+                      Semana del 8 de diciembre
+                    </p>
+                  </div>
+                  <div className="flex rounded-md border border-slate-200 p-0.5 text-[11px] font-bold">
+                    <span className="rounded bg-brand-navy px-2.5 py-1 text-white">
+                      Mis llamadas
+                    </span>
+                    <span className="px-2.5 py-1 text-slate-500">Todas</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {[
+                    {
+                      day: "Lun 08",
+                      slots: [
+                        { time: "09:00", label: "Cupo libre", free: true },
+                        { time: "10:30", label: "María Rondón", free: false },
+                        { time: "14:00", label: "Cupo libre", free: true },
+                      ],
+                    },
+                    {
+                      day: "Mar 09",
+                      slots: [
+                        { time: "09:00", label: "Comercial Andina", free: false },
+                        { time: "10:30", label: "Cupo libre", free: true },
+                        { time: "14:00", label: "J. Pérez", free: false },
+                      ],
+                    },
+                    {
+                      day: "Mié 10",
+                      slots: [
+                        { time: "09:00", label: "Cupo libre", free: true },
+                        { time: "10:30", label: "Cupo libre", free: true },
+                        { time: "14:00", label: "Cupo libre", free: true },
+                      ],
+                    },
+                  ].map((column) => (
+                    <div key={column.day}>
+                      <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        {column.day}
+                      </p>
+                      <div className="space-y-2">
+                        {column.slots.map((slot) => (
+                          <div
+                            className={`rounded-md border px-2 py-2 text-center ${
+                              slot.free
+                                ? "border-dashed border-slate-300 bg-white text-slate-400"
+                                : "border-brand-blue/30 bg-brand-sky text-brand-navy"
+                            }`}
+                            key={`${column.day}-${slot.time}`}
+                          >
+                            <p className="text-[10px] font-bold tabular-nums">
+                              {slot.time}
+                            </p>
+                            <p className="mt-0.5 truncate text-[9px] leading-tight">
+                              {slot.label}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-[10px] text-slate-500">
+                  <span>Cupos de 30 min · Lun a sáb</span>
+                  <span className="font-bold text-brand-blue">
+                    Cerrar: cumplida / no asistió
+                  </span>
+                </div>
+                <p className="mt-3 text-center text-[10px] uppercase tracking-wide text-slate-400">
+                  Vista de ejemplo
+                </p>
+              </div>
+            </div>
+
+            <div className="order-1 lg:order-2">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-blue">
+                Agenda de llamadas
+              </p>
+              <h2 className="mt-3 text-3xl font-black tracking-tight text-brand-navy sm:text-4xl">
+                El deudor reserva. El gestor llega con el contexto.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600">
+                El portal ofrece cupos reales del gestor asignado, con la zona
+                horaria del negocio. No hay ida y vuelta de mensajes para cuadrar
+                una hora, y cada cita queda con su resultado.
+              </p>
+
+              <ul className="mt-6 space-y-3 text-sm text-slate-700">
+                {[
+                  "Cupos de 30 minutos, de lunes a sábado.",
+                  "Mínimo dos horas de anticipación para reservar.",
+                  "Una cita abierta por deudor y un cupo por gestor.",
+                  "El gestor la cierra como cumplida, no asistió o cancelada.",
+                ].map((item) => (
+                  <li className="flex items-start gap-2.5" key={item}>
+                    <Check className="mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Analítica y controles ---------------- */}
+        <section className="bg-[#0B2A4A] py-20 text-white scroll-mt-24" id="seguridad">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+              <div className="lg:col-span-7">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#6FB4EE]">
+                  Analítica y control
+                </p>
+                <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
+                  Números que salen de su operación, no de una promesa
+                </h2>
+              </div>
+              <p className="text-base leading-relaxed text-white/70 lg:col-span-5">
+                Los reportes se filtran por el espacio activo. Si un bloque no
+                puede calcularse, se nombra el error en vez de mostrar un cero
+                engañoso.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/15 bg-white/15 sm:grid-cols-2 lg:grid-cols-4">
+              {CONTROLS.map((control) => (
+                <article className="bg-[#0B2A4A] p-6" key={control.title}>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-white/5 text-[#6FB4EE]">
+                    <Icon className="h-4 w-4" name={control.icon} />
+                  </span>
+                  <h3 className="mt-4 text-sm font-black">{control.title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-white/60">
+                    {control.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 text-[11px] font-semibold uppercase tracking-wide text-white/50">
+              <span>RLS habilitado por tabla</span>
+              <span>Auditoría de correcciones</span>
+              <span>Corte diario 00:00 Caracas</span>
+              <span>Portal acotado por token</span>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- CTA ---------------- */}
+        <section className="relative overflow-hidden bg-brand-blue py-14 text-white">
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_70%_50%,rgba(255,255,255,0.18),transparent_60%)]"
+          />
+          <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
+            <div>
+              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                ¿Necesita ordenar su cobranza este trimestre?
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-white/85">
+                Revisamos su cartera actual y le mostramos cómo quedaría la cola
+                del día, los acuerdos y el cierre.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <a
+                className="inline-flex items-center justify-center rounded-md bg-white px-6 py-3 text-sm font-bold text-brand-navy transition-colors hover:bg-brand-sky"
+                href="#contacto"
+              >
+                Agendar demostración
+              </a>
+              <a
+                className="inline-flex items-center justify-center rounded-md border border-white/40 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10"
+                href="tel:+584222433946"
+              >
+                +58 422 2433946
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Contacto ---------------- */}
+        <section className="bg-white py-20 scroll-mt-24" id="contacto">
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:px-8">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-blue">
+                Contacto
+              </p>
+              <h2 className="mt-3 text-3xl font-black tracking-tight text-brand-navy sm:text-4xl">
+                Cuéntenos cómo cobra hoy y le mostramos el cambio
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600">
+                Déjenos sus datos. Coordinamos una demostración con su equipo y
+                revisamos cartera, canales, acuerdos y reportes con casos reales de
+                su operación.
+              </p>
+
+              <dl className="mt-8 space-y-4 border-t border-slate-200 pt-6 text-sm">
+                <div className="flex items-start gap-3">
+                  <dt className="w-20 shrink-0 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Correo
+                  </dt>
+                  <dd>
+                    <a
+                      className="font-semibold text-brand-blue hover:underline"
+                      href="mailto:contacto@nexusbpo.space"
+                    >
+                      contacto@nexusbpo.space
+                    </a>
+                  </dd>
+                </div>
+                <div className="flex items-start gap-3">
+                  <dt className="w-20 shrink-0 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Teléfono
+                  </dt>
+                  <dd>
+                    <a
+                      className="font-semibold text-brand-blue hover:underline"
+                      href="tel:+584222433946"
+                    >
+                      +58 422 2433946
+                    </a>
+                  </dd>
+                </div>
+                <div className="flex items-start gap-3">
+                  <dt className="w-20 shrink-0 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Horario
+                  </dt>
+                  <dd className="text-slate-700">
+                    Lunes a sábado, 9:00 a 18:00 (America/Caracas)
+                  </dd>
+                </div>
+                <div className="flex items-start gap-3">
+                  <dt className="w-20 shrink-0 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Cobertura
+                  </dt>
+                  <dd className="text-slate-700">
+                    Venezuela y operaciones de cobranza en Latinoamérica
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-8 rounded-md border border-slate-200 bg-[#F4F8FC] p-4">
+                <p className="text-xs font-bold text-brand-navy">
+                  ¿Ya es cliente y busca su acuerdo?
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  El enlace seguro llega por WhatsApp al número registrado. Si no
+                  lo encuentra, escriba a su gestor de cobranza.
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <ContactForm />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ---------------- Footer ---------------- */}
+      <footer className="bg-brand-navy text-white">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-10 md:grid-cols-12">
+            <div className="col-span-2 md:col-span-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-base font-black text-brand-navy">
+                  N
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-lg font-black tracking-tight">
+                    Nexus
+                  </span>
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">
+                    CRM de cobranza
+                  </span>
+                </span>
+              </div>
+              <p className="mt-4 max-w-xs text-xs leading-relaxed text-white/60">
+                Cartera, conversaciones, acuerdos de pago, agenda y conciliación
+                en una sola operación de cobranza.
+              </p>
+              <p className="mt-6 text-[11px] text-white/40">
+                © 2026 Nexus BPO · Nexus CRM
+              </p>
+            </div>
+
+            <FooterColumn
+              links={[
+                { label: "Cartera y priorización", href: "#cartera" },
+                { label: "Bandeja omnicanal", href: "#bandeja" },
+                { label: "Acuerdos de pago", href: "#acuerdos" },
+                { label: "Agenda de llamadas", href: "#agenda" },
+                { label: "Pagos y conciliación", href: "#conciliacion" },
+                { label: "Portal del deudor", href: "#portal" },
+              ]}
+              title="Producto"
+            />
+
+            <FooterColumn
+              links={[
+                { label: "Analítica de cobranza", href: "#analitica" },
+                { label: "Controles y cierre", href: "#controles" },
+                { label: "Cómo funciona", href: "#como-funciona" },
+                { label: "Seguridad", href: "/seguridad" },
+                { label: "Estado del sistema", href: "/estado-del-sistema" },
+                { label: "Acceso clientes", href: "/login" },
+              ]}
+              title="Plataforma"
+            />
+
+            <FooterColumn
+              links={[
+                { label: "Términos de servicio", href: "/terminos" },
+                { label: "Política de privacidad", href: "/privacidad" },
+                { label: "Cumplimiento Meta & API", href: "/cumplimiento" },
+                { label: "Eliminación de datos", href: "/eliminacion-de-datos" },
+                { label: "Todas las políticas", href: "/politicas" },
+              ]}
+              title="Legal"
+            />
+          </div>
+
+          <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-[11px] text-white/40 sm:flex-row sm:items-center">
+            <p>Gestión de cobranza para empresas y BPOs en Latinoamérica.</p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <span>Cloud API oficial</span>
+              <span>Conexión OAuth</span>
+              <span>SSL 256-bit</span>
+              <Link className="hover:text-white" href="/signup">
+                Crear cuenta
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
 
-const FLOW_TONES = {
-  purple: {
-    wrapper: "border-purple-200 bg-purple-50/70",
-    icon: "bg-brand-purple text-white",
-    title: "text-purple-900",
-    subtitle: "text-purple-700",
-    step: "text-purple-600",
-  },
-  emerald: {
-    wrapper: "border-slate-200 bg-white",
-    icon: "bg-emerald-100 text-emerald-600",
-    title: "text-slate-900",
-    subtitle: "text-slate-500",
-    step: "text-slate-400",
-  },
-  blue: {
-    wrapper: "border-slate-200 bg-white",
-    icon: "bg-blue-100 text-blue-600",
-    title: "text-slate-900",
-    subtitle: "text-slate-500",
-    step: "text-slate-400",
-  },
-} as const;
-
-function FlowStep({
-  code,
-  title,
-  subtitle,
-  step,
+function DebtorRow({
+  name,
+  note,
+  amount,
   tone,
 }: {
-  code: string;
-  title: string;
-  subtitle: string;
-  step: string;
-  tone: keyof typeof FLOW_TONES;
+  name: string;
+  note: string;
+  amount: string;
+  tone: "urgent" | "promise" | "partial";
 }) {
-  const styles = FLOW_TONES[tone];
+  const tones = {
+    urgent: "border-amber-200 bg-amber-50 text-amber-800",
+    promise: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    partial: "border-slate-200 bg-slate-50 text-slate-600",
+  } as const;
+
+  const labels = {
+    urgent: "Prioridad alta",
+    promise: "Acuerdo firmado",
+    partial: "Seguimiento",
+  } as const;
+
   return (
-    <div
-      className={`flex items-center justify-between rounded-2xl border p-4 shadow-sm ${styles.wrapper}`}
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${styles.icon}`}
-        >
-          {code}
-        </span>
-        <div>
-          <p className={`text-xs font-bold ${styles.title}`}>{title}</p>
-          <p className={`text-[11px] ${styles.subtitle}`}>{subtitle}</p>
-        </div>
+    <li className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <p className="truncate text-xs font-bold text-slate-900">{name}</p>
+        <p className="mt-0.5 text-[10px] text-slate-500">{note}</p>
       </div>
-      <span className={`text-[10px] font-bold ${styles.step}`}>{step}</span>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className="text-[11px] font-black tabular-nums text-brand-navy">
+          {amount}
+        </span>
+        <span
+          className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${tones[tone]}`}
+        >
+          {labels[tone]}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function AgreementRow({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd
+        className={
+          strong
+            ? "text-sm font-black tabular-nums text-brand-navy"
+            : "text-sm font-semibold text-slate-800"
+        }
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: { label: string; href: string }[];
+}) {
+  return (
+    <div className="md:col-span-3">
+      <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50">
+        {title}
+      </h3>
+      <ul className="mt-4 space-y-2.5 text-xs text-white/70">
+        {links.map((link) =>
+          link.href.startsWith("#") ? (
+            <li key={link.label}>
+              <a className="transition-colors hover:text-white" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ) : (
+            <li key={link.label}>
+              <Link className="transition-colors hover:text-white" href={link.href}>
+                {link.label}
+              </Link>
+            </li>
+          ),
+        )}
+      </ul>
     </div>
   );
 }
