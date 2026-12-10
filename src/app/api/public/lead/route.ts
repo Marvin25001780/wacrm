@@ -96,12 +96,15 @@ export async function POST(request: Request) {
 
     let accountId = (process.env.LANDING_LEADS_ACCOUNT_ID ?? "").trim();
     if (!accountId) {
-      const { data: first } = await admin
+      const { data: first, error: firstError } = await admin
         .from("accounts")
         .select("id")
         .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle();
+      if (firstError) {
+        console.error("[public-lead] account lookup:", firstError.message);
+      }
       accountId = (first?.id as string | undefined) ?? "";
     }
     if (!accountId) {
@@ -112,13 +115,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: owner } = await admin
+    const { data: owner, error: ownerError } = await admin
       .from("profiles")
       .select("user_id")
       .eq("account_id", accountId)
       .eq("account_role", "owner")
       .limit(1)
       .maybeSingle();
+    if (ownerError) {
+      console.error("[public-lead] owner lookup:", ownerError.message);
+    }
 
     let ownerId = (owner?.user_id as string | undefined) ?? "";
     if (!ownerId) {
