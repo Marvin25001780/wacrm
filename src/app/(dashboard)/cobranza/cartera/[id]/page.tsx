@@ -30,6 +30,7 @@ import { CreditCard } from "@/components/collections/credit-card";
 import { PaymentDialog } from "@/components/collections/payment-dialog";
 import { PortalLinkDialog } from "@/components/collections/portal-link-dialog";
 import { PriorityBadge } from "@/components/collections/priority-badge";
+import { RenegotiateDialog } from "@/components/collections/renegotiate-dialog";
 import { VoidReasonDialog } from "@/components/collections/void-reason-dialog";
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -63,6 +64,7 @@ import {
   todayIso,
 } from "@/lib/collections/format";
 import { paymentReceiptId } from "@/lib/collections/corrections";
+import { canRenegotiatePromise } from "@/lib/collections/promise-actions";
 import {
   bookingStatusLabel,
   formatBookingWhen,
@@ -114,6 +116,8 @@ export default function DebtorDetailPage() {
   const [loading, setLoading] = useState(true);
 
   const [paying, setPaying] = useState<CollectionInstallment | null>(null);
+  const [renegotiating, setRenegotiating] =
+    useState<CollectionPromise | null>(null);
   const [voidingPayment, setVoidingPayment] = useState<CollectionPayment | null>(
     null,
   );
@@ -284,6 +288,15 @@ export default function DebtorDetailPage() {
     }
     return map;
   }, [promiseAcceptances]);
+
+  // 148 — acuerdos que ya fueron reemplazados por uno nuevo.
+  const replacedPromiseIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const promise of promises) {
+      if (promise.renegotiated_from) ids.add(promise.renegotiated_from);
+    }
+    return ids;
+  }, [promises]);
 
   async function resolvePromise(promiseId: string, status: "kept" | "broken" | "cancelled") {
     setBusyPromise(promiseId);
@@ -679,6 +692,8 @@ export default function DebtorDetailPage() {
                 {promises.map((promise) => {
                   const open = promise.status === "pending" || promise.status === "partial";
                   const acceptance = acceptanceByPromise.get(promise.id);
+                  const replaced = replacedPromiseIds.has(promise.id);
+                  const renegotiable = canRenegotiatePromise(promise.status, replaced);
                   return (
                     <div
                       key={promise.id}
@@ -712,6 +727,16 @@ export default function DebtorDetailPage() {
                           Pagado {formatUsd(promise.paid_amount)}
                         </p>
                       ) : null}
+                      {promise.renegotiated_from ? (
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">
+                          Reemplaza un acuerdo anterior.
+                        </p>
+                      ) : null}
+                      {replaced ? (
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">
+                          Renegociada: este acuerdo ya fue reemplazado.
+                        </p>
+                      ) : null}
                       {acceptance ? (
                         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-emerald-300">
                           <FileSignature className="size-3.5 shrink-0" />
@@ -726,35 +751,50 @@ export default function DebtorDetailPage() {
                           El deudor aún no la acepta en el portal.
                         </p>
                       ) : null}
-                      {open ? (
+                      {open || renegotiable ? (
                         <div className="mt-2 flex flex-wrap gap-1.5">
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            disabled={busyPromise === promise.id}
-                            onClick={() => resolvePromise(promise.id, "kept")}
-                          >
-                            Cumplida
-                          </Button>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            disabled={busyPromise === promise.id}
-                            onClick={() => resolvePromise(promise.id, "broken")}
-                          >
-                            Rota
-                          </Button>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            disabled={busyPromise === promise.id}
-                            onClick={() => resolvePromise(promise.id, "cancelled")}
-                          >
-                            Cancelar
-                          </Button>
+                          {open ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={busyPromise === promise.id}
+                                onClick={() => resolvePromise(promise.id, "kept")}
+                              >
+                                Cumplida
+                              </Button>
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={busyPromise === promise.id}
+                                onClick={() => resolvePromise(promise.id, "broken")}
+                              >
+                                Rota
+                              </Button>
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="ghost"
+                                disabled={busyPromise === promise.id}
+                                onClick={() => resolvePromise(promise.id, "cancelled")}
+                              >
+                                Cancelar
+                              </Button>
+                            </>
+                          ) : null}
+                          {renegotiable ? (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              disabled={busyPromise === promise.id}
+                              onClick={() => setRenegotiating(promise)}
+                            >
+                              Renegociar
+                            </Button>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
@@ -903,6 +943,16 @@ export default function DebtorDetailPage() {
         open={Boolean(paying)}
         onOpenChange={(open) => !open && setPaying(null)}
         onSaved={load}
+      />
+
+      <RenegotiateDialog
+        promise={renegotiating}
+        open={Boolean(renegotiating)}
+        onOpenChange={(open) => !open && setRenegotiating(null)}
+        onSaved={() => {
+          setRenegotiating(null);
+          void load();
+        }}
       />
 
       <PortalLinkDialog

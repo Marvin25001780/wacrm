@@ -57,6 +57,7 @@ import { DebtorChat } from "@/components/collections/debtor-chat";
 import { OutboundMessageDialog } from "@/components/collections/outbound-message-dialog";
 import { PaymentDialog } from "@/components/collections/payment-dialog";
 import { PromiseActions } from "@/components/collections/promise-actions";
+import { RenegotiateDialog } from "@/components/collections/renegotiate-dialog";
 import { WaitBadge } from "@/components/collections/wait-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +88,7 @@ import {
   type QueueScope,
 } from "@/lib/collections/desk";
 import {
+  canRenegotiatePromise,
   resolutionMessage,
   type PromiseResolution,
 } from "@/lib/collections/promise-actions";
@@ -204,6 +206,8 @@ export default function ConsolaCobranzaPage() {
   const [resolvingPromiseId, setResolvingPromiseId] = useState<string | null>(
     null,
   );
+  const [renegotiatingPromise, setRenegotiatingPromise] =
+    useState<CollectionPromise | null>(null);
   const [actionChannel, setActionChannel] =
     useState<ActionChannelInput>("call");
 
@@ -1221,6 +1225,7 @@ export default function ConsolaCobranzaPage() {
                       resolvingPromiseId={resolvingPromiseId}
                       isAdmin={isAdmin}
                       onResolvePromise={handleResolvePromise}
+                      onRenegotiatePromise={setRenegotiatingPromise}
                     />
                   )}
                 </div>
@@ -1423,6 +1428,22 @@ export default function ConsolaCobranzaPage() {
         }}
         onSaved={() => {
           setPayment(null);
+          void loadDayMetrics();
+          if (selected) {
+            void Promise.all([loadQueue(), loadDetail(selected.debtor_id)]);
+          }
+        }}
+      />
+
+      <RenegotiateDialog
+        promise={renegotiatingPromise}
+        open={Boolean(renegotiatingPromise)}
+        contentClassName="cobranza-cockpit"
+        onOpenChange={(open) => {
+          if (!open) setRenegotiatingPromise(null);
+        }}
+        onSaved={() => {
+          setRenegotiatingPromise(null);
           void loadDayMetrics();
           if (selected) {
             void Promise.all([loadQueue(), loadDetail(selected.debtor_id)]);
@@ -1822,6 +1843,7 @@ function HistoryTab({
   resolvingPromiseId,
   isAdmin,
   onResolvePromise,
+  onRenegotiatePromise,
 }: {
   promises: CollectionPromise[];
   acceptances: CollectionPromiseAcceptance[];
@@ -1834,9 +1856,16 @@ function HistoryTab({
     promise: CollectionPromise,
     status: PromiseResolution
   ) => Promise<void>;
+  onRenegotiatePromise: (promise: CollectionPromise) => void;
 }) {
   const acceptanceByPromise = new Map(
     acceptances.map((acceptance) => [acceptance.promise_id, acceptance])
+  );
+  // 148 — acuerdos que ya fueron reemplazados por uno nuevo.
+  const replacedIds = new Set(
+    promises
+      .map((promise) => promise.renegotiated_from)
+      .filter((id): id is string => Boolean(id))
   );
   return (
     <div className="grid gap-3 lg:grid-cols-2">
@@ -1880,6 +1909,16 @@ function HistoryTab({
                         </span>
                       </p>
                     ) : null}
+                    {promise.renegotiated_from ? (
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Reemplaza un acuerdo anterior.
+                      </p>
+                    ) : null}
+                    {replacedIds.has(promise.id) ? (
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Renegociada: ya fue reemplazada.
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <StatusChip
@@ -1895,6 +1934,14 @@ function HistoryTab({
                       pending={resolvingPromiseId === promise.id}
                       onResolve={(status) =>
                         void onResolvePromise(promise, status)
+                      }
+                      onRenegotiate={
+                        canRenegotiatePromise(
+                          promise.status,
+                          replacedIds.has(promise.id)
+                        )
+                          ? () => onRenegotiatePromise(promise)
+                          : null
                       }
                       className="justify-end"
                     />

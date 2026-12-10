@@ -26,16 +26,19 @@ export function PromiseActions({
   canReopen = false,
   pending = false,
   onResolve,
+  onRenegotiate = null,
   className,
 }: {
   status: string;
   canReopen?: boolean;
   pending?: boolean;
   onResolve: (value: PromiseResolution) => void;
+  /** 148 — abre el diálogo para crear el acuerdo que reemplaza a este. */
+  onRenegotiate?: (() => void) | null;
   className?: string;
 }) {
   const options = availablePromiseResolutions(status, canReopen);
-  if (options.length === 0) return null;
+  if (options.length === 0 && !onRenegotiate) return null;
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1", className)}>
@@ -54,6 +57,19 @@ export function PromiseActions({
           {option.label}
         </Button>
       ))}
+      {onRenegotiate ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={pending}
+          title="Crear un acuerdo nuevo que reemplaza a este"
+          onClick={onRenegotiate}
+          className={cn("h-7 px-2 text-xs", TONE_CLASS.neutral)}
+        >
+          Renegociar
+        </Button>
+      ) : null}
     </div>
   );
 }

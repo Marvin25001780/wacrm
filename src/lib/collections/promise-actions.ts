@@ -25,6 +25,19 @@ export function isPromiseOpen(status: string | null | undefined): boolean {
   return status === "pending" || status === "partial";
 }
 
+/**
+ * 148 — una PTP se puede renegociar mientras siga abierta o rota.
+ * Cumplida y cancelada ya cerraron su historia; un acuerdo ya
+ * reemplazado no se vuelve a reemplazar.
+ */
+export function canRenegotiatePromise(
+  status: string | null | undefined,
+  alreadyReplaced = false,
+): boolean {
+  if (alreadyReplaced) return false;
+  return status === "pending" || status === "partial" || status === "broken";
+}
+
 const CLOSE_OPTIONS: PromiseResolutionOption[] = [
   {
     value: "kept",

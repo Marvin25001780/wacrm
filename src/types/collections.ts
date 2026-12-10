@@ -366,6 +366,8 @@ export interface CollectionPromise {
   created_at: string;
   updated_at: string;
   resolved_at?: string | null;
+  /** 148 — acuerdo anterior que este reemplaza. */
+  renegotiated_from?: string | null;
 }
 
 /** 146 — evidencia de una PTP aceptada desde el portal. */

@@ -79,6 +79,26 @@ hay que renegociar, se crea un acuerdo nuevo.
 El equipo ve la firma en la ficha del deudor y en la consola de
 cobranza, junto a la PTP correspondiente.
 
+## Renegociar un acuerdo (bloque 148)
+
+El equipo crea el acuerdo nuevo desde la ficha del deudor o la consola
+("Renegociar"). La RPC `collection_renegotiate_promise`:
+
+1. Exige el mismo negocio, deudor y crédito del acuerdo anterior.
+2. Solo acepta un acuerdo `pending`, `partial` o `broken`; una PTP
+   cumplida o cancelada ya no se renegocia.
+3. Rechaza reemplazar dos veces el mismo acuerdo (índice único sobre
+   `renegotiated_from`).
+4. Inserta el acuerdo nuevo con `renegotiated_from` y cierra el anterior:
+   `broken` si ya venció, `cancelled` si seguía vigente. Si ya estaba
+   roto, se queda roto. La nota guarda la fecha y el acuerdo que lo
+   reemplazó.
+5. No borra ni reescribe la firma anterior: el comprobante y el texto
+   congelado siguen en `collection_promise_acceptances`.
+
+La fecha se valida con la zona del negocio. El portal no expone el
+enlace: es una acción interna.
+
 ## Agendar una llamada (bloque 147)
 
 El deudor reserva una llamada con su gestor desde el mismo enlace, sin

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   availablePromiseResolutions,
+  canRenegotiatePromise,
   isPromiseOpen,
   isPromiseStatus,
   overduePromiseCount,
@@ -77,5 +78,24 @@ describe("isPromiseStatus", () => {
   it("reconoce los estados del enum", () => {
     expect(isPromiseStatus("partial")).toBe(true);
     expect(isPromiseStatus("otro")).toBe(false);
+  });
+});
+
+describe("canRenegotiatePromise", () => {
+  it("permite renegociar abiertas y rotas", () => {
+    expect(canRenegotiatePromise("pending")).toBe(true);
+    expect(canRenegotiatePromise("partial")).toBe(true);
+    expect(canRenegotiatePromise("broken")).toBe(true);
+  });
+
+  it("no permite renegociar cumplidas ni canceladas", () => {
+    expect(canRenegotiatePromise("kept")).toBe(false);
+    expect(canRenegotiatePromise("cancelled")).toBe(false);
+    expect(canRenegotiatePromise(null)).toBe(false);
+  });
+
+  it("no permite reemplazar dos veces el mismo acuerdo", () => {
+    expect(canRenegotiatePromise("pending", true)).toBe(false);
+    expect(canRenegotiatePromise("broken", true)).toBe(false);
   });
 });
