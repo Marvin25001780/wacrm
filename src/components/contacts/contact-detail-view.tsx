@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { formatCurrency } from '@/lib/currency';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag, ContactNote, CustomField, ContactCustomValue, Deal, MessageTemplate } from '@/types';
@@ -10,6 +11,10 @@ import {
   TemplatePicker,
   type TemplateSendValues,
 } from '@/components/inbox/template-picker';
+import {
+  TicketForm,
+  type TicketProfileOption,
+} from '@/components/support/ticket-form';
 import {
   Sheet,
   SheetContent,
@@ -38,6 +43,7 @@ import {
   X,
   DollarSign,
   LayoutTemplate,
+  LifeBuoy,
 } from 'lucide-react';
 
 interface ContactDetailViewProps {
@@ -55,6 +61,7 @@ export function ContactDetailView({
 }: ContactDetailViewProps) {
   const supabase = createClient();
   const { accountId, defaultCurrency } = useAuth();
+  const canCreateTicket = useCan('create-record');
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -93,6 +100,21 @@ export function ContactDetailView({
   // Deals tab
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loadingDeals, setLoadingDeals] = useState(false);
+
+  // Mesa de ayuda — ticket creado desde la ficha del contacto.
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const [supportProfiles, setSupportProfiles] = useState<
+    TicketProfileOption[]
+  >([]);
+
+  async function openTicketForm() {
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .order('full_name', { ascending: true });
+    setSupportProfiles((data ?? []) as TicketProfileOption[]);
+    setTicketOpen(true);
+  }
 
   const fetchContact = useCallback(async () => {
     if (!contactId) return;
@@ -436,7 +458,7 @@ export function ContactDetailView({
                   </div>
                 </div>
               </div>
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   onClick={() => setTemplatePickerOpen(true)}
@@ -450,6 +472,17 @@ export function ContactDetailView({
                   )}
                   Enviar plantilla
                 </Button>
+                {canCreateTicket && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={openTicketForm}
+                    className="border-border"
+                  >
+                    <LifeBuoy className="size-4" />
+                    Crear ticket
+                  </Button>
+                )}
               </div>
             </SheetHeader>
 
@@ -757,6 +790,34 @@ export function ContactDetailView({
       open={templatePickerOpen}
       onOpenChange={setTemplatePickerOpen}
       onSelect={handleSendTemplate}
+    />
+    <TicketForm
+      open={ticketOpen}
+      onOpenChange={setTicketOpen}
+      contacts={
+        contact
+          ? [
+              {
+                id: contact.id,
+                name: contact.name ?? null,
+                email: contact.email ?? null,
+                phone: contact.phone ?? null,
+              },
+            ]
+          : []
+      }
+      profiles={supportProfiles}
+      initialContact={
+        contact
+          ? {
+              id: contact.id,
+              name: contact.name ?? null,
+              email: contact.email ?? null,
+              phone: contact.phone ?? null,
+            }
+          : null
+      }
+      onSaved={onUpdated}
     />
     </>
   );

@@ -28,6 +28,11 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     hrefs: ["/inbox"],
   },
   {
+    key: "support",
+    label: "Mesa de ayuda",
+    hrefs: ["/soporte"],
+  },
+  {
     key: "telephony",
     label: "Telefonía",
     hrefs: ["/telefonia"],
