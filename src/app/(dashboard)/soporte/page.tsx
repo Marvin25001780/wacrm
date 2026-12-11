@@ -109,7 +109,7 @@ export default function SupportPage() {
     if (priorityFilter !== "all") query = query.eq("priority", priorityFilter);
     if (term) {
       query = query.or(
-        `subject.ilike.%${term}%,requester_name.ilike.%${term}%,requester_email.ilike.%${term}%,category.ilike.%${term}%`,
+        `subject.ilike.%${term}%,requester_name.ilike.%${term}%,requester_email.ilike.%${term}%,requester_document.ilike.%${term}%,category.ilike.%${term}%`,
       );
     }
 
@@ -137,7 +137,7 @@ export default function SupportPage() {
     const [contactsRes, profilesRes] = await Promise.all([
       supabase
         .from("contacts")
-        .select("id, name, email, phone")
+        .select("id, name, email, phone, document")
         .order("name", { ascending: true })
         .limit(500),
       supabase
@@ -166,9 +166,9 @@ export default function SupportPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Mesa de ayuda</h1>
+          <h1 className="text-2xl font-bold text-foreground">Tickets de soporte</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Solicitudes de clientes con responsable, prioridad y seguimiento.
+            Casos del módulo ATC con responsable, prioridad y seguimiento.
             {totalCount > 0 &&
               ` ${totalCount} ticket${totalCount === 1 ? "" : "s"} en total.`}
           </p>

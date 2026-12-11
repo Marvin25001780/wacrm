@@ -25,6 +25,8 @@ export interface SupportTicket {
   requester_name: string | null;
   requester_email: string | null;
   requester_phone: string | null;
+  /** 150 — cédula del solicitante cuando el ticket es manual. */
+  requester_document: string | null;
   assignee_id: string | null;
   created_by: string | null;
   resolved_at: string | null;

@@ -29,7 +29,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
   },
   {
     key: "support",
-    label: "Mesa de ayuda",
+    label: "ATC y Soporte",
     hrefs: ["/soporte"],
   },
   {

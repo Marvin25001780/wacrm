@@ -1277,7 +1277,19 @@ export interface ContactNote {
   created_at: string;
 }
 
-export type ConversationStatus = 'open' | 'pending' | 'closed';
+/**
+ * Estados de una conversación ATC (migración 150).
+ *
+ * `closed` es el estado final y se muestra como "Resuelto": las
+ * métricas existentes ya cuentan cierres con `closed_at`, así que no
+ * se renombra en la base para no romper reportes.
+ */
+export type ConversationStatus =
+  | 'open'
+  | 'pending'
+  | 'escalated'
+  | 'snoozed'
+  | 'closed';
 
 export interface Conversation {
   id: string;
@@ -1301,6 +1313,15 @@ export interface Conversation {
   created_at: string;
   updated_at: string;
   contact?: Contact;
+  /** 150 — marcas de tiempo del flujo ATC. */
+  escalated_at?: string | null;
+  snoozed_until?: string | null;
+  first_human_reply_at?: string | null;
+  reopened_at?: string | null;
+  last_closed_at?: string | null;
+  reopen_count?: number;
+  /** 150 — motivo/fallo tipificado del catálogo `atc_issue_codes`. */
+  issue_code?: string | null;
 }
 
 // ============================================================

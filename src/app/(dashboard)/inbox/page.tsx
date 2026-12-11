@@ -864,6 +864,8 @@ export default function InboxPage() {
             <ContactSidebar
               contact={activeContact}
               onContactMerged={handleContactMerged}
+              conversationId={activeConversation?.id ?? null}
+              conversationStatus={activeConversation?.status ?? null}
             />
           </div>
         )}

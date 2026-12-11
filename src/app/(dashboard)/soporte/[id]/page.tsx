@@ -35,6 +35,7 @@ import {
   Building2,
   CheckCircle2,
   ExternalLink,
+  IdCard,
   Loader2,
   Lock,
   Mail,
@@ -49,6 +50,7 @@ type TicketDetail = SupportTicket & {
     name: string | null;
     email: string | null;
     phone: string | null;
+    document: string | null;
   } | null;
   assignee?: { id: string; full_name: string | null } | null;
 };
@@ -86,7 +88,7 @@ export default function SupportTicketPage() {
       supabase
         .from("support_tickets")
         .select(
-          "*, contact:contacts(id, name, email, phone), assignee:profiles(id, full_name)",
+          "*, contact:contacts(id, name, email, phone, document), assignee:profiles(id, full_name)",
         )
         .eq("id", ticketId)
         .maybeSingle(),
@@ -512,6 +514,12 @@ export default function SupportTicketPage() {
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Phone className="size-4 shrink-0" />
                 <span>{ticket.requester_phone}</span>
+              </div>
+            )}
+            {(ticket.requester_document || ticket.contact?.document) && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <IdCard className="size-4 shrink-0" />
+                <span>{ticket.requester_document || ticket.contact?.document}</span>
               </div>
             )}
             {ticket.contact && (

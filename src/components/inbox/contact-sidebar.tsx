@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LinkContactDialog } from "@/components/inbox/link-contact-dialog";
+import { AtcContextCard } from "@/components/inbox/atc-context-card";
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import { format } from "date-fns";
 
@@ -29,9 +30,17 @@ interface ContactSidebarProps {
   contact: Contact | null;
   /** Tras fusionar el contacto del hilo con uno existente. */
   onContactMerged?: (loserId: string, survivor: Contact) => void;
+  /** Hilo abierto: activa la ficha 360 de ATC. */
+  conversationId?: string | null;
+  conversationStatus?: string | null;
 }
 
-export function ContactSidebar({ contact, onContactMerged }: ContactSidebarProps) {
+export function ContactSidebar({
+  contact,
+  onContactMerged,
+  conversationId,
+  conversationStatus,
+}: ContactSidebarProps) {
   const { accountId } = useAuth();
   const { startCall, callable } = useTelephony();
   const [copied, setCopied] = useState(false);
@@ -228,6 +237,11 @@ export function ContactSidebar({ contact, onContactMerged }: ContactSidebarProps
             <Link2 className="mr-1.5 h-3.5 w-3.5" />
             Vincular a un contacto existente
           </Button>
+
+          <AtcContextCard
+            conversationId={conversationId ?? null}
+            status={conversationStatus ?? null}
+          />
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />

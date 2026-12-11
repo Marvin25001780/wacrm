@@ -238,7 +238,7 @@ export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Panel", icon: LayoutDashboard, minRole: "admin" },
   cobranzaNav,
   { href: "/inbox", label: "Bandeja de entrada", icon: MessageSquare },
-  { href: "/soporte", label: "Mesa de ayuda", icon: LifeBuoy, minRole: "agent" },
+  { href: "/soporte", label: "ATC y Soporte", icon: LifeBuoy, minRole: "agent" },
   { href: "/email", label: "Correo", icon: Mail, minRole: "agent" },
   telefoniaNav,
   flujosNav,

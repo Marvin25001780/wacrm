@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ATC_STATUS_OPTIONS, atcStatusMeta } from "@/lib/atc/status";
 import { ChannelIcon } from "./channel-icon";
 
 interface ConversationListProps {
@@ -35,12 +36,6 @@ interface ConversationListProps {
    */
   resyncToken?: number;
 }
-
-const STATUS_COLORS: Record<ConversationStatus, string> = {
-  open: "bg-primary",
-  pending: "bg-amber-500",
-  closed: "bg-muted-foreground",
-};
 
 type InboxFilter = ConversationStatus | "all" | "unread";
 
@@ -67,9 +62,10 @@ function lineOf(
 const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = [
   { label: "Todos", value: "all" },
   { label: "No leídos", value: "unread" },
-  { label: "Abiertas", value: "open" },
-  { label: "Pendientes", value: "pending" },
-  { label: "Cerradas", value: "closed" },
+  ...ATC_STATUS_OPTIONS.map((status) => ({
+    label: status.pluralLabel,
+    value: status.value,
+  })),
 ];
 
 export function ConversationList({
@@ -664,9 +660,9 @@ function ConversationItem({
             <span
               className={cn(
                 "h-2 w-2 rounded-full",
-                STATUS_COLORS[conversation.status]
+                atcStatusMeta(conversation.status).dotClass
               )}
-              title={conversation.status}
+              title={atcStatusMeta(conversation.status).label}
             />
           </div>
         </div>

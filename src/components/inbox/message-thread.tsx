@@ -7,6 +7,7 @@ import { usePresence } from "@/hooks/use-presence";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
 import { cn } from "@/lib/utils";
+import { ATC_STATUS_OPTIONS, atcStatusMeta } from "@/lib/atc/status";
 import type {
   Conversation,
   Message,
@@ -166,12 +167,6 @@ function groupMessagesByDate(messages: Message[]) {
 
   return groups;
 }
-
-const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string }[] = [
-  { label: "Abierto", value: "open", color: "text-primary" },
-  { label: "Pendiente", value: "pending", color: "text-warning" },
-  { label: "Cerrado", value: "closed", color: "text-muted-foreground" },
-];
 
 /**
  * WhatsApp-style doodle background applied to the chat area (both the
@@ -661,13 +656,19 @@ export function MessageThread({
       if (!conversation) return;
 
       const supabase = createClient();
-      await supabase
+      const { error } = await supabase
         .from("conversations")
         // Al reabrir/poner en pendiente se limpia el motivo de cierre
         // para que las métricas de "motivos de cierre" no cuenten un
         // cierre que ya no existe (el trigger limpia `closed_at`).
         .update({ status, close_reason: null })
         .eq("id", conversation.id);
+
+      if (error) {
+        console.error("Failed to change conversation status:", error);
+        toast.error("No se pudo cambiar el estado de la conversación");
+        return;
+      }
 
       onStatusChange(conversation.id, status);
     },
@@ -993,9 +994,7 @@ export function MessageThread({
 
   const displayName = contact.name || contact.phone;
   const messageGroups = groupMessagesByDate(messages);
-  const currentStatus = STATUS_OPTIONS.find(
-    (s) => s.value === conversation.status
-  );
+  const currentStatus = atcStatusMeta(conversation.status);
   const assignedAgentId = conversation.assigned_agent_id ?? null;
   const currentAssignee = profiles.find((p) => p.user_id === assignedAgentId);
   const assignLabel = assignedAgentId
@@ -1245,16 +1244,18 @@ export function MessageThread({
           <DropdownMenu>
             <DropdownMenuTrigger className={cn(
                   "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  currentStatus?.color ?? "text-muted-foreground"
-                )}>
-                {currentStatus?.label ?? "Estado"}
+                  currentStatus.textClass
+                )}
+                title={currentStatus.hint}
+              >
+                {currentStatus.label}
                 <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
               className="border-border bg-popover"
             >
-              {STATUS_OPTIONS.map((opt) => (
+              {ATC_STATUS_OPTIONS.map((opt) => (
                 <DropdownMenuItem
                   key={opt.value}
                   onClick={() => {
@@ -1263,7 +1264,8 @@ export function MessageThread({
                     if (opt.value === "closed") setCloseDialogOpen(true);
                     else handleStatusChange(opt.value);
                   }}
-                  className={cn("text-sm", opt.color)}
+                  className={cn("text-sm", opt.textClass)}
+                  title={opt.hint}
                 >
                   {opt.label}
                 </DropdownMenuItem>

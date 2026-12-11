@@ -33,6 +33,7 @@ export interface TicketContactOption {
   name: string | null;
   email: string | null;
   phone: string | null;
+  document?: string | null;
 }
 
 export interface TicketProfileOption {
@@ -73,6 +74,7 @@ export function TicketForm({
   const [requesterName, setRequesterName] = useState("");
   const [requesterEmail, setRequesterEmail] = useState("");
   const [requesterPhone, setRequesterPhone] = useState("");
+  const [requesterDocument, setRequesterDocument] = useState("");
   const [category, setCategory] = useState("");
   const [priority, setPriority] = useState<SupportTicketPriority>("normal");
   const [assigneeId, setAssigneeId] = useState("");
@@ -95,6 +97,9 @@ export function TicketForm({
     setRequesterPhone(
       ticket?.requester_phone ?? initialContact?.phone ?? "",
     );
+    setRequesterDocument(
+      ticket?.requester_document ?? initialContact?.document ?? "",
+    );
     setCategory(ticket?.category ?? "");
     setPriority(ticket?.priority ?? "normal");
     setAssigneeId(ticket?.assignee_id ?? "");
@@ -108,6 +113,7 @@ export function TicketForm({
       setRequesterName(contact.name ?? "");
       setRequesterEmail(contact.email ?? "");
       setRequesterPhone(contact.phone ?? "");
+      setRequesterDocument(contact.document ?? "");
     }
   }
 
@@ -138,6 +144,7 @@ export function TicketForm({
         requester_name: requesterName.trim() || null,
         requester_email: requesterEmail.trim() || null,
         requester_phone: requesterPhone.trim() || null,
+        requester_document: requesterDocument.trim() || null,
         assignee_id: assigneeId || null,
       };
 
@@ -227,7 +234,7 @@ export function TicketForm({
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="ticket-name" className="text-muted-foreground">
                 Solicitante
@@ -264,6 +271,19 @@ export function TicketForm({
                 value={requesterPhone}
                 onChange={(e) => setRequesterPhone(e.target.value)}
                 placeholder="+58 412 1234567"
+                maxLength={40}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ticket-document" className="text-muted-foreground">
+                Cédula / Documento
+              </Label>
+              <Input
+                id="ticket-document"
+                value={requesterDocument}
+                onChange={(e) => setRequesterDocument(e.target.value)}
+                placeholder="V-12345678"
                 maxLength={40}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
