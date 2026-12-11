@@ -27,6 +27,7 @@ import {
   HandCoins,
   History,
   Landmark,
+  Layers,
   LayoutDashboard,
   LifeBuoy,
   Mail,
@@ -192,7 +193,25 @@ const crmNav: NavItem = {
 };
 
 // ------------------------------------------------------------
-// 6. Operaciones — gestión diaria del trabajo.
+// 6. ATC y Soporte — atención al cliente y mesa de ayuda.
+//
+// La bandeja vive en `/inbox` (compartida con el resto del CRM);
+// el centro ATC la resume y añade colas y escalamientos.
+// ------------------------------------------------------------
+const atcNav: NavItem = {
+  href: "/atc",
+  label: "ATC y Soporte",
+  icon: LifeBuoy,
+  minRole: "agent",
+  children: [
+    { href: "/atc", label: "Centro ATC", icon: LayoutDashboard, minRole: "agent", exact: true },
+    { href: "/atc/colas", label: "Colas y escalamientos", icon: Layers, minRole: "agent" },
+    { href: "/soporte", label: "Tickets de soporte", icon: LifeBuoy, minRole: "agent" },
+  ],
+};
+
+// ------------------------------------------------------------
+// 7. Operaciones — gestión diaria del trabajo.
 // ------------------------------------------------------------
 const operacionesNav: NavItem = {
   href: "/calendar",
@@ -238,7 +257,7 @@ export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Panel", icon: LayoutDashboard, minRole: "admin" },
   cobranzaNav,
   { href: "/inbox", label: "Bandeja de entrada", icon: MessageSquare },
-  { href: "/soporte", label: "ATC y Soporte", icon: LifeBuoy, minRole: "agent" },
+  atcNav,
   { href: "/email", label: "Correo", icon: Mail, minRole: "agent" },
   telefoniaNav,
   flujosNav,

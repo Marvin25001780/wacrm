@@ -33,6 +33,7 @@ import {
   Loader2,
   PhoneCall,
   Tag as TagIcon,
+  ArrowUpRight,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,7 @@ import {
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { CloseConversationDialog, type CloseConversationPayload } from "./close-conversation-dialog";
+import { EscalateDialog } from "@/components/atc/escalate-dialog";
 import { buildReplyPreview } from "./reply-quote";
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import { toast } from "sonner";
@@ -231,6 +233,7 @@ export function MessageThread({
   }, [isRefreshing, onRefresh]);
   const [replyTo, setReplyTo] = useState<ReplyDraft | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const [escalateDialogOpen, setEscalateDialogOpen] = useState(false);
 
   // Profiles are bounded by RLS to rows the current user is allowed to
   // see — today that's just the current user, but the dropdown keeps the
@@ -1240,6 +1243,28 @@ export function MessageThread({
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {/* Escalar a otra cola (151) */}
+          <button
+            type="button"
+            onClick={() => setEscalateDialogOpen(true)}
+            disabled={!conversation || conversation.status === "closed"}
+            className={cn(
+              "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+              conversation?.status === "escalated"
+                ? "text-violet-600 dark:text-violet-400"
+                : "text-muted-foreground",
+              "disabled:cursor-not-allowed disabled:opacity-50",
+            )}
+            title={
+              conversation?.status === "closed"
+                ? "Reabra la conversación para escalarla"
+                : "Escalar a otra cola"
+            }
+          >
+            <ArrowUpRight className="h-3.5 w-3.5" />
+            <span className="hidden @[760px]:inline">Escalar</span>
+          </button>
+
           {/* Status dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className={cn(
@@ -1436,6 +1461,15 @@ export function MessageThread({
         open={closeDialogOpen}
         onOpenChange={setCloseDialogOpen}
         onConfirm={handleCloseConversation}
+      />
+
+      <EscalateDialog
+        open={escalateDialogOpen}
+        onOpenChange={setEscalateDialogOpen}
+        conversationId={conversation?.id ?? null}
+        onEscalated={(conversationId) =>
+          onStatusChange(conversationId, "escalated")
+        }
       />
     </div>
   );

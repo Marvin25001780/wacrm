@@ -30,7 +30,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
   {
     key: "support",
     label: "ATC y Soporte",
-    hrefs: ["/soporte"],
+    hrefs: ["/atc", "/soporte"],
   },
   {
     key: "telephony",
