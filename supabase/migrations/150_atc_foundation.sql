@@ -22,8 +22,9 @@
 --      reabrió en menos de 48 h y si repite el mismo motivo entre
 --      15 y 30 días.
 --
--- Requiere 017, 047 y 051. La 149 es opcional: el `ALTER TABLE IF
--- EXISTS` de tickets no falla si aún no se aplicó. Idempotente.
+-- Requiere 017, 047, 051 y 149 (mesa de ayuda). El formulario de
+-- tickets ya escribe `requester_document`, así que la 149 debe estar
+-- aplicada antes que esta migración. Idempotente.
 -- ============================================================
 
 -- ============================================================
@@ -100,21 +101,11 @@ CREATE INDEX IF NOT EXISTS idx_contacts_document
   ON public.contacts(account_id, document)
   WHERE document IS NOT NULL;
 
-ALTER TABLE IF EXISTS public.support_tickets
+ALTER TABLE public.support_tickets
   ADD COLUMN IF NOT EXISTS requester_document TEXT;
 
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-      FROM information_schema.tables
-     WHERE table_schema = 'public'
-       AND table_name = 'support_tickets'
-  ) THEN
-    COMMENT ON COLUMN public.support_tickets.requester_document IS
-      'Cédula del solicitante en tickets manuales (sin contacto vinculado).';
-  END IF;
-END $$;
+COMMENT ON COLUMN public.support_tickets.requester_document IS
+  'Cédula del solicitante en tickets manuales (sin contacto vinculado).';
 
 -- ============================================================
 -- 3. Catálogo de motivos / fallos
