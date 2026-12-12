@@ -21,6 +21,7 @@ import { es } from 'date-fns/locale';
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   LifeBuoy,
   Layers,
   Inbox,
@@ -437,7 +438,7 @@ export default function AtcCenterPage() {
         </Card>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <QuickLink
           href="/inbox"
           icon={Inbox}
@@ -449,6 +450,12 @@ export default function AtcCenterPage() {
           icon={Layers}
           title="Colas y escalamientos"
           description="N1, pagos, N2 y QA: aceptar, devolver y medir rebotes."
+        />
+        <QuickLink
+          href="/atc/metricas"
+          icon={BarChart3}
+          title="Métricas ATC"
+          description="Primera respuesta, resolución, reaperturas y rebotes."
         />
         <QuickLink
           href="/soporte"
