@@ -15,6 +15,7 @@
 import {
   BarChart3,
   Bell,
+  BookOpen,
   Bot,
   Brain,
   Building2,
@@ -207,6 +208,7 @@ const atcNav: NavItem = {
     { href: "/atc", label: "Centro ATC", icon: LayoutDashboard, minRole: "agent", exact: true },
     { href: "/atc/colas", label: "Colas y escalamientos", icon: Layers, minRole: "agent" },
     { href: "/atc/metricas", label: "Métricas ATC", icon: BarChart3, minRole: "agent" },
+    { href: "/atc/conocimiento", label: "Conocimiento", icon: BookOpen, minRole: "agent" },
     { href: "/soporte", label: "Tickets de soporte", icon: LifeBuoy, minRole: "agent" },
   ],
 };

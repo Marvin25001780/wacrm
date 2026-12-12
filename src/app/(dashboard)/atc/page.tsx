@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
+  BookOpen,
   LifeBuoy,
   Layers,
   Inbox,
@@ -456,6 +457,12 @@ export default function AtcCenterPage() {
           icon={BarChart3}
           title="Métricas ATC"
           description="Primera respuesta, resolución, reaperturas y rebotes."
+        />
+        <QuickLink
+          href="/atc/conocimiento"
+          icon={BookOpen}
+          title="Conocimiento"
+          description="Respuestas validadas con versión, aprobación e historial."
         />
         <QuickLink
           href="/soporte"
