@@ -21,6 +21,7 @@ import {
   Building2,
   CalendarDays,
   CalendarCheck,
+  CalendarClock,
   Filter,
   FolderKanban,
   Gauge,
@@ -209,6 +210,7 @@ const atcNav: NavItem = {
     { href: "/atc/colas", label: "Colas y escalamientos", icon: Layers, minRole: "agent" },
     { href: "/atc/metricas", label: "Métricas ATC", icon: BarChart3, minRole: "agent" },
     { href: "/atc/conocimiento", label: "Conocimiento", icon: BookOpen, minRole: "agent" },
+    { href: "/atc/wfm", label: "WFM y cobertura", icon: CalendarClock, minRole: "admin" },
     { href: "/soporte", label: "Tickets de soporte", icon: LifeBuoy, minRole: "agent" },
   ],
 };

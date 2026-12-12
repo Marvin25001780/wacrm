@@ -23,6 +23,7 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
+  CalendarClock,
   LifeBuoy,
   Layers,
   Inbox,
@@ -72,7 +73,7 @@ const EMPTY_COUNTS: Counts = {
 export default function AtcCenterPage() {
   const supabase = createClient();
   const router = useRouter();
-  const { accountId } = useAuth();
+  const { accountId, accountRole } = useAuth();
 
   const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS);
   const [queues, setQueues] = useState<AtcQueue[]>([]);
@@ -439,7 +440,7 @@ export default function AtcCenterPage() {
         </Card>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <QuickLink
           href="/inbox"
           icon={Inbox}
@@ -464,6 +465,14 @@ export default function AtcCenterPage() {
           title="Conocimiento"
           description="Respuestas validadas con versión, aprobación e historial."
         />
+        {accountRole === 'admin' || accountRole === 'owner' ? (
+          <QuickLink
+            href="/atc/wfm"
+            icon={CalendarClock}
+            title="WFM y cobertura"
+            description="Turnos, conexión, disponibilidad y adherencia del chat."
+          />
+        ) : null}
         <QuickLink
           href="/soporte"
           icon={Ticket}
