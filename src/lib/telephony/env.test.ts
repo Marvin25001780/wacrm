@@ -48,6 +48,12 @@ describe('telephonyEnv', () => {
       LIVEKIT_SIP_TRUNK_ID: 'ST_1',
       LIVEKIT_RECORDING_ENABLED: 'true',
       TELEPHONY_RECORDINGS_PUBLIC_BASE_URL: 'https://cdn.example.com/audio/',
+      TELEPHONY_RECORDINGS_S3_BUCKET: 'recordings',
+      TELEPHONY_RECORDINGS_S3_REGION: 'sa-east-1',
+      TELEPHONY_RECORDINGS_S3_ENDPOINT: 'https://x.supabase.co/storage/v1/s3',
+      TELEPHONY_RECORDINGS_S3_ACCESS_KEY: 'key',
+      TELEPHONY_RECORDINGS_S3_SECRET: 'secret',
+      TELEPHONY_RECORDINGS_S3_FORCE_PATH_STYLE: 'true',
     });
     expect(env.url).toBe('wss://lk.example.com');
     expect(env.missing).toEqual([]);
@@ -56,6 +62,24 @@ describe('telephonyEnv', () => {
     expect(canDialPstn(env, 'ST_2')).toBe(true);
     expect(env.recordingEnabled).toBe(true);
     expect(env.recordingsPublicBaseUrl).toBe('https://cdn.example.com/audio');
+    expect(env.recordingStorage).toEqual({
+      bucket: 'recordings',
+      region: 'sa-east-1',
+      endpoint: 'https://x.supabase.co/storage/v1/s3',
+      accessKey: 'key',
+      secret: 'secret',
+      forcePathStyle: true,
+    });
+  });
+
+  it('sin bucket o credenciales no hay almacenamiento de grabaciones', () => {
+    const env = telephonyEnv({
+      LIVEKIT_URL: 'wss://lk.example.com',
+      LIVEKIT_API_KEY: 'key',
+      LIVEKIT_API_SECRET: 'secret',
+      TELEPHONY_RECORDINGS_S3_BUCKET: 'recordings',
+    });
+    expect(env.recordingStorage).toBeNull();
   });
 
   it('sin troncal no se puede marcar a la PSTN', () => {
@@ -81,6 +105,15 @@ describe('recordingUrlFromEgress', () => {
     expect(
       recordingUrlFromEgress('/recordings/a.ogg', 'https://cdn.example.com')
     ).toBe('https://cdn.example.com/recordings/a.ogg');
+  });
+
+  it('quita el esquema s3 y usa la base pública del bucket', () => {
+    expect(
+      recordingUrlFromEgress(
+        's3://recordings/account/call.ogg',
+        'https://cdn.example.com/recordings'
+      )
+    ).toBe('https://cdn.example.com/recordings/account/call.ogg');
   });
 
   it('devuelve null si no hay forma de descargarla', () => {

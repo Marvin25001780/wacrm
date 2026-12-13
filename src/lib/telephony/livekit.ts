@@ -11,6 +11,7 @@ import {
   EncodedFileOutput,
   EncodedFileType,
   RoomServiceClient,
+  S3Upload,
   SipClient,
 } from 'livekit-server-sdk';
 
@@ -135,6 +136,13 @@ export async function startCallRecording(args: {
 }): Promise<string | null> {
   const env = requireLivekit();
   if (!env.recordingEnabled) return null;
+  const storage = env.recordingStorage;
+  if (!storage) {
+    throw new Error(
+      'La grabación está activada pero falta el destino S3 ' +
+        '(TELEPHONY_RECORDINGS_S3_BUCKET, _ACCESS_KEY y _SECRET).'
+    );
+  }
 
   const client = new EgressClient(host(env), env.apiKey!, env.apiSecret!);
   const info = await client.startRoomCompositeEgress(
@@ -143,6 +151,17 @@ export async function startCallRecording(args: {
       file: new EncodedFileOutput({
         fileType: EncodedFileType.OGG,
         filepath: args.filepath,
+        output: {
+          case: 's3',
+          value: new S3Upload({
+            bucket: storage.bucket,
+            region: storage.region,
+            accessKey: storage.accessKey,
+            secret: storage.secret,
+            forcePathStyle: storage.forcePathStyle,
+            ...(storage.endpoint ? { endpoint: storage.endpoint } : {}),
+          }),
+        },
       }),
     },
     { audioOnly: true }

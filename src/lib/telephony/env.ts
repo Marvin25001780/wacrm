@@ -13,6 +13,21 @@
 // probarlo sin tocar `process.env`.
 // ============================================================
 
+/**
+ * Destino S3 (o compatible) donde Egress deja el archivo. LiveKit
+ * Cloud no guarda grabaciones por sí solo: hay que indicarle el
+ * bucket en cada petición.
+ */
+export interface RecordingStorage {
+  bucket: string;
+  region: string;
+  /** Endpoint propio (Supabase, MinIO…). `null` = AWS por defecto. */
+  endpoint: string | null;
+  accessKey: string;
+  secret: string;
+  forcePathStyle: boolean;
+}
+
 export interface TelephonyEnv {
   /** URL WebSocket de LiveKit, normalizada a ws:// o wss://. */
   url: string | null;
@@ -22,6 +37,8 @@ export interface TelephonyEnv {
   sipTrunkId: string | null;
   /** Egress (grabación) habilitado en este despliegue. */
   recordingEnabled: boolean;
+  /** Almacenamiento de grabaciones; sin él Egress no puede subir. */
+  recordingStorage: RecordingStorage | null;
   /**
    * Base pública donde LiveKit deja las grabaciones (p. ej. un
    * bucket público de Supabase Storage). Sin ella se guarda la
@@ -73,12 +90,34 @@ export function telephonyEnv(env: EnvLike = process.env): TelephonyEnv {
     apiSecret,
     sipTrunkId,
     recordingEnabled: env.LIVEKIT_RECORDING_ENABLED === 'true',
+    recordingStorage: readRecordingStorage(env),
     recordingsPublicBaseUrl:
       env.TELEPHONY_RECORDINGS_PUBLIC_BASE_URL?.replace(/\/+$/, '') || null,
     queueMaxWaitSeconds: clampQueueMaxWait(
       Number(env.TELEPHONY_QUEUE_MAX_WAIT_SECONDS ?? 60)
     ),
     missing,
+  };
+}
+
+/**
+ * Lee el destino de las grabaciones. Solo existe si hay bucket,
+ * clave y secreto; LiveKit Cloud no ofrece almacenamiento propio.
+ */
+export function readRecordingStorage(
+  env: EnvLike
+): RecordingStorage | null {
+  const bucket = env.TELEPHONY_RECORDINGS_S3_BUCKET?.trim();
+  const accessKey = env.TELEPHONY_RECORDINGS_S3_ACCESS_KEY?.trim();
+  const secret = env.TELEPHONY_RECORDINGS_S3_SECRET?.trim();
+  if (!bucket || !accessKey || !secret) return null;
+  return {
+    bucket,
+    region: env.TELEPHONY_RECORDINGS_S3_REGION?.trim() || 'auto',
+    endpoint: env.TELEPHONY_RECORDINGS_S3_ENDPOINT?.trim() || null,
+    accessKey,
+    secret,
+    forcePathStyle: env.TELEPHONY_RECORDINGS_S3_FORCE_PATH_STYLE === 'true',
   };
 }
 
@@ -119,8 +158,16 @@ export function recordingUrlFromEgress(
   const value = location?.trim();
   if (!value) return null;
   if (/^https?:\/\//i.test(value)) return value;
-  if (publicBaseUrl) {
-    return `${publicBaseUrl}/${value.replace(/^\/+/, '')}`;
+  if (!publicBaseUrl) return null;
+  // Egress devuelve `s3://bucket/ruta/archivo.ogg`; la base pública ya
+  // apunta a ese bucket, así que se descarta el esquema y el nombre.
+  if (/^s3:\/\//i.test(value)) {
+    const key = value
+      .slice('s3://'.length)
+      .split('/')
+      .slice(1)
+      .join('/');
+    return key ? `${publicBaseUrl}/${key}` : null;
   }
-  return null;
+  return `${publicBaseUrl}/${value.replace(/^\/+/, '')}`;
 }

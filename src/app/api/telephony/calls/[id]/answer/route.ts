@@ -57,7 +57,7 @@ export async function POST(
       try {
         egressId = await startCallRecording({
           room: call.room_name,
-          filepath: `recordings/${ctx.accountId}/${call.id}.ogg`,
+          filepath: `${ctx.accountId}/${call.id}.ogg`,
         });
       } catch (recError) {
         // No se cae la llamada porque falle la grabación.

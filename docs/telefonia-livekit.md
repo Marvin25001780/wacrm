@@ -114,9 +114,17 @@ LIVEKIT_API_KEY=...
 LIVEKIT_API_SECRET=...
 # Troncal saliente por defecto (se puede sobrescribir por negocio)
 LIVEKIT_SIP_TRUNK_ID=ST_...
-# Grabación (Egress). Requiere almacenamiento configurado en LiveKit.
+# Grabación (Egress). LiveKit Cloud no almacena por sí solo.
 LIVEKIT_RECORDING_ENABLED=false
-# Base pública para descargar/transcribir la grabación
+# Destino S3 (o compatible: Supabase Storage, MinIO, R2…)
+TELEPHONY_RECORDINGS_S3_BUCKET=recordings
+TELEPHONY_RECORDINGS_S3_REGION=sa-east-1
+TELEPHONY_RECORDINGS_S3_ENDPOINT=https://<ref>.storage.supabase.co/storage/v1/s3
+TELEPHONY_RECORDINGS_S3_ACCESS_KEY=...
+TELEPHONY_RECORDINGS_S3_SECRET=...
+# Supabase/MinIO necesitan path-style; AWS lo deja en false.
+TELEPHONY_RECORDINGS_S3_FORCE_PATH_STYLE=true
+# Base pública del bucket para descargar/transcribir la grabación
 TELEPHONY_RECORDINGS_PUBLIC_BASE_URL=https://.../storage/v1/object/public/recordings
 # Espera máxima en cola del despliegue (por negocio se puede sobrescribir; 0 = sin límite)
 TELEPHONY_QUEUE_MAX_WAIT_SECONDS=60
@@ -500,8 +508,11 @@ tests.
 
 ### Grabación (opcional)
 
-1. Configura un destino de Egress en LiveKit (S3, GCS, Azure o disco).
-2. Define `LIVEKIT_RECORDING_ENABLED=true`.
+1. Crea un bucket **público** (`recordings`) y una clave S3 en el
+   panel del proveedor (Supabase: Storage → S3 → New access key).
+2. Define `LIVEKIT_RECORDING_ENABLED=true` y las variables
+   `TELEPHONY_RECORDINGS_S3_*` de la sección anterior. Egress recibe
+   el destino en cada petición; LiveKit Cloud no guarda por su cuenta.
 3. En Configuración → Telefonía activa “Grabar llamadas”.
 
 La grabación arranca al contestar (`/answer`) y se detiene al colgar.
