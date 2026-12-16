@@ -39,8 +39,6 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   phoneVariants,
   isRecipientNotAllowedError,
-  sanitizePhoneForMeta,
-  isValidE164,
 } from '@/lib/whatsapp/phone-utils';
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity';
 import { signChatMediaUrl } from '@/lib/storage/chat-media';
@@ -69,6 +67,7 @@ import {
 import { loadSmsConfig } from '@/lib/sms/config';
 import { textbeeSendSms } from '@/lib/sms/textbee';
 import { extractGatewayMessageId } from '@/lib/sms/persist';
+import { toSmsE164 } from '@/lib/sms/phone';
 import { resolveWhatsappConfig } from '@/lib/whatsapp/config';
 
 export const MEDIA_KINDS = ['image', 'video', 'document', 'audio'] as const;
@@ -1163,11 +1162,11 @@ async function sendSmsMessage(
     );
   }
 
-  const sanitized = sanitizePhoneForMeta(contact.phone);
-  if (!isValidE164(sanitized)) {
+  const smsPhone = toSmsE164(contact.phone);
+  if (!smsPhone) {
     throw new SendMessageError(
       'bad_request',
-      'Invalid phone number format for SMS',
+      'El teléfono del contacto no es válido para SMS. Corrígelo en la ficha (ej. +58 414 1234567).',
       400
     );
   }
@@ -1175,7 +1174,7 @@ async function sendSmsMessage(
   const result = await textbeeSendSms(
     smsConfig.deviceId,
     smsConfig.apiKey,
-    sanitized,
+    smsPhone,
     contentText ?? ''
   );
   if (!result.ok) {

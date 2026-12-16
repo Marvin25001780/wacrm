@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { parseCsv, planBulkSms, renderSmsTemplate } from "@/lib/sms/csv";
 
 function SmsIcon({ type }: { type: "send" | "sms" | "key" | "device" | "history" | "upload" | "bulk" | "clock" }) {
   const paths: Record<string, string> = {
@@ -54,10 +55,32 @@ export default function SmsPage() {
   const [delaySeconds, setDelaySeconds] = useState(5);
   const [bulkSending, setBulkSending] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ sent: 0, total: 0, fallidos: 0 });
+  const [bulkErrors, setBulkErrors] = useState<Array<{ raw: string; reason: string }>>([]);
   const [previewRecipient, setPreviewRecipient] = useState("");
   const cancelRef = useRef(false);
 
   const configured = config.configured;
+
+  // Historial real: los últimos SMS salientes guardados en `messages`.
+  // Antes solo se llevaba en memoria y se perdía al recargar.
+  const loadHistory = useCallback(async () => {
+    try {
+      const res = await fetch("/api/sms/history");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        items?: Array<{ to: string; message: string; sentAt: string }>;
+      };
+      setHistory(
+        (data.items ?? []).map((item) => ({
+          to: item.to || "Sin teléfono",
+          message: item.message,
+          sentAt: item.sentAt,
+        }))
+      );
+    } catch {
+      // El historial es informativo; un fallo de red no rompe el envío.
+    }
+  }, []);
 
   const loadConfig = useCallback(async () => {
     try {
@@ -76,7 +99,8 @@ export default function SmsPage() {
 
   useEffect(() => {
     loadConfig();
-  }, [loadConfig]);
+    void loadHistory();
+  }, [loadConfig, loadHistory]);
 
   const openConfig = () => {
     setDeviceIdInput(config.device_id ?? "");
@@ -130,15 +154,16 @@ export default function SmsPage() {
         throw new Error(err.error ?? "Error al enviar SMS");
       }
       toast.success("SMS enviado exitosamente");
-      setHistory((prev) => [{ to: phone, message, sentAt: new Date().toISOString() }, ...prev]);
       setPhone("");
       setMessage("");
+      // Refresca desde el servidor: el historial ya no vive solo en memoria.
+      await loadHistory();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error al enviar SMS");
     } finally {
       setSending(false);
     }
-  }, [phone, message, configured]);
+  }, [phone, message, configured, loadHistory]);
 
   const fetchReceived = useCallback(async () => {
     if (!configured) return;
@@ -161,68 +186,107 @@ export default function SmsPage() {
   // CSV upload handler
   const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     if (file.size > 1048576) { toast.error("Archivo demasiado grande (máx 1MB)"); return; }
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      const lines = text.split("\n").filter(Boolean);
-      if (lines.length < 2) { toast.error("El CSV debe tener una fila de encabezado y al menos una fila de datos"); return; }
-      const headers = lines[0].split(",").map((h) => h.trim());
-      const rows = lines.slice(1).map((line) => {
-        const vals = line.split(",").map((v) => v.trim());
-        const row: Record<string, string> = {};
-        headers.forEach((h, i) => { row[h] = vals[i] || ""; });
-        return row;
-      });
+      const text = (ev.target?.result as string) ?? "";
+      const { headers, rows } = parseCsv(text);
+      if (headers.length === 0 || rows.length === 0) {
+        toast.error("El CSV debe tener una fila de encabezado y al menos una fila de datos");
+        return;
+      }
       setCsvColumns(headers);
       setCsvData(rows);
-      if (!selectedColumn && headers.length > 0) setSelectedColumn(headers[0]);
+      setSelectedColumn((current) =>
+        current && headers.includes(current) ? current : headers[0]
+      );
+      setPreviewRecipient("");
+      setBulkErrors([]);
+      setBulkReport(null);
       toast.success(`Cargados ${rows.length} contactos`);
     };
     reader.readAsText(file);
   };
 
+  /** Resultado real del último masivo para mostrarlo en pantalla. */
+  const [bulkReport, setBulkReport] = useState<{
+    enviados: number;
+    fallidos: number;
+    omitidos: number;
+    cancelado: boolean;
+  } | null>(null);
+
   // Bulk send
   const startBulkSend = async () => {
     if (!configured || !selectedColumn || !bulkTemplate || csvData.length === 0) return;
+    const preview = planBulkSms(csvData, selectedColumn, bulkTemplate);
+    const omitidos = preview.invalid.length + preview.duplicates.length;
+
+    if (preview.items.length === 0) {
+      setBulkErrors([
+        ...preview.invalid.map((i) => ({ raw: i.raw, reason: i.reason })),
+        ...preview.duplicates.map((i) => ({ raw: i.raw, reason: i.reason })),
+      ]);
+      toast.error("No hay destinatarios válidos para enviar");
+      return;
+    }
+
     cancelRef.current = false;
     setBulkSending(true);
-    setBulkProgress({ sent: 0, total: csvData.length, fallidos: 0 });
+    setBulkErrors([]);
+    setBulkReport(null);
+    setBulkProgress({ sent: 0, total: preview.items.length, fallidos: 0 });
 
     let sent = 0;
     let fallidos = 0;
+    let cancelado = false;
 
-    for (let i = 0; i < csvData.length; i++) {
-      if (cancelRef.current) break;
-      const row = csvData[i];
-      let msg = bulkTemplate;
-      csvColumns.forEach((col) => { msg = msg.replaceAll(`{{ ${col} }}`, row[col] || ""); });
-      const recipient = row[selectedColumn];
-      if (!recipient) { fallidos++; setBulkProgress((p) => ({ ...p, fallidos })); continue; }
+    for (let i = 0; i < preview.items.length; i++) {
+      if (cancelRef.current) { cancelado = true; break; }
+      const item = preview.items[i];
 
       try {
         const res = await fetch("/api/sms/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ to: recipient, message: msg }),
+          body: JSON.stringify({ to: item.to, message: item.message }),
         });
-        if (!res.ok) throw new Error();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const reason = typeof data.error === "string" && data.error
+            ? data.error
+            : `Error ${res.status} del gateway`;
+          throw new Error(reason);
+        }
         sent++;
         setBulkProgress((p) => ({ ...p, sent }));
-        setHistory((prev) => [{ to: recipient, message: msg, sentAt: new Date().toISOString() }, ...prev]);
-      } catch {
+      } catch (err) {
         fallidos++;
+        const reason = err instanceof Error ? err.message : "Error desconocido";
+        setBulkErrors((prev) => [...prev, { raw: item.raw, reason }]);
         setBulkProgress((p) => ({ ...p, fallidos }));
       }
 
-      if (i < csvData.length - 1 && delaySeconds > 0) {
+      if (i < preview.items.length - 1 && delaySeconds > 0) {
         await new Promise((r) => setTimeout(r, delaySeconds * 1000));
       }
     }
 
+    if (cancelRef.current) cancelado = true;
     setBulkSending(false);
-    toast.success(`Envío masivo completado: ${sent} enviados, ${fallidos} fallidos`);
+    setBulkReport({ enviados: sent, fallidos, omitidos, cancelado });
+    await loadHistory();
+
+    const resumen = `${sent} enviados, ${fallidos} fallidos, ${omitidos} omitidos`;
+    if (cancelado) {
+      toast.info(`Envío cancelado: ${resumen}`);
+    } else if (fallidos > 0) {
+      toast.error(`Envío masivo con fallos: ${resumen}`);
+    } else {
+      toast.success(`Envío masivo completado: ${resumen}`);
+    }
   };
 
   // Preview for selected recipient
@@ -230,9 +294,10 @@ export default function SmsPage() {
     if (!previewRecipient || !bulkTemplate) return null;
     const row = csvData.find((r) => r[selectedColumn] === previewRecipient);
     if (!row) return null;
-    let msg = bulkTemplate;
-    csvColumns.forEach((col) => { msg = msg.replaceAll(`{{ ${col} }}`, row[col] || ""); });
-    return { phone: row[selectedColumn], message: msg };
+    return {
+      phone: row[selectedColumn],
+      message: renderSmsTemplate(bulkTemplate, row),
+    };
   };
 
   return (
@@ -251,7 +316,7 @@ export default function SmsPage() {
             <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between"><span className="text-xs font-medium text-muted-foreground">Total de SMS Enviados</span><SmsIcon type="send" /></div>
               <p className="mt-1 text-2xl font-bold text-foreground">{history.length}</p>
-              <span className="text-[10px] text-muted-foreground">En esta sesión</span>
+              <span className="text-[10px] text-muted-foreground">Registros reales (últimos 100)</span>
             </div>
             <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between"><span className="text-xs font-medium text-muted-foreground">Dispositivos Activos</span><SmsIcon type="device" /></div>
@@ -387,22 +452,47 @@ export default function SmsPage() {
               {bulkSending && (
                 <div className="mb-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Enviando: {bulkProgress.sent} / {bulkProgress.total}</span>
+                    <span>Enviando: {bulkProgress.sent + bulkProgress.fallidos} / {bulkProgress.total}</span>
+                    <span>Enviados: {bulkProgress.sent}</span>
                     <span>Fallidos: {bulkProgress.fallidos}</span>
-                    <span>{bulkProgress.total > 0 ? Math.round((bulkProgress.sent / bulkProgress.total) * 100) : 0}%</span>
+                    <span>{bulkProgress.total > 0 ? Math.round(((bulkProgress.sent + bulkProgress.fallidos) / bulkProgress.total) * 100) : 0}%</span>
                   </div>
                   <div className="mt-1 h-2 w-full rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${bulkProgress.total > 0 ? (bulkProgress.sent / bulkProgress.total) * 100 : 0}%` }} />
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${bulkProgress.total > 0 ? ((bulkProgress.sent + bulkProgress.fallidos) / bulkProgress.total) * 100 : 0}%` }} />
                   </div>
                 </div>
               )}
 
               <div className="flex gap-2">
                 <Button onClick={startBulkSend} disabled={bulkSending || !configured || !selectedColumn || !bulkTemplate || csvData.length === 0} className="self-start">
-                  {bulkSending ? `Enviando... (${bulkProgress.sent}/${bulkProgress.total})` : "Enviar SMS Masivos"}
+                  {bulkSending ? `Enviando... (${bulkProgress.sent + bulkProgress.fallidos}/${bulkProgress.total})` : "Enviar SMS Masivos"}
                 </Button>
-                {bulkSending && <Button variant="outline" size="sm" onClick={() => { cancelRef.current = true; toast.info("Cancelando..."); }} className="self-start">Cancelar</Button>}
+                {bulkSending && <Button variant="outline" size="sm" onClick={() => { cancelRef.current = true; toast.info("Cancelando tras el envío en curso..."); }} className="self-start">Cancelar</Button>}
               </div>
+
+              {bulkReport && (
+                <div className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-xs">
+                  <p className="font-medium text-foreground">
+                    {bulkReport.cancelado ? "Envío cancelado" : "Resultado del envío"}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {bulkReport.enviados} enviados · {bulkReport.fallidos} fallidos · {bulkReport.omitidos} omitidos (inválidos o repetidos)
+                  </p>
+                </div>
+              )}
+
+              {bulkErrors.length > 0 && (
+                <div className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs">
+                  <p className="font-medium text-destructive">Destinatarios con problema ({bulkErrors.length})</p>
+                  <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
+                    {bulkErrors.map((err, i) => (
+                      <li key={i}>
+                        <span className="font-mono text-foreground">{err.raw || "(vacío)"}</span>: {err.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
 

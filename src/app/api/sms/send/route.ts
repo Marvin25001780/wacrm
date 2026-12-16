@@ -4,6 +4,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { loadSmsConfig } from '@/lib/sms/config'
 import { textbeeSendSms } from '@/lib/sms/textbee'
 import { recordOutboundSms, extractGatewayMessageId } from '@/lib/sms/persist'
+import { toSmsE164 } from '@/lib/sms/phone'
 
 /**
  * POST /api/sms/send
@@ -11,6 +12,12 @@ import { recordOutboundSms, extractGatewayMessageId } from '@/lib/sms/persist'
  * Sends a single SMS through the account's configured textbee device.
  * Credentials are loaded and decrypted server-side — the client never
  * sends (or sees) them.
+ *
+ * Two ways to target the message:
+ *   - `{ to, message }`              envío rápido (ficha del deudor / SMS)
+ *   - `{ conversation_id, message }` responder dentro de un hilo SMS de
+ *                                    la bandeja (el teléfono sale del
+ *                                    contacto del hilo, no del cliente)
  */
 export async function POST(request: Request) {
   try {
@@ -24,12 +31,66 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
     }
 
-    const to = typeof body.to === 'string' ? body.to.trim() : ''
     const message = typeof body.message === 'string' ? body.message.trim() : ''
+    const conversationId =
+      typeof body.conversation_id === 'string' ? body.conversation_id.trim() : ''
+    const replyToMessageId =
+      typeof body.reply_to_message_id === 'string'
+        ? body.reply_to_message_id.trim()
+        : ''
 
-    if (!to || !message) {
+    if (!message) {
       return NextResponse.json(
-        { error: 'to and message are required' },
+        { error: 'El mensaje no puede estar vacío.' },
+        { status: 400 },
+      )
+    }
+
+    // Hilo de la bandeja: el destinatario se lee del contacto, así el
+    // cliente no puede enviar a otro número metiéndose en un hilo ajeno.
+    let to =
+      typeof body.to === 'string' ? toSmsE164(body.to) : null
+
+    if (conversationId) {
+      const { data: conversation, error: convError } = await supabase
+        .from('conversations')
+        .select('id, account_id, channel, contact:contacts(phone)')
+        .eq('id', conversationId)
+        .eq('account_id', accountId)
+        .maybeSingle()
+
+      if (convError || !conversation) {
+        return NextResponse.json(
+          { error: 'Conversación no encontrada.' },
+          { status: 404 },
+        )
+      }
+      if (conversation.channel !== 'sms') {
+        return NextResponse.json(
+          { error: 'Esa conversación no es de SMS.' },
+          { status: 400 },
+        )
+      }
+
+      const contact = conversation.contact as { phone?: string | null } | null
+      to = toSmsE164(contact?.phone ?? null)
+      if (!to) {
+        return NextResponse.json(
+          {
+            error:
+              'El contacto del hilo no tiene un teléfono válido para SMS. Corrígelo en la ficha.',
+          },
+          { status: 400 },
+        )
+      }
+    }
+
+    if (!to) {
+      return NextResponse.json(
+        {
+          error:
+            'Escribe un destinatario válido o abre el hilo SMS del contacto. Ejemplo: +58 414 1234567.',
+        },
         { status: 400 },
       )
     }
@@ -48,8 +109,11 @@ export async function POST(request: Request) {
     const result = await textbeeSendSms(config.deviceId, config.apiKey, to, message)
     if (!result.ok) {
       console.error('sms send error:', result.status, result.error)
+      // El texto del gateway es útil para el agente (dispositivo apagado,
+      // sin saldo, SIM sin servicio); no se inventa un "enviado".
+      const detail = result.error ? ` ${result.error}` : ''
       return NextResponse.json(
-        { error: 'Failed to send SMS. Check your textbee credentials.' },
+        { error: `No se pudo enviar el SMS.${detail}` },
         { status: 502 },
       )
     }
@@ -65,6 +129,10 @@ export async function POST(request: Request) {
         to,
         message,
         extractGatewayMessageId(result.data),
+        {
+          conversationId: conversationId || null,
+          replyToMessageId: replyToMessageId || null,
+        },
       )
     } catch (persistErr) {
       console.error(
@@ -73,7 +141,7 @@ export async function POST(request: Request) {
       )
     }
 
-    return NextResponse.json({ success: true, data: result.data })
+    return NextResponse.json({ success: true, to, data: result.data })
   } catch (err) {
     return toErrorResponse(err)
   }

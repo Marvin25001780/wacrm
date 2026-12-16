@@ -72,6 +72,7 @@ import {
 import { useTelephony } from "@/components/telephony/telephony-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useSmsDrain } from "@/hooks/use-sms-drain";
 import {
   DEFAULT_RESPONSE_SLA_MINUTES,
   normalizeSlaMinutes,
@@ -162,7 +163,7 @@ interface DayMetrics {
   recovered: number;
 }
 
-type CockpitTab = "whatsapp" | "credits" | "history";
+type CockpitTab = "whatsapp" | "sms" | "credits" | "history";
 
 export default function ConsolaCobranzaPage() {
   const supabase = createClient();
@@ -180,6 +181,10 @@ export default function ConsolaCobranzaPage() {
     hangup,
     toggleMute,
   } = useTelephony();
+
+  // Respuestas SMS: sin esto solo llegaban si alguien tenía abierta la
+  // página de SMS. Idempotente y compartido con la bandeja.
+  useSmsDrain();
 
   // ---- Cola ----
   const [scope, setScope] = useState<QueueScope>("mine");
@@ -216,7 +221,7 @@ export default function ConsolaCobranzaPage() {
   /** Se incrementa al pulsar WhatsApp para abrir/crear el hilo real. */
   const [chatOpenSignal, setChatOpenSignal] = useState(0);
   const [selectedCreditId, setSelectedCreditId] = useState<string | null>(null);
-  const [outbound, setOutbound] = useState<"sms" | "email" | null>(null);
+  const [outbound, setOutbound] = useState<"email" | null>(null);
 
   // ---- Jornada ----
   const [dayMetrics, setDayMetrics] = useState<DayMetrics | null>(null);
@@ -548,6 +553,17 @@ export default function ConsolaCobranzaPage() {
 
   function openWhatsapp() {
     setActiveTab("whatsapp");
+    setChatOpenSignal((signal) => signal + 1);
+  }
+
+  /**
+   * SMS vive en la misma bandeja que WhatsApp: el tab abre el hilo real
+   * del contacto (o lo crea si aún no existe) y se responde con el mismo
+   * compositor. Antes solo había un diálogo de envío rápido y el hilo
+   * SMS no se podía abrir desde la consola.
+   */
+  function openSms() {
+    setActiveTab("sms");
     setChatOpenSignal((signal) => signal + 1);
   }
 
@@ -1110,9 +1126,9 @@ export default function ConsolaCobranzaPage() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => setOutbound("sms")}
+                      onClick={openSms}
                       disabled={!selected.phone_primary}
-                      title="Enviar un SMS por la línea del negocio"
+                      title="Abrir el hilo SMS del deudor en la bandeja"
                     >
                       <MessageSquare className="mr-2 h-4 w-4" />
                       SMS
@@ -1179,9 +1195,21 @@ export default function ConsolaCobranzaPage() {
                 <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 pt-1">
                   <CockpitTabButton
                     active={activeTab === "whatsapp"}
-                    onClick={() => setActiveTab("whatsapp")}
+                    onClick={() => {
+                      setActiveTab("whatsapp");
+                      setChatOpenSignal(0);
+                    }}
                     icon={MessageCircle}
-                    label="WhatsApp & Gestión"
+                    label="WhatsApp"
+                  />
+                  <CockpitTabButton
+                    active={activeTab === "sms"}
+                    onClick={() => {
+                      setActiveTab("sms");
+                      setChatOpenSignal(0);
+                    }}
+                    icon={MessageSquare}
+                    label="SMS"
                   />
                   <CockpitTabButton
                     active={activeTab === "credits"}
@@ -1200,11 +1228,21 @@ export default function ConsolaCobranzaPage() {
                 <div className="p-3">
                   {activeTab === "whatsapp" ? (
                     <DebtorChat
-                      key={selected.debtor_id}
+                      key={`${selected.debtor_id}-whatsapp`}
                       debtorId={selected.debtor_id}
                       debtorName={selected.name}
+                      channel="whatsapp"
                       openSignal={chatOpenSignal}
                       onSent={() => setActionChannel("whatsapp")}
+                    />
+                  ) : activeTab === "sms" ? (
+                    <DebtorChat
+                      key={`${selected.debtor_id}-sms`}
+                      debtorId={selected.debtor_id}
+                      debtorName={selected.name}
+                      channel="sms"
+                      openSignal={chatOpenSignal}
+                      onSent={() => setActionChannel("sms")}
                     />
                   ) : activeTab === "credits" ? (
                     <CreditsTab

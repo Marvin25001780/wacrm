@@ -741,6 +741,7 @@ export function MessageThread({
 
   const isWhatsappChannel =
     !conversation?.channel || conversation.channel === "whatsapp";
+  const isSmsChannel = conversation?.channel === "sms";
 
   // "Capturar foto de perfil" — re-ejecuta el sync de avatar del
   // contacto (Evolution para WhatsApp, Graph API para IG/FB).
@@ -1444,6 +1445,7 @@ export function MessageThread({
         conversationId={conversation.id}
         sessionExpired={isWhatsappChannel ? sessionInfo.expired : false}
         hideTemplates={!isWhatsappChannel}
+        allowMedia={!isSmsChannel}
         onSend={handleSend}
         onSendMedia={handleSendMedia}
         onOpenTemplates={handleOpenTemplates}

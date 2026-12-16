@@ -104,6 +104,9 @@ interface MessageComposerProps {
   /** Ocultar el botón de plantillas y el banner de sesión (canales que
    *  no son WhatsApp: SMS/IG/FB no admiten plantillas Meta). */
   hideTemplates?: boolean;
+  /** El canal solo admite texto (SMS): se oculta el menú de adjuntos y
+   *  la nota de voz en vez de dejar que el envío falle en el servidor. */
+  allowMedia?: boolean;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
 }
@@ -126,6 +129,7 @@ export function MessageComposer({
   onSendMedia,
   onOpenTemplates,
   hideTemplates = false,
+  allowMedia = true,
   replyTo,
   onClearReply,
 }: MessageComposerProps) {
@@ -583,6 +587,7 @@ export function MessageComposer({
       ) : (
         <div className="flex items-end gap-2">
           {/* Attach menu — photo / video / document / voice. */}
+          {allowMedia && (
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled || busy}
@@ -620,6 +625,7 @@ export function MessageComposer({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
 
           {!hideTemplates && (
             <GatedButton

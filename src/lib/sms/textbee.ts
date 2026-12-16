@@ -6,14 +6,20 @@
  * reaches the browser.
  */
 
+import { normalizeSmsPhone } from './phone'
+
 export const TEXTBEE_API =
   'https://api.textbee.dev/api/v1/gateway/devices'
 
-/** Normalise a phone number to E.164-ish form (Venezuela `58` default). */
+/**
+ * Normalise a phone number to E.164 (Venezuela `58` default).
+ *
+ * Kept as a named export because the SMS persistence and older callers
+ * import it; the actual rules live in `./phone`, which also accepts the
+ * local `0414…` / `414…` forms that used to be rejected.
+ */
 export function formatPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '')
-  if (digits.startsWith('58') && digits.length >= 11) return `+${digits}`
-  return phone.startsWith('+') ? phone : `+${digits}`
+  return normalizeSmsPhone(phone)
 }
 
 export type TextbeeResult<T = unknown> =

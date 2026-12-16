@@ -55,7 +55,7 @@ function asString(value: unknown): string {
  * same rule the WhatsApp webhook uses — so an SMS to a number that
  * already has a WhatsApp thread lands in that thread.
  */
-async function resolveConversation(
+export async function resolveSmsConversation(
   db: SupabaseClient,
   accountId: string,
   userId: string,
@@ -213,8 +213,15 @@ export async function recordOutboundSms(
   to: string,
   message: string,
   gatewayId?: string | null,
+  options?: {
+    /** Hilo SMS ya resuelto por el llamador (bandeja / consola). */
+    conversationId?: string | null
+    replyToMessageId?: string | null
+  },
 ): Promise<void> {
-  const { conversationId } = await resolveConversation(db, accountId, userId, to)
+  const conversationId = options?.conversationId
+    ? options.conversationId
+    : (await resolveSmsConversation(db, accountId, userId, to)).conversationId
   const now = new Date().toISOString()
 
   const { error } = await db.from('messages').insert({
@@ -226,6 +233,7 @@ export async function recordOutboundSms(
     message_id: gatewayId ?? null,
     status: 'sent',
     channel: 'sms',
+    reply_to_message_id: options?.replyToMessageId ?? null,
   })
   if (error) {
     console.error('[sms/persist] outbound insert error:', error)
@@ -262,7 +270,7 @@ export async function recordInboundSms(
     if (dup) return null
   }
 
-  const { conversationId, contactId } = await resolveConversation(
+  const { conversationId, contactId } = await resolveSmsConversation(
     db,
     accountId,
     userId,

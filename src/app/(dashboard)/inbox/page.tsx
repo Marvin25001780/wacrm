@@ -9,6 +9,7 @@ import {
 } from "@/lib/inbox/conversations";
 import type { Conversation, Message, Contact, ConversationStatus, MessageChannel } from "@/types";
 import { useRealtime } from "@/hooks/use-realtime";
+import { useSmsDrain } from "@/hooks/use-sms-drain";
 import { ConversationList } from "@/components/inbox/conversation-list";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
@@ -95,6 +96,14 @@ export default function InboxPage() {
   // hydrateConversation; the dedupe here keeps it at one refetch per
   // new conversation even when both events arrive within milliseconds.
   const hydratingConvIdsRef = useRef<Set<string>>(new Set());
+
+  /**
+   * SMS entrantes: textbee no empuja nada por sí solo, así que la
+   * bandeja drena sus mensajes nuevos mientras está abierta. Sin esto,
+   * una respuesta a un SMS solo aparecía si el agente tenía abierta la
+   * página de SMS (que era la única que llamaba al gateway).
+   */
+  useSmsDrain();
 
   /**
    * Synchronous mirror of the conversation ids currently in `conversations`

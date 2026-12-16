@@ -21,6 +21,7 @@ import {
 import { MessageThread } from "@/components/inbox/message-thread";
 import { Button } from "@/components/ui/button";
 import { useRealtime } from "@/hooks/use-realtime";
+import { isValidSmsPhone, normalizeSmsPhone } from "@/lib/sms/phone";
 import type { CollectionWhatsappTarget } from "@/lib/collections/whatsapp";
 import { cn } from "@/lib/utils";
 import type {
@@ -33,6 +34,8 @@ import type {
 interface DebtorChatProps {
   debtorId: string;
   debtorName: string;
+  /** Canal del hilo que muestra la consola (WhatsApp o SMS). */
+  channel?: "whatsapp" | "sms";
   /**
    * Se incrementa cuando el agente pulsa el botón WhatsApp de la
    * ficha. Si el hilo todavía no existe, se crea en ese momento; no
@@ -53,6 +56,7 @@ interface Payload {
 export function DebtorChat({
   debtorId,
   debtorName,
+  channel = "whatsapp",
   openSignal = 0,
   onSent,
   className,
@@ -66,7 +70,7 @@ export function DebtorChat({
   const [resyncToken, setResyncToken] = useState(0);
 
   const lastSignalRef = useRef(openSignal);
-  const lastDebtorRef = useRef<string | null>(null);
+  const lastScopeRef = useRef<string | null>(null);
 
   const load = useCallback(
     async (create: boolean) => {
@@ -75,7 +79,7 @@ export function DebtorChat({
       setError(null);
 
       try {
-        const params = new URLSearchParams({ debtor_id: debtorId });
+        const params = new URLSearchParams({ debtor_id: debtorId, channel });
         if (create) params.set("create", "1");
 
         const response = await fetch(
@@ -107,7 +111,7 @@ export function DebtorChat({
         setCreating(false);
       }
     },
-    [debtorId]
+    [debtorId, channel]
   );
 
   /**
@@ -157,14 +161,15 @@ export function DebtorChat({
     [debtorId, payload?.conversation?.id]
   );
 
-  // Carga inicial / cambio de deudor. Si el botón WhatsApp ya pidió
-  // abrir el hilo, se crea; si no, solo se busca el existente.
+  // Carga inicial / cambio de deudor o de canal. Si el botón del canal
+  // ya pidió abrir el hilo, se crea; si no, solo se busca el existente.
   useEffect(() => {
-    if (lastDebtorRef.current === debtorId) return;
-    lastDebtorRef.current = debtorId;
+    const scope = `${debtorId}:${channel}`;
+    if (lastScopeRef.current === scope) return;
+    lastScopeRef.current = scope;
     lastSignalRef.current = openSignal;
     void load(openSignal > 0);
-  }, [debtorId, load, openSignal]);
+  }, [debtorId, channel, load, openSignal]);
 
   // Pulsar WhatsApp con la pestaña ya abierta vuelve a pedir el hilo
   // (y lo crea si hace falta).
@@ -263,11 +268,17 @@ export function DebtorChat({
     );
   }
 
+  const smsPhone = normalizeSmsPhone(target.phone_e164 ?? target.phone);
+  const smsPhoneValid = channel === "sms" && isValidSmsPhone(smsPhone);
+
   const contact: Contact = conversation?.contact ?? {
     id: target.contact_id ?? "",
     user_id: "",
     account_id: target.account_id,
-    phone: target.phone_e164 ?? target.phone ?? "",
+    phone:
+      channel === "sms"
+        ? smsPhone || target.phone || ""
+        : target.phone_e164 ?? target.phone ?? "",
     name: target.display_name || debtorName,
     created_at: "",
     updated_at: "",
@@ -275,16 +286,20 @@ export function DebtorChat({
 
   return (
     <div className={cn("space-y-2", className)}>
-      {!target.whatsapp_configured ? (
+      {channel === "whatsapp" && !target.whatsapp_configured ? (
         <Banner>
           La cuenta no tiene línea de WhatsApp configurada. Ve a{" "}
           <span className="font-medium">Ajustes → WhatsApp</span> antes de
           enviar.
         </Banner>
-      ) : !target.whatsapp_connected ? (
+      ) : channel === "whatsapp" && !target.whatsapp_connected ? (
         <Banner>
           La línea figura desconectada en Ajustes → WhatsApp. El envío puede
           fallar hasta reconectarla.
+        </Banner>
+      ) : channel === "sms" && !smsPhoneValid ? (
+        <Banner>
+          El deudor no tiene un teléfono válido para SMS. Corrígelo en la ficha.
         </Banner>
       ) : null}
 
@@ -353,18 +368,19 @@ export function DebtorChat({
         <div className="rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center">
           <MessageCircle className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium text-foreground">
-            {debtorName} todavía no tiene conversación de WhatsApp.
+            {debtorName} todavía no tiene conversación de{" "}
+            {channel === "sms" ? "SMS" : "WhatsApp"}.
           </p>
           <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-            Al abrirla se crea el hilo en la bandeja de entrada. El primer
-            mensaje debe salir como plantilla aprobada; después podrás
-            responder con texto libre dentro de la ventana de 24 h.
+            {channel === "sms"
+              ? "Al abrirla se crea el hilo SMS en la bandeja de entrada. Desde ahí puedes escribirle y ver sus respuestas."
+              : "Al abrirla se crea el hilo en la bandeja de entrada. El primer mensaje debe salir como plantilla aprobada; después podrás responder con texto libre dentro de la ventana de 24 h."}
           </p>
           <Button
             type="button"
             className="mt-4"
             onClick={() => void load(true)}
-            disabled={creating || !target.phone_e164}
+            disabled={creating || (channel === "sms" ? !smsPhoneValid : !target.phone_e164)}
           >
             {creating ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -373,7 +389,7 @@ export function DebtorChat({
             )}
             Abrir conversación
           </Button>
-          {!target.phone_e164 ? (
+          {channel === "whatsapp" && !target.phone_e164 ? (
             <p className="mt-2 text-xs text-amber-300">
               El deudor no tiene un teléfono válido para WhatsApp.
             </p>

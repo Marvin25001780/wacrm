@@ -7,6 +7,8 @@ import {
 } from '@/lib/inbox/conversations';
 import { SendMessageError } from '@/lib/whatsapp/send-message';
 import { resolveConversationByPhone } from '@/lib/whatsapp/resolve-conversation';
+import { isValidSmsPhone, normalizeSmsPhone } from '@/lib/sms/phone';
+import { resolveSmsConversation } from '@/lib/sms/persist';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /**
@@ -32,6 +34,10 @@ export async function GET(request: Request) {
     const debtorId = url.searchParams.get('debtor_id');
     const create = url.searchParams.get('create') === '1';
     const conversationParam = url.searchParams.get('conversation_id');
+    // La consola reutiliza la misma bandeja para responder SMS. Solo
+    // SMS y WhatsApp tienen envío propio desde aquí; el resto de canales
+    // se siguen abriendo por `conversation_id`.
+    const channel = url.searchParams.get('channel') === 'sms' ? 'sms' : 'whatsapp';
 
     if (!debtorId || !isUuid(debtorId)) {
       return NextResponse.json(
@@ -105,9 +111,103 @@ export async function GET(request: Request) {
       return NextResponse.json({ target, conversation: selected });
     }
 
-    let conversationId = target.conversation_id;
+    let conversationId: string | null = target.conversation_id;
 
-    if (!conversationId && create) {
+    // SMS: el hilo es (contacto + canal), no el de WhatsApp. Se busca el
+    // existente y solo se crea si el agente lo pidió explícitamente.
+    if (channel === 'sms') {
+      conversationId = null;
+      const smsPhone = normalizeSmsPhone(target.phone_e164 ?? target.phone);
+      const smsValid = isValidSmsPhone(smsPhone);
+      const invalidPhoneResponse = () =>
+        NextResponse.json(
+          {
+            error:
+              'El deudor no tiene un teléfono válido para SMS. Corrige el número en la ficha.',
+          },
+          { status: 400 }
+        );
+
+      if (target.contact_id) {
+        const { data: existing } = await ctx.supabase
+          .from('conversations')
+          .select('id')
+          .eq('account_id', ctx.accountId)
+          .eq('contact_id', target.contact_id)
+          .eq('channel', 'sms')
+          .maybeSingle();
+        conversationId = (existing?.id as string | undefined) ?? null;
+
+        if (!conversationId && create) {
+          if (!smsValid) return invalidPhoneResponse();
+
+          const { data: created, error: createErr } = await ctx.supabase
+            .from('conversations')
+            .insert({
+              account_id: ctx.accountId,
+              user_id: ctx.userId,
+              contact_id: target.contact_id,
+              channel: 'sms',
+              external_contact_id: smsPhone,
+            })
+            .select('id')
+            .single();
+
+          if (createErr || !created) {
+            // Carrera con otra pestaña que acaba de abrir el mismo hilo.
+            const { data: raced } = await ctx.supabase
+              .from('conversations')
+              .select('id')
+              .eq('account_id', ctx.accountId)
+              .eq('contact_id', target.contact_id)
+              .eq('channel', 'sms')
+              .maybeSingle();
+            if (!raced?.id) {
+              console.error(
+                '[cobranza/whatsapp/chat] sms conversation create',
+                createErr?.message
+              );
+              return NextResponse.json(
+                { error: 'No se pudo abrir el hilo de SMS.' },
+                { status: 500 }
+              );
+            }
+            conversationId = raced.id as string;
+          } else {
+            conversationId = created.id as string;
+          }
+        }
+      } else if (create) {
+        // El deudor aún no tiene contacto vinculado: se resuelve (o crea)
+        // el contacto por su teléfono igual que hace el webhook SMS y se
+        // enlaza al deudor para que el hilo quede compartido con la bandeja.
+        if (!smsValid) return invalidPhoneResponse();
+        try {
+          const resolved = await resolveSmsConversation(
+            ctx.supabase,
+            ctx.accountId,
+            ctx.userId,
+            smsPhone,
+            target.display_name
+          );
+          await ctx.supabase
+            .from('collection_debtors')
+            .update({ contact_id: resolved.contactId })
+            .eq('id', debtorId)
+            .eq('account_id', ctx.accountId);
+          conversationId = resolved.conversationId;
+        } catch (err) {
+          console.error(
+            '[cobranza/whatsapp/chat] sms resolve',
+            err instanceof Error ? err.message : err
+          );
+          return NextResponse.json(
+            { error: 'No se pudo abrir el hilo de SMS.' },
+            { status: 500 }
+          );
+        }
+      }
+    } else if (!conversationId && create) {
       if (!target.phone_e164) {
         return NextResponse.json(
           {
