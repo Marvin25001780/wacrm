@@ -28,6 +28,17 @@ describe("normalizeSmsPhone", () => {
 
   it("trata 00 como prefijo internacional", () => {
     expect(normalizeSmsPhone("00584141234567")).toBe("+584141234567");
+    expect(normalizeSmsPhone("+00584141234567")).toBe("+584141234567");
+  });
+
+  it("corrige números guardados con + y 0 de trunk (p. ej. +04222433946)", () => {
+    expect(normalizeSmsPhone("+04222433946")).toBe("+584222433946");
+    expect(normalizeSmsPhone("+0414-123.4567")).toBe("+584141234567");
+  });
+
+  it("quita el 0 de trunk cuando el número trae 58 y luego 0", () => {
+    expect(normalizeSmsPhone("+58 0414 1234567")).toBe("+584141234567");
+    expect(normalizeSmsPhone("5804141234567")).toBe("+584141234567");
   });
 
   it("no toca números de otros países con +", () => {

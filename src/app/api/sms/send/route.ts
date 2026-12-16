@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     if (conversationId) {
       const { data: conversation, error: convError } = await supabase
         .from('conversations')
-        .select('id, account_id, channel, contact:contacts(phone)')
+        .select('id, account_id, channel, external_contact_id, contact:contacts(phone)')
         .eq('id', conversationId)
         .eq('account_id', accountId)
         .maybeSingle()
@@ -73,12 +73,20 @@ export async function POST(request: Request) {
       }
 
       const contact = conversation.contact as { phone?: string | null } | null
-      to = toSmsE164(contact?.phone ?? null)
+      to =
+        toSmsE164(contact?.phone ?? null) ??
+        toSmsE164(
+          typeof conversation.external_contact_id === 'string'
+            ? conversation.external_contact_id
+            : null,
+        )
       if (!to) {
+        const shown = contact?.phone || conversation.external_contact_id
         return NextResponse.json(
           {
-            error:
-              'El contacto del hilo no tiene un teléfono válido para SMS. Corrígelo en la ficha.',
+            error: shown
+              ? `El teléfono del contacto (${shown}) no es válido para SMS. Corrígelo en la ficha.`
+              : 'El contacto del hilo no tiene un teléfono válido para SMS. Corrígelo en la ficha.',
           },
           { status: 400 },
         )

@@ -23,12 +23,14 @@ export function smsDigits(value: string | null | undefined): string {
  * Normaliza a E.164 (`+<dígitos>`). Devuelve "" cuando no hay dígitos.
  *
  * Reglas, en orden:
- *   "+..."            se respeta tal cual
- *   "00..."           se trata como prefijo internacional
- *   "58..." (11+)     ya trae país
- *   "0..." (10+)      se quita el 0 de trunk y se antepone el país
- *   "414..." (10)     número local sin país
- *   resto             se antepone "+" a los dígitos
+ *   "00..."            se trata como prefijo internacional
+ *   "58..."            ya trae país; si sigue un 0 de trunk se quita
+ *   "+..."             se respeta, salvo el caso mal formado "+0…"
+ *                      (contactos guardados como "+0422…"), que se
+ *                      trata como local con trunk
+ *   "0..."             se quita el 0 de trunk y se antepone el país
+ *   "414..." (10)      número local sin país
+ *   resto              se antepone "+" a los dígitos
  */
 export function normalizeSmsPhone(
   phone: string | null | undefined,
@@ -37,23 +39,25 @@ export function normalizeSmsPhone(
   const raw = (phone ?? "").trim();
   if (!raw) return "";
 
-  const hasPlus = raw.startsWith("+");
   let digits = smsDigits(raw);
   if (!digits) return "";
 
-  if (hasPlus) return `+${digits}`;
-
   if (digits.startsWith("00")) {
     digits = digits.replace(/^0+/, "");
-    return digits ? `+${digits}` : "";
   }
+  if (!digits) return "";
 
-  if (digits.startsWith(countryCode) && digits.length >= countryCode.length + 9) {
-    return `+${digits}`;
+  if (digits.startsWith(countryCode)) {
+    const rest = digits.slice(countryCode.length);
+    if (rest.startsWith("0")) {
+      const withoutTrunk = rest.replace(/^0+/, "");
+      if (withoutTrunk.length >= 9) return `+${countryCode}${withoutTrunk}`;
+    }
+    if (rest.length >= 9) return `+${countryCode}${rest}`;
   }
 
   if (digits.startsWith("0")) {
-    const withoutTrunk = digits.slice(1);
+    const withoutTrunk = digits.replace(/^0+/, "");
     if (withoutTrunk.length >= 9) return `+${countryCode}${withoutTrunk}`;
     return `+${digits}`;
   }

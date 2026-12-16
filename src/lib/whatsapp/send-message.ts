@@ -318,6 +318,10 @@ export async function sendMessageToConversation(
     return sendSmsMessage(db, accountId, {
       conversationId,
       contact,
+      fallbackPhone:
+        typeof conversation.external_contact_id === 'string'
+          ? conversation.external_contact_id
+          : null,
       messageType,
       contentText,
       senderId,
@@ -1121,6 +1125,7 @@ async function sendSmsMessage(
   params: {
     conversationId: string;
     contact: { id: string; phone: string | null } | null;
+    fallbackPhone?: string | null;
     messageType: string;
     contentText?: string | null;
     senderId?: string | null;
@@ -1131,6 +1136,7 @@ async function sendSmsMessage(
   const {
     conversationId,
     contact,
+    fallbackPhone,
     messageType,
     contentText,
     senderId,
@@ -1162,11 +1168,12 @@ async function sendSmsMessage(
     );
   }
 
-  const smsPhone = toSmsE164(contact.phone);
+  const smsPhone = toSmsE164(contact?.phone) ?? toSmsE164(fallbackPhone);
   if (!smsPhone) {
+    const shown = contact?.phone || fallbackPhone || 'sin teléfono';
     throw new SendMessageError(
       'bad_request',
-      'El teléfono del contacto no es válido para SMS. Corrígelo en la ficha (ej. +58 414 1234567).',
+      `El teléfono del contacto (${shown}) no es válido para SMS. Corrígelo en la ficha (ej. +58 414 1234567).`,
       400
     );
   }
