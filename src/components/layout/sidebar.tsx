@@ -178,6 +178,9 @@ function NavLeaf({
   return <li>{content}</li>;
 }
 
+/** Prefijo de localStorage para recordar qué grupos del menú están abiertos. */
+const GROUP_STATE_PREFIX = "sidebar-group-open:";
+
 function NavGroup({
   item,
   pathname,
@@ -190,9 +193,37 @@ function NavGroup({
   const hasActiveChild = item.children?.some((child) =>
     isNavActive(pathname, child.href, child.exact),
   );
-  const [expanded, setExpanded] = useState(
-    () => item.defaultOpen || isNavActive(pathname, item.href) || !!hasActiveChild,
-  );
+  const [expanded, setExpanded] = useState(() => {
+    // El estado abierto/cerrado que el usuario elige se recuerda entre
+    // recargas: antes «Cobranza» volvía a abrirse siempre al recargar
+    // aunque se hubiera contraído. Sin valor guardado se usa el criterio
+    // original (grupo abierto por defecto o con la ruta activa dentro).
+    try {
+      const saved = window.localStorage.getItem(
+        `${GROUP_STATE_PREFIX}${item.href}`,
+      );
+      if (saved === "true" || saved === "false") return saved === "true";
+    } catch {
+      // localStorage bloqueado: seguimos con el criterio original.
+    }
+    return (
+      item.defaultOpen || isNavActive(pathname, item.href) || !!hasActiveChild
+    );
+  });
+  const toggleExpanded = () => {
+    setExpanded((v) => {
+      const next = !v;
+      try {
+        window.localStorage.setItem(
+          `${GROUP_STATE_PREFIX}${item.href}`,
+          String(next),
+        );
+      } catch {
+        // Sin persistencia el botón sigue funcionando en la sesión.
+      }
+      return next;
+    });
+  };
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const parentActive = isNavActive(pathname, item.href);
   const Icon = item.icon;
@@ -285,7 +316,7 @@ function NavGroup({
         </Link>
         <button
           type="button"
-          onClick={() => setExpanded((v) => !v)}
+          onClick={toggleExpanded}
           aria-label={expanded ? "Contraer menú" : "Expandir menú"}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:h-9 lg:w-9"
         >
