@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 /**
@@ -47,6 +48,41 @@ async function requireOwnership(
   return { ok: true, userId: user.id, supabase }
 }
 
+/**
+ * Same as `requireOwnership`, plus the `agent+` role gate needed by the
+ * mutating handlers. PUT/DELETE below write through the service-role
+ * client (bypassing RLS), so without this a `viewer` could edit or
+ * delete account flows by calling the API directly.
+ */
+async function requireEditableFlow(flowId: string): Promise<
+  | {
+      ok: true
+      userId: string
+      supabase: Awaited<ReturnType<typeof createClient>>
+    }
+  | { ok: false; status: number; body: { error: string } }
+> {
+  let ctx
+  try {
+    ctx = await requireRole('agent')
+  } catch (err) {
+    const res = toErrorResponse(err)
+    const body = (await res.json().catch(() => ({ error: 'Forbidden' }))) as {
+      error: string
+    }
+    return { ok: false, status: res.status, body }
+  }
+  const { data: flow } = await ctx.supabase
+    .from('flows')
+    .select('id')
+    .eq('id', flowId)
+    .maybeSingle()
+  if (!flow) {
+    return { ok: false, status: 404, body: { error: 'Not found' } }
+  }
+  return { ok: true, userId: ctx.userId, supabase: ctx.supabase }
+}
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
@@ -91,7 +127,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params
-  const guard = await requireOwnership(id)
+  const guard = await requireEditableFlow(id)
   if (!guard.ok) return NextResponse.json(guard.body, { status: guard.status })
 
   const body = (await request.json().catch(() => null)) as PutBody | null
@@ -177,7 +213,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params
-  const guard = await requireOwnership(id)
+  const guard = await requireEditableFlow(id)
   if (!guard.ok) return NextResponse.json(guard.body, { status: guard.status })
 
   // CASCADE on flow_nodes / flow_runs / flow_run_events handles the

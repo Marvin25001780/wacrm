@@ -1,35 +1,32 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  try {
+    const { id } = await params
+    const { accountId, userId } = await requireRole('agent')
 
-  const admin = supabaseAdmin()
-  const { data: original, error: origErr } = await admin
-    .from('automations')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', user.id)
-    .maybeSingle()
-  if (origErr) return NextResponse.json({ error: origErr.message }, { status: 500 })
-  if (!original) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const admin = supabaseAdmin()
+    const { data: original, error: origErr } = await admin
+      .from('automations')
+      .select('*')
+      .eq('id', id)
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (origErr) return NextResponse.json({ error: origErr.message }, { status: 500 })
+    if (!original) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const { data: copy, error: copyErr } = await admin
-    .from('automations')
-    .insert({
-      // Clone into the same account as the original. account_id is NOT
-      // NULL post-017, so the INSERT fails the constraint without it.
-      account_id: original.account_id,
-      user_id: user.id,
+    const { data: copy, error: copyErr } = await admin
+      .from('automations')
+      .insert({
+        // Clone into the same account as the original. account_id is NOT
+        // NULL post-017, so the INSERT fails the constraint without it.
+        account_id: original.account_id,
+        user_id: userId,
       name: `${original.name} (Copy)`,
       description: original.description,
       trigger_type: original.trigger_type,
@@ -71,5 +68,8 @@ export async function POST(
     if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 })
   }
 
-  return NextResponse.json({ automation: copy }, { status: 201 })
+    return NextResponse.json({ automation: copy }, { status: 201 })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
 }

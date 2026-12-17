@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 
@@ -23,12 +23,13 @@ export async function POST(
 ) {
   const { id } = await context.params
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  let ctx
+  try {
+    // Activation writes through the service-role client below, which
+    // bypasses RLS, so the `agent+` gate is enforced here.
+    ctx = await requireRole('agent')
+  } catch (err) {
+    return toErrorResponse(err)
   }
 
   const body = (await request.json().catch(() => null)) as
@@ -43,7 +44,7 @@ export async function POST(
   }
 
   // Ownership via RLS — caller's client.
-  const { data: existing } = await supabase
+  const { data: existing } = await ctx.supabase
     .from('flows')
     .select('id')
     .eq('id', id)
