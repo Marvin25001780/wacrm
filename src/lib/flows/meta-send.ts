@@ -16,6 +16,23 @@ import {
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils'
 import { supabaseAdmin } from './admin-client'
+import { persistWebchatOutboundMessage } from '@/lib/webchat/outbound'
+
+/** Canal del hilo (para desviar los envíos de webchat a su persistencia). */
+async function conversationChannel(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+  conversationId: string,
+): Promise<string> {
+  const { data } = await db
+    .from('conversations')
+    .select('channel')
+    .eq('id', conversationId)
+    .eq('account_id', accountId)
+    .maybeSingle()
+  const channel = (data as { channel?: string | null } | null)?.channel
+  return typeof channel === 'string' && channel ? channel : 'whatsapp'
+}
 
 // ------------------------------------------------------------
 // Flows-side Meta sender (interactive variants).
@@ -62,6 +79,17 @@ export async function engineSendText(
   args: SendTextEngineArgs,
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
+
+  if ((await conversationChannel(db, args.accountId, args.conversationId)) === 'webchat') {
+    const out = await persistWebchatOutboundMessage(db, {
+      accountId: args.accountId,
+      conversationId: args.conversationId,
+      senderType: 'bot',
+      contentType: 'text',
+      text: args.text,
+    })
+    return { whatsapp_message_id: out.message_id }
+  }
 
   const { data: contact, error: contactErr } = await db
     .from('contacts')
@@ -169,6 +197,18 @@ export async function engineSendMedia(
   args: SendMediaEngineArgs,
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
+
+  if ((await conversationChannel(db, args.accountId, args.conversationId)) === 'webchat') {
+    const out = await persistWebchatOutboundMessage(db, {
+      accountId: args.accountId,
+      conversationId: args.conversationId,
+      senderType: 'bot',
+      contentType: args.kind,
+      text: args.caption ?? null,
+      mediaUrl: args.link,
+    })
+    return { whatsapp_message_id: out.message_id }
+  }
 
   const { data: contact, error: contactErr } = await db
     .from('contacts')
@@ -316,6 +356,42 @@ async function sendInteractiveViaMeta(
   input: SendInput,
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
+
+  if ((await conversationChannel(db, input.accountId, input.conversationId)) === 'webchat') {
+    const payload =
+      input.kind === 'buttons'
+        ? {
+            kind: 'buttons' as const,
+            body: input.bodyText,
+            header: input.headerText,
+            footer: input.footerText,
+            buttons: input.buttons.map((b) => ({ id: b.id, title: b.title })),
+          }
+        : {
+            kind: 'list' as const,
+            body: input.bodyText,
+            header: input.headerText,
+            footer: input.footerText,
+            button_label: input.buttonLabel,
+            sections: input.sections.map((s) => ({
+              title: s.title,
+              rows: s.rows.map((r) => ({
+                id: r.id,
+                title: r.title,
+                description: r.description,
+              })),
+            })),
+          }
+    const out = await persistWebchatOutboundMessage(db, {
+      accountId: input.accountId,
+      conversationId: input.conversationId,
+      senderType: 'bot',
+      contentType: 'interactive',
+      text: input.bodyText,
+      interactivePayload: payload as unknown as Record<string, unknown>,
+    })
+    return { whatsapp_message_id: out.message_id }
+  }
 
   // Scope the contact + whatsapp_config lookups by account_id —
   // same defense-in-depth rationale as automations/meta-send.ts.

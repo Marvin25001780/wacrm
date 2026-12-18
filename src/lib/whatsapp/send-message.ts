@@ -69,6 +69,7 @@ import { textbeeSendSms } from '@/lib/sms/textbee';
 import { extractGatewayMessageId } from '@/lib/sms/persist';
 import { toSmsE164 } from '@/lib/sms/phone';
 import { resolveWhatsappConfig } from '@/lib/whatsapp/config';
+import { persistWebchatOutboundMessage } from '@/lib/webchat/outbound';
 
 export const MEDIA_KINDS = ['image', 'video', 'document', 'audio'] as const;
 export const VALID_MESSAGE_TYPES = [
@@ -324,6 +325,21 @@ export async function sendMessageToConversation(
           : null,
       messageType,
       contentText,
+      senderId,
+      replyToMessageId,
+      senderType,
+    });
+  }
+
+  // Webchat: sin transporte externo; el widget hace polling de los
+  // mensajes de su sesión, así que "enviar" es persistir la fila.
+  if (conversationChannel === 'webchat') {
+    return sendWebchatMessage(db, accountId, {
+      conversationId,
+      messageType,
+      contentText,
+      mediaUrl: mediaUrl ?? null,
+      interactivePayload: interactivePayload ?? null,
       senderId,
       replyToMessageId,
       senderType,
@@ -1256,4 +1272,70 @@ async function sendSmsMessage(
   }
 
   return { messageId: messageRecord.id, whatsappMessageId: gatewayId ?? '' };
+}
+
+/**
+ * Envío saliente por Webchat: el canal es pull (el widget consulta
+ * los mensajes de su sesión), así que basta persistir la fila.
+ */
+async function sendWebchatMessage(
+  db: SupabaseClient,
+  accountId: string,
+  params: {
+    conversationId: string;
+    messageType: string;
+    contentText?: string | null;
+    mediaUrl?: string | null;
+    interactivePayload?: InteractiveMessagePayload | null;
+    senderId?: string | null;
+    replyToMessageId?: string | null;
+    senderType?: 'agent' | 'bot';
+  }
+): Promise<SendMessageResult> {
+  const {
+    conversationId,
+    messageType,
+    contentText,
+    mediaUrl,
+    interactivePayload,
+    senderId,
+    replyToMessageId,
+    senderType = 'agent',
+  } = params;
+
+  if (messageType === 'template') {
+    throw new SendMessageError(
+      'bad_request',
+      'Webchat no admite plantillas de WhatsApp.',
+      400
+    );
+  }
+
+  const contentType = (MEDIA_KINDS as readonly string[]).includes(messageType)
+    ? (messageType as 'image' | 'video' | 'document' | 'audio')
+    : messageType === 'interactive'
+      ? 'interactive'
+      : 'text';
+
+  const text =
+    contentType === 'interactive'
+      ? (contentText ?? interactivePayload?.body ?? '[Opciones]')
+      : (contentText ?? null);
+
+  const out = await persistWebchatOutboundMessage(db, {
+    accountId,
+    conversationId,
+    senderType,
+    senderId: senderId ?? null,
+    contentType,
+    text,
+    mediaUrl: mediaUrl ?? null,
+    interactivePayload:
+      contentType === 'interactive' && interactivePayload
+        ? (interactivePayload as unknown as Record<string, unknown>)
+        : null,
+    replyToMessageId: replyToMessageId ?? null,
+  });
+
+  return { messageId: out.id, whatsappMessageId: out.message_id };
 }

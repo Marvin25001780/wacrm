@@ -1,15 +1,28 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { webchatAdmin } from '@/lib/webchat/admin-client';
 import { validateWebchatSubmission } from '@/lib/webchat/validation';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import {
+  createWebchatConversation,
+  findOrCreateWebchatContact,
+  findWebchatConversationBySession,
+  ingestWebchatInbound,
+  isWebchatSessionToken,
+  newWebchatSessionToken,
+  resolveWebchatAuthorId,
+} from '@/lib/webchat/conversation';
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
+import { ensureLeadForContactRow } from '@/lib/leads/ensure-lead';
 
 // ============================================================
 // POST /api/webchat/widget/[token]/submit  —  captura pública
 //
-// Crea un Lead (source='webchat') a nombre de la cuenta dueña del
-// widget. Público y sin sesión → usa el cliente service-role y un
-// límite por IP. El autor (`leads.user_id`, NOT NULL) es quien creó
-// el widget; si esa cuenta de usuario ya no existe, cae al dueño.
+// Crea (o reanuda) la conversación real de webchat: contacto +
+// conversación `channel='webchat'` + mensaje entrante, y dispara
+// flujos, automatizaciones y agente de IA igual que el webhook de
+// WhatsApp. Mantiene la creación del Lead (source='webchat') una
+// sola vez por conversación nueva. Público y sin sesión → cliente
+// service-role, límite por IP y sesión anónima aleatoria.
 // ============================================================
 
 const UUID_RE =
@@ -58,43 +71,108 @@ export async function POST(
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  // `leads.user_id` es NOT NULL. Preferimos al creador del widget;
-  // si se borró, usamos al dueño de la cuenta.
-  let authorId: string | null = cfg.created_by ?? null;
-  if (!authorId) {
-    const { data: owner } = await admin
-      .from('profiles')
-      .select('user_id')
-      .eq('account_id', cfg.account_id)
-      .order('account_role', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    authorId = owner?.user_id ?? null;
+  const { name, phone, email, message } = parsed.value;
+  if (!message || !message.trim()) {
+    return NextResponse.json(
+      { error: 'Escribe tu mensaje para iniciar la conversación.' },
+      { status: 400 },
+    );
   }
+
+  // `leads`/`contacts`/`conversations` exigen un `user_id` NOT NULL.
+  const authorId = await resolveWebchatAuthorId(
+    admin,
+    cfg.account_id,
+    cfg.created_by ?? null,
+  );
   if (!authorId) {
     console.error('[webchat/submit] no author for account', cfg.account_id);
     return NextResponse.json({ error: 'Error' }, { status: 500 });
   }
 
-  const { name, phone, email, message } = parsed.value;
+  try {
+    // Reanudar una sesión existente del mismo widget (si el widget
+    // conserva el token de sesión tras recargar).
+    const rawBody = raw as Record<string, unknown>;
+    const requestedSession = rawBody.session;
+    if (isWebchatSessionToken(requestedSession)) {
+      const existingConv = await findWebchatConversationBySession(
+        admin,
+        cfg.account_id,
+        requestedSession,
+      );
+      if (existingConv) {
+        await ingestWebchatInbound(
+          admin,
+          {
+            accountId: cfg.account_id,
+            authorId,
+            contactId: existingConv.contact_id,
+            contactCreated: false,
+            conversation: existingConv,
+            input: { kind: 'text', text: message },
+          },
+          { background: (task) => after(task) },
+        );
+        return NextResponse.json({
+          success: true,
+          session: requestedSession,
+        });
+      }
+    }
 
-  const { error: insErr } = await admin.from('leads').insert({
-    account_id: cfg.account_id,
-    user_id: authorId,
-    name,
-    phone,
-    email,
-    notes: message,
-    source: 'webchat',
-    status: 'new',
-    value: 0,
-    currency: 'USD',
-  });
+    const { contactId, created: contactCreated } =
+      await findOrCreateWebchatContact(admin, {
+        accountId: cfg.account_id,
+        authorId,
+        name,
+        phone,
+        email,
+      });
 
-  if (insErr) {
-    console.error('[webchat/submit] insert error:', insErr);
+    const session = newWebchatSessionToken();
+    const conversation = await createWebchatConversation(admin, {
+      accountId: cfg.account_id,
+      authorId,
+      contactId,
+      session,
+    });
+
+    // Mantener "un lead por persona": el helper canónico vincula el
+    // contacto con su lead (source='webchat') y sincroniza datos.
+    try {
+      await ensureLeadForContactRow(
+        admin,
+        cfg.account_id,
+        authorId,
+        contactId,
+        'webchat',
+      );
+    } catch (leadErr) {
+      console.error('[webchat/submit] ensure lead threw:', leadErr);
+    }
+
+    await dispatchWebhookEvent(admin, cfg.account_id, 'conversation.created', {
+      conversation_id: conversation.id,
+      contact_id: contactId,
+    });
+
+    await ingestWebchatInbound(
+      admin,
+      {
+        accountId: cfg.account_id,
+        authorId,
+        contactId,
+        contactCreated,
+        conversation,
+        input: { kind: 'text', text: message },
+      },
+      { background: (task) => after(task) },
+    );
+
+    return NextResponse.json({ success: true, session });
+  } catch (err) {
+    console.error('[webchat/submit] error:', err);
     return NextResponse.json({ error: 'Error' }, { status: 500 });
   }
-
-  return NextResponse.json({ success: true });
 }

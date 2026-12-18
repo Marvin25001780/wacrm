@@ -13,7 +13,7 @@ export async function loadAiChannelStatus(
   db: SupabaseClient,
   accountId: string,
 ): Promise<AiChannelStatus> {
-  const [whatsapp, evolution, sms, meta] = await Promise.all([
+  const [whatsapp, evolution, sms, webchat, meta] = await Promise.all([
     db
       .from('whatsapp_config')
       .select('id', { count: 'exact', head: true })
@@ -27,6 +27,11 @@ export async function loadAiChannelStatus(
     db
       .from('sms_config')
       .select('device_id, api_key')
+      .eq('account_id', accountId)
+      .maybeSingle(),
+    db
+      .from('webchat_configs')
+      .select('enabled')
       .eq('account_id', accountId)
       .maybeSingle(),
     db
@@ -44,10 +49,15 @@ export async function loadAiChannelStatus(
     | { device_id?: string | null; api_key?: string | null }
     | null
     | undefined
+  const webchatRow = webchat.data as
+    | { enabled?: boolean | null }
+    | null
+    | undefined
 
   return {
     whatsapp: (whatsapp.count ?? 0) > 0 || (evolution.count ?? 0) > 0,
     sms: Boolean(smsRow?.device_id && smsRow?.api_key),
+    webchat: webchatRow?.enabled === true,
     instagram: metaChannels.has('instagram'),
     facebook: metaChannels.has('facebook'),
   }

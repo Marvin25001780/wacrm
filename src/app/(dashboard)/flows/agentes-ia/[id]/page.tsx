@@ -128,6 +128,7 @@ export default function AiAgentEditPage() {
   const [channelStatus, setChannelStatus] = useState<AiChannelStatus>({
     whatsapp: false,
     sms: false,
+    webchat: false,
     instagram: false,
     facebook: false,
   });
@@ -182,6 +183,7 @@ export default function AiAgentEditPage() {
       setChannelStatus(json.channelStatus ?? {
         whatsapp: false,
         sms: false,
+        webchat: false,
         instagram: false,
         facebook: false,
       });

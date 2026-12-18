@@ -8,6 +8,7 @@ import {
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils'
 import { supabaseAdmin } from './admin-client'
+import { persistWebchatOutboundMessage } from '@/lib/webchat/outbound'
 
 // ------------------------------------------------------------
 // Automation-side Meta sender.
@@ -60,6 +61,31 @@ type SendInput =
 
 async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
+
+  // Webchat: el canal es pull; el envío es persistir el mensaje.
+  const { data: convRow } = await db
+    .from('conversations')
+    .select('channel')
+    .eq('id', input.conversationId)
+    .eq('account_id', input.accountId)
+    .maybeSingle()
+  const channel =
+    typeof (convRow as { channel?: unknown } | null)?.channel === 'string'
+      ? (convRow as { channel: string }).channel
+      : 'whatsapp'
+  if (channel === 'webchat') {
+    if (input.kind === 'template') {
+      throw new Error('Webchat no admite plantillas de WhatsApp')
+    }
+    const out = await persistWebchatOutboundMessage(db, {
+      accountId: input.accountId,
+      conversationId: input.conversationId,
+      senderType: 'bot',
+      contentType: 'text',
+      text: input.text,
+    })
+    return { whatsapp_message_id: out.message_id }
+  }
 
   // Scope the contact + config lookups by account_id, not user_id.
   // The engine uses the service-role client (bypassing RLS); without

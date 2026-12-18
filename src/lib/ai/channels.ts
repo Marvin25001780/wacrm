@@ -2,21 +2,21 @@
 // Canales del agente de IA.
 //
 // El agente solo responde en los canales que el usuario elige al
-// activarlo. En esta primera versión son cuatro canales con envío
-// conversacional real:
+// activarlo. Son canales con envío conversacional real:
 //   - whatsapp  (Meta Cloud API o Evolution)
 //   - sms       (textbee)
+//   - webchat   (widget público; el visitante consulta por polling)
 //   - instagram (Meta Send API)
 //   - facebook  (Meta Send API)
 //
-// Email no tiene integración conversacional, webchat es captación de
-// leads y TikTok no puede enviar DMs sin acceso partner; por eso no
-// aparecen aquí.
+// Email no tiene integración conversacional y TikTok no puede enviar
+// DMs sin acceso partner; por eso no aparecen aquí.
 // ============================================================
 
 export const AI_AGENT_CHANNELS = [
   'whatsapp',
   'sms',
+  'webchat',
   'instagram',
   'facebook',
 ] as const
@@ -26,6 +26,7 @@ export type AiAgentChannel = (typeof AI_AGENT_CHANNELS)[number]
 export interface AiChannelStatus {
   whatsapp: boolean
   sms: boolean
+  webchat: boolean
   instagram: boolean
   facebook: boolean
 }
@@ -41,6 +42,10 @@ export const AI_AGENT_CHANNEL_META: Record<
   sms: {
     label: 'SMS',
     description: 'Responde por el gateway de SMS (textbee).',
+  },
+  webchat: {
+    label: 'Webchat',
+    description: 'Responde en el widget de webchat del sitio.',
   },
   instagram: {
     label: 'Instagram',
@@ -85,8 +90,8 @@ export function agentChannels(value: unknown): AiAgentChannel[] {
 /**
  * Canal de una conversación. `conversations.channel` puede ser nulo en
  * filas antiguas: ahí el comportamiento histórico era WhatsApp.
- * Canales fuera del catálogo (email, webchat, tiktok) devuelven null y
- * el motor no responde por ellos.
+ * Canales fuera del catálogo (email, tiktok) devuelven null y el motor
+ * no responde por ellos.
  */
 export function normalizeConversationChannel(
   value: unknown,

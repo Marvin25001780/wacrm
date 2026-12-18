@@ -38,7 +38,12 @@ describe('canales del agente de IA', () => {
     expect(normalizeConversationChannel(null)).toBe('whatsapp')
     expect(normalizeConversationChannel('whatsapp')).toBe('whatsapp')
     expect(normalizeConversationChannel('facebook')).toBe('facebook')
-    expect(normalizeConversationChannel('webchat')).toBeNull()
+    expect(normalizeConversationChannel('webchat')).toBe('webchat')
     expect(normalizeConversationChannel('tiktok')).toBeNull()
+  })
+
+  it('el agente responde en webchat solo si lo tiene marcado', () => {
+    expect(agentRespondsOn({ channels: ['whatsapp', 'webchat'] }, 'webchat')).toBe(true)
+    expect(agentRespondsOn({ channels: ['whatsapp'] }, 'webchat')).toBe(false)
   })
 })

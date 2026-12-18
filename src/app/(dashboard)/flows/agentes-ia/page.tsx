@@ -48,6 +48,7 @@ interface AiAgent {
 const NO_CHANNEL_STATUS: AiChannelStatus = {
   whatsapp: false,
   sms: false,
+  webchat: false,
   instagram: false,
   facebook: false,
 };

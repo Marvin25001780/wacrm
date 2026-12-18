@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   Camera,
+  Globe,
   MessageCircle,
   MessageSquare,
   Smartphone,
@@ -34,6 +35,7 @@ const CHANNEL_ICONS: Record<
 > = {
   whatsapp: MessageCircle,
   sms: Smartphone,
+  webchat: Globe,
   instagram: Camera,
   facebook: MessageSquare,
 };
