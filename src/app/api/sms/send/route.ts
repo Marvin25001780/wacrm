@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadSmsConfig } from '@/lib/sms/config'
-import { textbeeSendSms } from '@/lib/sms/textbee'
+import { sendSms } from '@/lib/sms/provider'
 import { recordOutboundSms, extractGatewayMessageId } from '@/lib/sms/persist'
 import { toSmsE164 } from '@/lib/sms/phone'
 
@@ -108,13 +108,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'SMS is not configured. An admin must add the textbee device id and API key in the SMS page settings.',
+            'SMS no está configurado. Un administrador debe conectar un proveedor en Configuración de SMS.',
         },
         { status: 400 },
       )
     }
 
-    const result = await textbeeSendSms(config.deviceId, config.apiKey, to, message)
+    const result = await sendSms(config, to, message)
     if (!result.ok) {
       console.error('sms send error:', result.status, result.error)
       // El texto del gateway es útil para el agente (dispositivo apagado,

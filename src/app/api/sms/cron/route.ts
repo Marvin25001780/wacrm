@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
-import { decrypt } from '@/lib/whatsapp/encryption'
-import { textbeeFetchReceived } from '@/lib/sms/textbee'
+import { parseSmsConfigRow, type SmsConfigRow } from '@/lib/sms/config'
+import { fetchReceivedSms } from '@/lib/sms/provider'
 import { syncInboundSms } from '@/lib/sms/persist'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
 
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   const admin = supabaseAdmin()
   const { data: configs, error } = await admin
     .from('sms_config')
-    .select('account_id, device_id, api_key')
+    .select('*')
   if (error) {
     console.error('[sms/cron] config fetch error:', error)
     return NextResponse.json({ error: 'Error' }, { status: 500 })
@@ -44,21 +44,12 @@ export async function GET(request: Request) {
   let stored = 0
   let skipped = 0
 
-  for (const cfg of configs ?? []) {
+  for (const cfg of (configs ?? []) as SmsConfigRow[]) {
     const accountId = cfg.account_id as string
-    const deviceId = cfg.device_id as string | null
-    const encryptedKey = cfg.api_key as string | null
-    if (!deviceId || !encryptedKey) continue
+    const config = parseSmsConfigRow(cfg)
+    if (!config) continue
 
-    let apiKey: string
-    try {
-      apiKey = decrypt(encryptedKey)
-    } catch {
-      // Mismatched ENCRYPTION_KEY / corrupted row — skip this account.
-      continue
-    }
-
-    const result = await textbeeFetchReceived(deviceId, apiKey)
+    const result = await fetchReceivedSms(config)
     if (!result.ok || result.data.length === 0) continue
 
     let userId: string

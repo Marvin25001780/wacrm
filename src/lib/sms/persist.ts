@@ -156,7 +156,12 @@ export function extractGatewayMessageId(data: unknown): string | null {
   const candidate = Array.isArray(inner) ? inner[0] : inner
   if (!candidate || typeof candidate !== 'object') return null
   const row = candidate as Record<string, unknown>
-  return asString(row._id) || asString(row.messageId) || null
+  return (
+    asString(row._id) ||
+    asString(row.messageId) ||
+    asString(row.id) ||
+    null
+  )
 }
 
 /**
@@ -178,7 +183,11 @@ export function extractInboundSms(raw: unknown): InboundSmsRecord | null {
   if (!phone) return null
 
   const text =
-    asString(r.message) || asString(r.body) || asString(r.text) || asString(r.content)
+    asString(r.message) ||
+    asString(r.body) ||
+    asString(r.text) ||
+    asString(r.content) ||
+    asString(r.contentPreview)
 
   const messageId =
     asString(r._id) ||

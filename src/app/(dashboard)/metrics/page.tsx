@@ -56,7 +56,7 @@ const CONVERSATION_SELECT =
 
 const CHANNEL_INTEGRATION: Record<string, string> = {
   whatsapp: "Meta Cloud API",
-  sms: "textbee",
+  sms: "SMS Gateway / TextBee",
   email: "Correo",
   webchat: "Demo Webchat",
   instagram: "Instagram",

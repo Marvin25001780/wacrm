@@ -56,7 +56,7 @@ export const CHANNEL_CATALOG: ChannelMeta[] = [
     icon: Smartphone,
     color: "text-info",
     tint: "bg-cyan-400/10",
-    hint: "Requiere conectar textbee",
+    hint: "Requiere conectar SMS Gateway for Android o TextBee",
   },
   {
     key: "email",

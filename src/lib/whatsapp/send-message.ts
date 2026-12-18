@@ -65,7 +65,7 @@ import {
   metaAttachmentType,
 } from '@/lib/channels/meta';
 import { loadSmsConfig } from '@/lib/sms/config';
-import { textbeeSendSms } from '@/lib/sms/textbee';
+import { sendSms } from '@/lib/sms/provider';
 import { extractGatewayMessageId } from '@/lib/sms/persist';
 import { toSmsE164 } from '@/lib/sms/phone';
 import { resolveWhatsappConfig } from '@/lib/whatsapp/config';
@@ -1179,7 +1179,7 @@ async function sendSmsMessage(
   if (!smsConfig) {
     throw new SendMessageError(
       'sms_not_configured',
-      'SMS no está configurado. Un administrador debe agregar el device id y API key de textbee.',
+      'SMS no está configurado. Un administrador debe conectar SMS Gateway for Android o TextBee en la página de SMS.',
       400
     );
   }
@@ -1194,9 +1194,8 @@ async function sendSmsMessage(
     );
   }
 
-  const result = await textbeeSendSms(
-    smsConfig.deviceId,
-    smsConfig.apiKey,
+  const result = await sendSms(
+    smsConfig,
     smsPhone,
     contentText ?? ''
   );

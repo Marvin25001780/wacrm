@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { loadSmsConfig } from '@/lib/sms/config'
-import { textbeeFetchReceived } from '@/lib/sms/textbee'
+import { fetchReceivedSms } from '@/lib/sms/provider'
 import { syncInboundSms, type StoredInboundSms } from '@/lib/sms/persist'
 
 export const maxDuration = 60
@@ -22,7 +22,14 @@ export async function POST() {
     const config = await loadSmsConfig(supabase, accountId)
     if (!config) return NextResponse.json({ messages: [] })
 
-    const result = await textbeeFetchReceived(config.deviceId, config.apiKey)
+    const result = await fetchReceivedSms(config)
+    if (!result.ok) {
+      console.warn(
+        '[sms/received] gateway error:',
+        result.status,
+        result.error,
+      )
+    }
     const messages = result.ok ? result.data : []
 
     let storedMessages: StoredInboundSms[] = []

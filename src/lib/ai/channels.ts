@@ -41,7 +41,7 @@ export const AI_AGENT_CHANNEL_META: Record<
   },
   sms: {
     label: 'SMS',
-    description: 'Responde por el gateway de SMS (textbee).',
+    description: 'Responde por SMS Gateway for Android o TextBee.',
   },
   webchat: {
     label: 'Webchat',

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { AiChannelStatus } from './channels'
+import { isSmsConfigRowConfigured, type SmsConfigRow } from '@/lib/sms/config'
 
 /**
  * Qué canales tiene conectados la cuenta ahora mismo.
@@ -26,7 +27,7 @@ export async function loadAiChannelStatus(
       .eq('is_active', true),
     db
       .from('sms_config')
-      .select('device_id, api_key')
+      .select('*')
       .eq('account_id', accountId)
       .maybeSingle(),
     db
@@ -45,10 +46,7 @@ export async function loadAiChannelStatus(
   const metaChannels = new Set(
     (meta.data ?? []).map((row) => (row as { channel?: string }).channel),
   )
-  const smsRow = sms.data as
-    | { device_id?: string | null; api_key?: string | null }
-    | null
-    | undefined
+  const smsRow = (sms.data ?? null) as SmsConfigRow | null
   const webchatRow = webchat.data as
     | { enabled?: boolean | null }
     | null
@@ -56,7 +54,7 @@ export async function loadAiChannelStatus(
 
   return {
     whatsapp: (whatsapp.count ?? 0) > 0 || (evolution.count ?? 0) > 0,
-    sms: Boolean(smsRow?.device_id && smsRow?.api_key),
+    sms: isSmsConfigRowConfigured(smsRow),
     webchat: webchatRow?.enabled === true,
     instagram: metaChannels.has('instagram'),
     facebook: metaChannels.has('facebook'),
