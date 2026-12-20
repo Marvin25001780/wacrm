@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
     rpcCalls: [] as { name: string; args: unknown }[],
     /** Simula una base sin migración 072 (columna del lock ausente). */
     missingLockColumn: false,
+    /** Filtro usado al reclamar el lock (`eq` con null nunca debía usarse). */
+    lockFilter: null as { op: 'eq' | 'is'; value: unknown } | null,
   },
 }))
 
@@ -42,6 +44,40 @@ function pgChain(result: unknown = null, error: unknown = null) {
     maybeSingle: () => p,          // SELECT-like terminal
     then: p.then.bind(p),          // make the chain itself thenable
     catch: p.catch.bind(p),
+  }
+  return chain
+}
+
+/**
+ * Emula el UPDATE condicional del lock como PostgREST: `eq.null` no
+ * coincide con ninguna fila; para reclamar un lock NULL hace falta `is.null`.
+ */
+function lockClaimChain() {
+  let matched = true
+  const chain = {
+    eq: (column: string, value: unknown) => {
+      if (column === 'ai_processing_at') {
+        h.state.lockFilter = { op: 'eq', value }
+        matched =
+          value !== null &&
+          value !== undefined &&
+          value === (h.state.conv?.ai_processing_at ?? null)
+      }
+      return chain
+    },
+    is: (column: string, value: unknown) => {
+      if (column === 'ai_processing_at') {
+        h.state.lockFilter = { op: 'is', value }
+        matched = (h.state.conv?.ai_processing_at ?? null) === value
+      }
+      return chain
+    },
+    select: () => chain,
+    maybeSingle: () =>
+      Promise.resolve({
+        data: matched ? { id: 'conv-1' } : null,
+        error: null,
+      }),
   }
   return chain
 }
@@ -85,7 +121,11 @@ vi.mock('./admin-client', () => ({
         update: (payload: Record<string, unknown>) => {
           h.state.updatePayload = payload
           h.state.updates.push(payload)
-          return pgChain({ id: 'locked' })
+          const isLockClaim =
+            'ai_processing_at' in payload && payload.ai_processing_at !== null
+          return isLockClaim
+            ? lockClaimChain()
+            : pgChain({ id: 'locked' })
         },
       }
     },
@@ -132,6 +172,7 @@ beforeEach(() => {
   h.state.updates = []
   h.state.rpcCalls = []
   h.state.missingLockColumn = false
+  h.state.lockFilter = null
   h.loadAiConfig.mockResolvedValue(aiConfig())
   h.loadTranscriptionConfig.mockResolvedValue({
     provider: 'openai',
@@ -220,6 +261,31 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     )
     // Un envío correcto no toca el contador del hilo.
     expect(h.state.updates.some((u) => 'ai_reply_count' in u)).toBe(false)
+  })
+
+  it('reclama el lock con IS NULL cuando el hilo aún no tiene lock', async () => {
+    // Regresión: `.eq('ai_processing_at', null)` genera `eq.null`, que
+    // PostgREST no hace coincidir con ninguna fila y bloqueaba todo reply.
+    const outcome = await dispatchInboundToAiReply(ARGS)
+
+    expect(outcome.replied).toBe(true)
+    expect(h.state.lockFilter).toEqual({ op: 'is', value: null })
+    expect(h.sendMessageToConversation).toHaveBeenCalled()
+  })
+
+  it('usa EQ con el timestamp cuando el lock anterior ya venció', async () => {
+    const stale = '2020-01-01T00:00:00.000Z'
+    h.state.conv = {
+      assigned_agent_id: null,
+      ai_reply_count: 0,
+      channel: 'whatsapp',
+      ai_processing_at: stale,
+    }
+
+    const outcome = await dispatchInboundToAiReply(ARGS)
+
+    expect(outcome.replied).toBe(true)
+    expect(h.state.lockFilter).toEqual({ op: 'eq', value: stale })
   })
 
   it('devuelve el turno cuando el envío falla', async () => {

@@ -238,15 +238,29 @@ export async function dispatchInboundToAiReply(
       }
 
       // Lock atómico optimista: dos entregas del webhook no generan dos
-      // respuestas del bot sobre el mismo mensaje.
-      const { data: locked } = await db
+      // respuestas del bot sobre el mismo mensaje. Si el hilo aún no tiene
+      // lock (NULL), PostgREST necesita `.is(...)`; `.eq(col, null)` genera
+      // `eq.null`, que no coincide con ninguna fila y bloqueaba toda respuesta.
+      const lockClaim = db
         .from('conversations')
         .update({ ai_processing_at: new Date().toISOString() })
         .eq('id', conversationId)
-        .eq('ai_processing_at', conv.ai_processing_at)
+      const lockedQuery =
+        conv.ai_processing_at != null
+          ? lockClaim.eq('ai_processing_at', conv.ai_processing_at)
+          : lockClaim.is('ai_processing_at', null)
+      const { data: locked, error: lockErr } = await lockedQuery
         .select('id')
         .maybeSingle()
-      if (!locked) return skip('processing_lock')
+      if (lockErr || !locked) {
+        if (lockErr) {
+          console.error(
+            '[ai auto-reply] lock update failed:',
+            lockErr.message,
+          )
+        }
+        return skip('processing_lock', lockErr?.message)
+      }
     }
 
     const messages = await buildConversationContext(db, conversationId)
