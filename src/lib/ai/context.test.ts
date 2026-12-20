@@ -3,13 +3,17 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildConversationContext } from './context'
 
 /** Minimal fake matching the query chain in buildConversationContext:
- *  from().select().eq().neq().order().limit() → { data, error }. */
-function fakeDb(rows: unknown[]): SupabaseClient {
+ *  from().select().eq().neq()[.gt()].order().limit() → { data, error }. */
+function fakeDb(rows: unknown[], calls?: string[]): SupabaseClient {
   const chain = {
     from: () => chain,
     select: () => chain,
     eq: () => chain,
     neq: () => chain,
+    gt: (column: string, value: unknown) => {
+      calls?.push(`gt:${column}:${String(value)}`)
+      return chain
+    },
     order: () => chain,
     limit: () => Promise.resolve({ data: rows, error: null }),
   }
@@ -50,5 +54,28 @@ describe('buildConversationContext', () => {
       'conv-1',
     )
     expect(out).toEqual([{ role: 'user', content: 'real' }])
+  })
+
+  it('filters messages after the last closure when a boundary is given', async () => {
+    const calls: string[] = []
+    const boundary = '2026-12-01T10:00:00.000Z'
+    await buildConversationContext(
+      fakeDb([{ sender_type: 'customer', content_text: 'nuevo' }], calls),
+      'conv-1',
+      undefined,
+      { after: boundary },
+    )
+    expect(calls).toEqual([`gt:created_at:${boundary}`])
+  })
+
+  it('does not filter when there is no boundary', async () => {
+    const calls: string[] = []
+    await buildConversationContext(
+      fakeDb([{ sender_type: 'customer', content_text: 'hola' }], calls),
+      'conv-1',
+      undefined,
+      { after: null },
+    )
+    expect(calls).toEqual([])
   })
 })

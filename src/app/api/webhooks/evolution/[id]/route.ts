@@ -10,6 +10,7 @@ import { syncContactAvatar } from '@/lib/avatar/sync'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { captureInboundReceipt } from '@/lib/collections/receipt-capture'
+import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import type { AutomationTriggerType } from '@/types'
 
 // ============================================================
@@ -312,6 +313,9 @@ export async function POST(
       updated_at: new Date().toISOString(),
     })
     .eq('id', conversation.id)
+
+  // Un hilo cerrado se reabre solo y la IA arranca un ciclo limpio.
+  await reopenClosedConversation(admin, conversation)
 
   await dispatchWebhookEvent(admin, accountId, 'message.received', {
     conversation_id: conversation.id,

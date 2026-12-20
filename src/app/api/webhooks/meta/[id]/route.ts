@@ -13,6 +13,7 @@ import {
 import { ensureLeadForContactRow } from '@/lib/leads/ensure-lead'
 import { fetchInstagramUserName } from '@/lib/channels/instagram-oauth'
 import { syncContactAvatar } from '@/lib/avatar/sync'
+import { reopenClosedConversation } from '@/lib/conversations/reopen'
 
 // ============================================================
 // GET/POST /api/webhooks/meta/[id] — webhook de Meta para los canales
@@ -286,7 +287,7 @@ async function ingestMessage(
   // ¿Hilo existente para este usuario de la plataforma?
   const { data: existingConv } = await admin
     .from('conversations')
-    .select('id, contact_id, unread_count')
+    .select('id, contact_id, unread_count, status')
     .eq('account_id', accountId)
     .eq('channel', channel)
     .eq('external_contact_id', ev.senderId)
@@ -296,6 +297,8 @@ async function ingestMessage(
   let conversationId: string | null = existingConv?.id ?? null
   let contactId: string | null = (existingConv?.contact_id as string) ?? null
   let unreadCount = (existingConv?.unread_count as number) ?? 0
+  const previousStatus =
+    ((existingConv as { status?: string | null } | null)?.status) ?? null
 
   if (!contactId) {
     const name = accessToken
@@ -392,6 +395,12 @@ async function ingestMessage(
       updated_at: new Date().toISOString(),
     })
     .eq('id', conversationId)
+
+  // Un hilo cerrado se reabre solo y la IA arranca un ciclo limpio.
+  await reopenClosedConversation(admin, {
+    id: conversationId,
+    status: previousStatus,
+  })
 
   await dispatchWebhookEvent(admin, accountId, 'message.received', {
     conversation_id: conversationId,

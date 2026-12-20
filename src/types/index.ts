@@ -1330,7 +1330,8 @@ export interface Conversation {
 
 export type NotificationType =
   | 'conversation_assigned'
-  | 'collection_call_booked';
+  | 'collection_call_booked'
+  | 'ai_handoff';
 
 export interface Notification {
   id: string;

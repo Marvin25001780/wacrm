@@ -7,6 +7,16 @@ interface DbMessage {
   content_text: string | null
 }
 
+export interface ConversationContextOptions {
+  /**
+   * Solo incluye mensajes creados DESPUES de esta marca (ISO).
+   * Se usa tras reabrir una conversacion cerrada: la IA arranca un
+   * ciclo limpio y no mezcla deudas o consultas viejas con la nueva.
+   * El historial completo sigue visible para los asesores.
+   */
+  after?: string | null
+}
+
 /**
  * Fetch the last N text messages of a conversation and map them to the
  * provider-neutral chat shape. Customer messages become `user`; agent
@@ -26,12 +36,19 @@ export async function buildConversationContext(
   db: SupabaseClient,
   conversationId: string,
   limit: number = aiContextMessageLimit(),
+  options: ConversationContextOptions = {},
 ): Promise<ChatMessage[]> {
-  const { data, error } = await db
+  let query = db
     .from('messages')
     .select('sender_type, content_text')
     .eq('conversation_id', conversationId)
     .neq('content_text', null)
+
+  if (options.after) {
+    query = query.gt('created_at', options.after)
+  }
+
+  const { data, error } = await query
     .order('created_at', { ascending: false })
     .limit(limit)
 

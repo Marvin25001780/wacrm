@@ -12,6 +12,7 @@ import {
   loadTranscriptionConfig,
 } from './transcribe'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
+import { notifyAiHandoff } from './handoff'
 
 interface DispatchArgs {
   accountId: string
@@ -53,64 +54,100 @@ interface ReplyConversationRow {
   ai_reply_count: number
   ai_processing_at?: string | null
   channel: string | null
+  /** Momento del ultimo cierre; separa el historial viejo del ciclo actual. */
+  last_closed_at?: string | null
+  last_message_text?: string | null
 }
 
-const CONVERSATION_COLUMNS =
-  'assigned_agent_id, ai_reply_count, ai_processing_at, channel'
-
-// Sin la migración 072 la columna del lock no existe. La IA debe seguir
-// respondiendo igual: el lock evita duplicados, no es un requisito para
-// contestar.
-const CONVERSATION_COLUMNS_WITHOUT_LOCK =
-  'assigned_agent_id, ai_reply_count, channel'
+/**
+ * Columnas opcionales segun migraciones aplicadas. Se prueban en orden:
+ * la base de produccion tiene 072 (lock) y 150 (last_closed_at), pero
+ * una instalacion vieja debe seguir respondiendo aunque le falten.
+ */
+const CONVERSATION_SELECT_VARIANTS: Array<{
+  columns: string
+  lockSupported: boolean
+  cycleBoundarySupported: boolean
+}> = [
+  {
+    columns:
+      'assigned_agent_id, ai_reply_count, ai_processing_at, channel, last_closed_at, last_message_text',
+    lockSupported: true,
+    cycleBoundarySupported: true,
+  },
+  {
+    columns:
+      'assigned_agent_id, ai_reply_count, channel, last_closed_at, last_message_text',
+    lockSupported: false,
+    cycleBoundarySupported: true,
+  },
+  {
+    columns:
+      'assigned_agent_id, ai_reply_count, ai_processing_at, channel, last_message_text',
+    lockSupported: true,
+    cycleBoundarySupported: false,
+  },
+  {
+    columns: 'assigned_agent_id, ai_reply_count, channel',
+    lockSupported: false,
+    cycleBoundarySupported: false,
+  },
+]
 
 /**
- * Carga el hilo con la columna del lock y, si la base aún no tiene la
- * migración 072 (`42703 undefined_column`), reintenta sin ella. Antes
- * este SELECT fallaba y el motor lo interpretaba como "conversación no
+ * Carga el hilo con las columnas opcionales y, si la base aun no tiene
+ * la migracion 072 (`ai_processing_at`) o la 150 (`last_closed_at`),
+ * reintenta con un conjunto reducido (`42703 undefined_column`). Antes
+ * este SELECT fallaba y el motor lo interpretaba como "conversacion no
  * encontrada": la IA se apagaba en silencio.
  */
 async function loadConversationForReply(
   db: import('@supabase/supabase-js').SupabaseClient,
   conversationId: string,
-): Promise<{ conv: ReplyConversationRow | null; lockSupported: boolean }> {
-  const first = await db
-    .from('conversations')
-    .select(CONVERSATION_COLUMNS)
-    .eq('id', conversationId)
-    .maybeSingle()
+): Promise<{
+  conv: ReplyConversationRow | null
+  lockSupported: boolean
+  cycleBoundarySupported: boolean
+}> {
+  let lastError: { code?: string; message?: string } | null = null
 
-  if (!first.error) {
-    return { conv: (first.data as ReplyConversationRow | null), lockSupported: true }
-  }
-
-  if (first.error.code === '42703') {
-    console.warn(
-      '[ai auto-reply] conversations.ai_processing_at no existe; sigo sin lock. Aplica la migración 072.',
-    )
-    const legacy = await db
+  for (const variant of CONVERSATION_SELECT_VARIANTS) {
+    const result = await db
       .from('conversations')
-      .select(CONVERSATION_COLUMNS_WITHOUT_LOCK)
+      .select(variant.columns)
       .eq('id', conversationId)
       .maybeSingle()
-    if (legacy.error) {
+
+    if (!result.error) {
+      return {
+        conv: (result.data as ReplyConversationRow | null),
+        lockSupported: variant.lockSupported,
+        cycleBoundarySupported: variant.cycleBoundarySupported,
+      }
+    }
+
+    lastError = result.error
+
+    if (result.error.code !== '42703') {
       console.error(
         '[ai auto-reply] conversation lookup failed:',
-        legacy.error.message,
+        result.error.message,
       )
-      return { conv: null, lockSupported: false }
+      return { conv: null, lockSupported: true, cycleBoundarySupported: true }
     }
-    return {
-      conv: (legacy.data as ReplyConversationRow | null),
-      lockSupported: false,
+
+    if (variant === CONVERSATION_SELECT_VARIANTS[0]) {
+      console.warn(
+        '[ai auto-reply] conversations tiene columnas opcionales faltantes; reintento con menos columnas.',
+      )
     }
   }
 
   console.error(
     '[ai auto-reply] conversation lookup failed:',
-    first.error.message,
+    lastError?.message ?? 'columnas faltantes',
   )
-  return { conv: null, lockSupported: true }
+  return { conv: null, lockSupported: false, cycleBoundarySupported: false }
 }
 
 
@@ -170,6 +207,7 @@ export async function dispatchInboundToAiReply(
     const loaded = await loadConversationForReply(db, conversationId)
     const conv = loaded.conv
     lockSupported = loaded.lockSupported
+    const cycleBoundarySupported = loaded.cycleBoundarySupported
     if (!conv) return skip('conversation_not_found')
 
     // Limpia el lock del hilo cuando la base lo soporta. En modo legacy
@@ -180,6 +218,32 @@ export async function dispatchInboundToAiReply(
         .from('conversations')
         .update({ ai_processing_at: null })
         .eq('id', conversationId)
+    }
+
+    // Handoff: Sofía deja de contestar, el hilo queda Escalado para
+    // que un humano lo vea en la bandeja y se avisa a owner/admin/
+    // agentes. El aviso se duplica solo si ya existe uno sin leer para
+    // este hilo (ver notifyAiHandoff).
+    const markHandoff = async () => {
+      const { error: handoffErr } = await db
+        .from('conversations')
+        .update({
+          ai_autoreply_disabled: true,
+          status: 'escalated',
+          ...(lockSupported ? { ai_processing_at: null } : {}),
+        })
+        .eq('id', conversationId)
+      if (handoffErr) {
+        console.error('[ai auto-reply] handoff update failed:', handoffErr.message)
+      }
+      await notifyAiHandoff(db, {
+        accountId,
+        conversationId,
+        contactId,
+        agentName: agent?.name ?? null,
+        channel: conversationChannel,
+        lastMessageText: conv.last_message_text ?? null,
+      })
     }
 
     const conversationChannel = normalizeConversationChannel(conv.channel)
@@ -263,7 +327,14 @@ export async function dispatchInboundToAiReply(
       }
     }
 
-    const messages = await buildConversationContext(db, conversationId)
+    const messages = await buildConversationContext(
+      db,
+      conversationId,
+      undefined,
+      cycleBoundarySupported && conv.last_closed_at
+        ? { after: conv.last_closed_at }
+        : undefined,
+    )
     if (messages.length === 0) {
       await clearLock()
       return skip('empty_context')
@@ -292,13 +363,7 @@ export async function dispatchInboundToAiReply(
           conversationId,
           text: turn.reply,
         })
-        await db
-          .from('conversations')
-          .update({
-            ai_autoreply_disabled: true,
-            ...(lockSupported ? { ai_processing_at: null } : {}),
-          })
-          .eq('id', conversationId)
+        await markHandoff()
         return skip('handoff')
       }
 
@@ -347,16 +412,7 @@ export async function dispatchInboundToAiReply(
           text,
         })
       }
-      const { error: handoffErr } = await db
-        .from('conversations')
-        .update({
-          ai_autoreply_disabled: true,
-          ...(lockSupported ? { ai_processing_at: null } : {}),
-        })
-        .eq('id', conversationId)
-      if (handoffErr) {
-        console.error('[ai auto-reply] handoff update failed:', handoffErr.message)
-      }
+      await markHandoff()
       return skip('handoff')
     }
 

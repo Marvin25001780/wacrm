@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   ensureAudioTranscript: vi.fn(),
   loadTranscriptionConfig: vi.fn(),
   lastMessageIsUntranscribedAudio: vi.fn(),
+  notifyAiHandoff: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -89,6 +90,9 @@ vi.mock('./transcribe', () => ({
   ensureAudioTranscript: h.ensureAudioTranscript,
   loadTranscriptionConfig: h.loadTranscriptionConfig,
   lastMessageIsUntranscribedAudio: h.lastMessageIsUntranscribedAudio,
+}))
+vi.mock('./handoff', () => ({
+  notifyAiHandoff: h.notifyAiHandoff,
 }))
 vi.mock('@/lib/whatsapp/send-message', () => ({
   sendMessageToConversation: h.sendMessageToConversation,
@@ -181,6 +185,8 @@ beforeEach(() => {
   })
   h.ensureAudioTranscript.mockResolvedValue(null)
   h.lastMessageIsUntranscribedAudio.mockResolvedValue(false)
+  h.notifyAiHandoff.mockReset()
+  h.notifyAiHandoff.mockResolvedValue(1)
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
   h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false })
   h.sendMessageToConversation.mockResolvedValue({
@@ -524,11 +530,87 @@ describe('dispatchInboundToAiReply — canales del agente', () => {
 })
 
 describe('dispatchInboundToAiReply — handoff', () => {
-  it('disables auto-reply and does not send on handoff', async () => {
+  it('disables auto-reply, escalates and notifies the team on handoff', async () => {
+    h.state.conv = {
+      assigned_agent_id: null,
+      ai_reply_count: 0,
+      channel: 'whatsapp',
+      last_message_text: 'Quiero hablar con un asesor',
+    }
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     await dispatchInboundToAiReply(ARGS)
     expect(h.sendMessageToConversation).not.toHaveBeenCalled()
-    expect(h.state.updatePayload).toEqual({ ai_autoreply_disabled: true, ai_processing_at: null })
+    expect(h.state.updatePayload).toEqual({
+      ai_autoreply_disabled: true,
+      ai_processing_at: null,
+      status: 'escalated',
+    })
     expect(h.state.rpcCalls).toHaveLength(0)
+    expect(h.notifyAiHandoff).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        accountId: 'acct-1',
+        conversationId: 'conv-1',
+        contactId: 'contact-1',
+        agentName: null,
+        channel: 'whatsapp',
+        lastMessageText: 'Quiero hablar con un asesor',
+      }),
+    )
+  })
+
+  it('incluye el nombre del agente activo al notificar el handoff', async () => {
+    h.state.activeAgent = {
+      id: 'agent-sofia',
+      name: 'Sofia',
+      channels: ['whatsapp'],
+      objective: 'Atender',
+      behavior: null,
+      tone: [],
+      prohibited_rules: [],
+    }
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toEqual({
+      ai_autoreply_disabled: true,
+      ai_processing_at: null,
+      status: 'escalated',
+    })
+    expect(h.notifyAiHandoff).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ agentName: 'Sofia' }),
+    )
+  })
+})
+
+describe('dispatchInboundToAiReply — ciclo limpio tras reabrir', () => {
+  it('pide el contexto solo despues del ultimo cierre', async () => {
+    const closedAt = '2026-12-01T10:00:00.000Z'
+    h.state.conv = {
+      assigned_agent_id: null,
+      ai_autoreply_disabled: false,
+      ai_reply_count: 0,
+      channel: 'whatsapp',
+      last_closed_at: closedAt,
+    }
+
+    await dispatchInboundToAiReply(ARGS)
+
+    expect(h.buildConversationContext).toHaveBeenCalledWith(
+      expect.anything(),
+      'conv-1',
+      undefined,
+      { after: closedAt },
+    )
+  })
+
+  it('no filtra el contexto cuando el hilo nunca se reabrio', async () => {
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.buildConversationContext).toHaveBeenCalledWith(
+      expect.anything(),
+      'conv-1',
+      undefined,
+      undefined,
+    )
   })
 })

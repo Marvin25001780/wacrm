@@ -12,9 +12,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * reply. (Automation dispatch is unaffected either way: it keys on
  * account + trigger + contact, never conversation status.)
  *
+ * Reopening also starts a fresh cycle for the AI: the previous
+ * assignee and the AI counters/pause are cleared, and the context
+ * loader ignores messages older than the last closure (see
+ * `conversations.last_closed_at`). The full history stays visible to
+ * humans in the inbox.
+ *
  * Lives here rather than inline in the webhook so it can be tested
- * without standing up the whole route, and so any future inbound path
- * gets the same behaviour for free.
+ * without standing up the whole route, and so every inbound path
+ * (WhatsApp Cloud, Evolution, SMS, Meta, TikTok, Webchat) gets the
+ * same behaviour for free.
  */
 export async function reopenClosedConversation(
   db: SupabaseClient,
@@ -26,7 +33,14 @@ export async function reopenClosedConversation(
 
   const { error } = await db
     .from('conversations')
-    .update({ status: 'open', updated_at: new Date().toISOString() })
+    .update({
+      status: 'open',
+      assigned_agent_id: null,
+      ai_reply_count: 0,
+      ai_autoreply_disabled: false,
+      ai_processing_at: null,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', conversation.id)
     // Re-checked in SQL, not just in the `if` above: the caller's row was
     // read earlier in the request, so two concurrent inbound deliveries

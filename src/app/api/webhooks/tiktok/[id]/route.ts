@@ -12,6 +12,7 @@ import {
   type TikTokInboundMessage,
 } from '@/lib/channels/tiktok'
 import { ensureLeadForContactRow } from '@/lib/leads/ensure-lead'
+import { reopenClosedConversation } from '@/lib/conversations/reopen'
 
 // ============================================================
 // POST /api/webhooks/tiktok/[id] — webhook de TikTok para la
@@ -169,7 +170,7 @@ async function ingestMessage(
 
   const { data: existingConv } = await admin
     .from('conversations')
-    .select('id, contact_id, unread_count')
+    .select('id, contact_id, unread_count, status')
     .eq('account_id', accountId)
     .eq('channel', 'tiktok')
     .eq('external_contact_id', msg.senderId)
@@ -179,6 +180,8 @@ async function ingestMessage(
   let conversationId: string | null = existingConv?.id ?? null
   let contactId: string | null = (existingConv?.contact_id as string) ?? null
   let unreadCount = (existingConv?.unread_count as number) ?? 0
+  const previousStatus =
+    ((existingConv as { status?: string | null } | null)?.status) ?? null
 
   if (!contactId) {
     const { data: created, error } = await admin
@@ -260,6 +263,12 @@ async function ingestMessage(
       updated_at: new Date().toISOString(),
     })
     .eq('id', conversationId)
+
+  // Un hilo cerrado se reabre solo (mismo comportamiento que el resto).
+  await reopenClosedConversation(admin, {
+    id: conversationId,
+    status: previousStatus,
+  })
 
   await dispatchWebhookEvent(admin, accountId, 'message.received', {
     conversation_id: conversationId,

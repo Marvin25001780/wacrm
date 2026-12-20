@@ -23,6 +23,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { formatPhone } from '@/lib/sms/textbee'
 import { ensureLeadForContactRow } from '@/lib/leads/ensure-lead'
+import { reopenClosedConversation } from '@/lib/conversations/reopen'
 
 /** A received SMS normalised from a (slightly varying) textbee shape. */
 export interface InboundSmsRecord {
@@ -296,7 +297,7 @@ export async function recordInboundSms(
 
   const { data: conv } = await db
     .from('conversations')
-    .select('unread_count')
+    .select('unread_count, status')
     .eq('id', conversationId)
     .maybeSingle()
 
@@ -324,6 +325,13 @@ export async function recordInboundSms(
       updated_at: new Date().toISOString(),
     })
     .eq('id', conversationId)
+
+  // Si el hilo SMS estaba cerrado, reabrirlo y reiniciar el ciclo de IA
+  // (mismo comportamiento que WhatsApp y Webchat).
+  await reopenClosedConversation(db, {
+    id: conversationId,
+    status: (conv?.status as string | null | undefined) ?? null,
+  })
 
   return { conversationId, contactId, text: rec.text }
 }

@@ -5,17 +5,18 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { Notification } from "@/types";
-import { Bell, CalendarClock, CheckCheck, Loader2, UserPlus } from "lucide-react";
+import { Bell, Bot, CalendarClock, CheckCheck, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-// Icon per notification type. Only one type exists today
-// (conversation_assigned) but this keeps future types a one-line add.
+// Icon per notification type. Add a one-line entry for each new type
+// (ai_handoff = Sofia / IA derivo la conversacion a un humano).
 const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   conversation_assigned: UserPlus,
   collection_call_booked: CalendarClock,
+  ai_handoff: Bot,
 };
 
 export default function NotificationsPage() {
@@ -168,7 +169,8 @@ export default function NotificationsPage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Notificaciones</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Conversaciones que te asignan y llamadas que agendan tus deudores.
+            Conversaciones que le asignan, llamadas que agendan sus deudores y
+            casos en los que Sofía pasa la conversación a un humano.
           </p>
         </div>
         <Button
@@ -195,8 +197,9 @@ export default function NotificationsPage() {
             Aún no hay notificaciones
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Verás una alerta aquí cuando te asignen una conversación o un
-            deudor agende una llamada contigo.
+            Verá una alerta aquí cuando le asignen una conversación, cuando
+            Sofía necesite ayuda con un cliente o cuando un deudor agende una
+            llamada con usted.
           </p>
         </div>
       ) : (
