@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,6 @@ import {
   ChevronDown,
   ExternalLink,
   LogOut,
-  MessageSquare,
   PanelLeft,
   PanelLeftClose,
   Settings,
@@ -441,8 +441,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               collapsed && "opacity-0 lg:hidden",
             )}
           >
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-hover text-primary-foreground shadow-[0_1px_0_0_rgb(255_255_255/0.22)_inset,0_8px_18px_-8px_var(--primary)] ring-1 ring-inset ring-white/15">
-              <MessageSquare className="h-[18px] w-[18px]" />
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-[0_1px_0_0_rgb(255_255_255/0.22)_inset,0_8px_18px_-8px_var(--primary)] ring-1 ring-inset ring-white/15">
+              <Image
+                src="/brand/nexus-crm-icon.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 object-contain"
+                priority
+              />
             </div>
             <span className="flex flex-col leading-none">
               <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground">

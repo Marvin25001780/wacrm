@@ -453,6 +453,9 @@ export async function buildAiDiagnostic(
       let answered = false
       if (row.assigned_agent_id) {
         reason = 'Asignada a un humano: el bot no interviene.'
+      } else if (row.ai_autoreply_disabled) {
+        reason =
+          'La IA está en pausa en este hilo (derivó a un asesor o respondió un humano). Usa “Devolver al bot” para reactivarla.'
       } else if ((row.ai_reply_count ?? 0) >= maxReplies) {
         reason = `Alcanzó el máximo de ${maxReplies} respuestas del bot en este hilo.`
       } else if (customerAt && botAt && botAt > customerAt) {

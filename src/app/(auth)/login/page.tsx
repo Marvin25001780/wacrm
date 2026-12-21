@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
@@ -74,13 +75,20 @@ function LoginPageInner() {
       </p>
       <Card className="relative z-10 w-full max-w-md rounded-2xl border-border bg-card shadow-e2">
         <CardHeader className="items-center justify-items-center text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-hover text-primary-foreground shadow-[0_1px_0_0_rgb(255_255_255/0.22)_inset,0_10px_24px_-10px_var(--primary)] ring-1 ring-inset ring-white/15">
-            {inviteToken ? (
+          {inviteToken ? (
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-hover text-primary-foreground shadow-[0_1px_0_0_rgb(255_255_255/0.22)_inset,0_10px_24px_-10px_var(--primary)] ring-1 ring-inset ring-white/15">
               <UsersRound className="h-6 w-6" />
-            ) : (
-              <MessageSquare className="h-6 w-6" />
-            )}
-          </div>
+            </div>
+          ) : (
+            <Image
+              src="/brand/nexus-crm-icon.png"
+              alt=""
+              width={48}
+              height={48}
+              className="mx-auto mb-2 h-12 w-12 rounded-2xl object-contain shadow-[0_10px_24px_-10px_var(--primary)]"
+              priority
+            />
+          )}
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? "Inicia sesión para aceptar" : "Bienvenido de nuevo"}
           </CardTitle>

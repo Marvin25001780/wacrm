@@ -449,6 +449,7 @@ export function AiDiagnosticPanel() {
                         </Button>
                         {!conv.answered &&
                           (conv.assignedToHuman ||
+                            conv.autoReplyDisabled ||
                             conv.aiReplyCount >= diagnostic.maxReplies) && (
                             <Button
                               variant="outline"

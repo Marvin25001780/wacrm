@@ -170,6 +170,7 @@ export default function AiAgentEditPage() {
   const [messages, setMessages] = useState<SimMessage[]>([]);
   const [simInput, setSimInput] = useState("");
   const [simLoading, setSimLoading] = useState(false);
+  const [simChannel, setSimChannel] = useState<string>("whatsapp");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -194,6 +195,7 @@ export default function AiAgentEditPage() {
       setBehavior(a.behavior ?? "");
       setTone(a.tone ?? []);
       setRules(a.prohibited_rules ?? []);
+      setSimChannel(agentChannels(a.channels)[0] ?? "whatsapp");
       // A3 — palancas guardadas
       setActions({
         action_tags: a.action_tags ?? false,
@@ -344,6 +346,7 @@ export default function AiAgentEditPage() {
           // Solo rol+texto al modelo: el historial no arrastra metadatos.
           messages: messages.map(({ role, content }) => ({ role, content })),
           newMessage: text,
+          channel: simChannel,
         }),
       });
       const json = await res.json();
@@ -633,6 +636,24 @@ export default function AiAgentEditPage() {
               <Button variant="ghost" size="icon" onClick={handleResetChat} title="Reiniciar chat">
                 <Trash2 className="h-4 w-4" />
               </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-1 border-b border-border px-3 py-2">
+              {agentChannels(agent.channels).map((channel) => (
+                <button
+                  key={channel}
+                  type="button"
+                  onClick={() => setSimChannel(channel)}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    simChannel === channel
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {AI_AGENT_CHANNEL_META[channel].label}
+                </button>
+              ))}
             </div>
 
             <div
