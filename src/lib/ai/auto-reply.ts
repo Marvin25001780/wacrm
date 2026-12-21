@@ -14,6 +14,7 @@ import {
 } from './transcribe'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import { notifyAiHandoff, recordAiHandoffNote } from './handoff'
+import { recordUnansweredQuestion } from './unanswered'
 import { resolveAssignmentAgent } from '@/lib/assignments/resolve'
 import type { ChatMessage } from './types'
 
@@ -295,6 +296,21 @@ export async function dispatchInboundToAiReply(
         channel: conversationChannel,
         lastMessageText: conv.last_message_text ?? null,
         excludeUserIds: assigneeId ? [assigneeId] : undefined,
+      })
+
+      // Hueco de conocimiento: guardar el ultimo mensaje del cliente que
+      // la IA no resolvio (derivo) para revisarlo en Ajustes.
+      const lastCustomerMessage = [...currentMessages]
+        .reverse()
+        .find((message) => message.role === 'user')
+      await recordUnansweredQuestion(db, {
+        accountId,
+        conversationId,
+        contactId,
+        question: lastCustomerMessage?.content ?? null,
+        channel: conversationChannel,
+        agentId: agent?.id ?? null,
+        agentName: agent?.name ?? null,
       })
     }
 

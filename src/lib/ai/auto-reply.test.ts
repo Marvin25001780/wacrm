@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   lastMessageIsUntranscribedAudio: vi.fn(),
   notifyAiHandoff: vi.fn(),
   recordAiHandoffNote: vi.fn(),
+  recordUnansweredQuestion: vi.fn(),
   resolveAssignmentAgent: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
@@ -116,6 +117,9 @@ vi.mock('./handoff', () => ({
   notifyAiHandoff: h.notifyAiHandoff,
   recordAiHandoffNote: h.recordAiHandoffNote,
 }))
+vi.mock('./unanswered', () => ({
+  recordUnansweredQuestion: h.recordUnansweredQuestion,
+}))
 vi.mock('@/lib/assignments/resolve', () => ({
   resolveAssignmentAgent: h.resolveAssignmentAgent,
 }))
@@ -218,6 +222,8 @@ beforeEach(() => {
   h.notifyAiHandoff.mockResolvedValue(1)
   h.recordAiHandoffNote.mockReset()
   h.recordAiHandoffNote.mockResolvedValue(true)
+  h.recordUnansweredQuestion.mockReset()
+  h.recordUnansweredQuestion.mockResolvedValue(true)
   h.resolveAssignmentAgent.mockReset()
   h.resolveAssignmentAgent.mockResolvedValue(null)
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
@@ -614,6 +620,17 @@ describe('dispatchInboundToAiReply — handoff', () => {
         messages: [{ role: 'user', content: 'hi' }],
       }),
     )
+    // La pregunta que no se resolvio queda registrada para revisarla.
+    expect(h.recordUnansweredQuestion).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        accountId: 'acct-1',
+        conversationId: 'conv-1',
+        contactId: 'contact-1',
+        question: 'hi',
+        channel: 'whatsapp',
+      }),
+    )
   })
 
   it('asigna automaticamente segun las reglas y no duplica el aviso al asignado', async () => {
@@ -658,6 +675,10 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.notifyAiHandoff).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ agentName: 'Sofia' }),
+    )
+    expect(h.recordUnansweredQuestion).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ agentId: 'agent-sofia', agentName: 'Sofia' }),
     )
   })
 })
