@@ -6,6 +6,8 @@
 // whether the account is on OpenAI or Anthropic.
 // ============================================================
 
+import type { BusinessHours } from './business-hours'
+
 export type AiProvider =
   | 'openai'
   | 'anthropic'
@@ -34,6 +36,12 @@ export interface AiConfig {
    * quality with a small/fast one to keep the conversation alive.
    */
   fallbackModel?: string | null
+  /** Si es true, la IA solo responde dentro de `businessHours`. */
+  businessHoursEnabled?: boolean
+  /** Zona IANA para evaluar el horario (por defecto America/Caracas). */
+  timezone?: string
+  /** Horario semanal normalizado (siempre los 7 días). */
+  businessHours?: BusinessHours
 }
 
 /** A single conversation turn in the shape both providers accept. */

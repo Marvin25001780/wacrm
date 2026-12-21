@@ -4,6 +4,7 @@ import { buildConversationContext } from './context'
 import { generateReply } from './generate'
 import { buildSystemPrompt, aiReplyDebounceMs } from './defaults'
 import { loadActiveAgent } from './agent-prompt'
+import { isWithinBusinessHours } from './business-hours'
 import { agentRespondsOn, normalizeConversationChannel } from './channels'
 import { runAgentTurn } from './agent-turn'
 import {
@@ -37,6 +38,7 @@ export type AiReplyReason =
   | 'automation_owns_messages'
   | 'assigned_to_human'
   | 'ai_paused'
+  | 'outside_hours'
   | 'already_answered'
   | 'conversation_closed'
   | 'max_replies_reached'
@@ -220,6 +222,19 @@ export async function dispatchInboundToAiReply(
     // respondió (ver markHandoff y send-message). Sigue en pausa hasta
     // que se cierre y el cliente vuelva a escribir (reopen lo reinicia).
     if (conv.ai_autoreply_disabled) return skip('ai_paused')
+
+    // Horario de atencion (opcional, migracion 155): fuera de la franja
+    // configurada la IA no responde. El mensaje queda en la bandeja para
+    // que un asesor lo vea; el hilo no se marca como pausado ni escalado.
+    if (
+      config.businessHoursEnabled &&
+      !isWithinBusinessHours(new Date(), {
+        timezone: config.timezone,
+        hours: config.businessHours,
+      })
+    ) {
+      return skip('outside_hours')
+    }
 
     // Limpia el lock del hilo cuando la base lo soporta. En modo legacy
     // (sin migración 072) no hay nada que limpiar.

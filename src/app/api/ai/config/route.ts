@@ -8,6 +8,15 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 import { validateAiCredentials } from '@/lib/ai/validate'
 import { AiError, type AiProvider } from '@/lib/ai/types'
+import {
+  normalizeBusinessHours,
+  normalizeTimezone,
+} from '@/lib/ai/business-hours'
+
+const BASE_SELECT =
+  'provider, model, fallback_model, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, api_key'
+// Migración 155: columnas opcionales del horario de atención.
+const SELECT_WITH_SCHEDULE = `${BASE_SELECT}, business_hours_enabled, timezone, business_hours`
 
 function bad(message: string) {
   return NextResponse.json({ error: message }, { status: 400 })
@@ -24,15 +33,29 @@ export async function GET() {
   try {
     const { supabase, accountId } = await getCurrentAccount()
 
-    const { data, error } = await supabase
+    // `api_key` is selected only to derive `has_key` — it is stripped
+    // out below and never returned to the client. Si la base aún no
+    // tiene la migración 155 (horario), se reintenta sin esas columnas.
+    let data: Record<string, unknown> | null = null
+    let error: { code?: string; message?: string } | null = null
+
+    const primary = await supabase
       .from('ai_configs')
-      // `api_key` is selected only to derive `has_key` — it is stripped
-      // out below and never returned to the client.
-      .select(
-        'provider, model, fallback_model, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, api_key',
-      )
+      .select(SELECT_WITH_SCHEDULE)
       .eq('account_id', accountId)
       .maybeSingle()
+    data = (primary.data as Record<string, unknown> | null) ?? null
+    error = primary.error
+
+    if (error?.code === '42703') {
+      const legacy = await supabase
+        .from('ai_configs')
+        .select(BASE_SELECT)
+        .eq('account_id', accountId)
+        .maybeSingle()
+      data = (legacy.data as Record<string, unknown> | null) ?? null
+      error = legacy.error
+    }
 
     if (error) {
       console.error('[ai/config GET] fetch error:', error)
@@ -43,8 +66,21 @@ export async function GET() {
     }
 
     if (!data) return NextResponse.json({ configured: false })
-    const { api_key, ...safe } = data
-    return NextResponse.json({ configured: true, has_key: !!api_key, ...safe })
+    const {
+      api_key,
+      business_hours_enabled,
+      timezone,
+      business_hours,
+      ...safe
+    } = data
+    return NextResponse.json({
+      configured: true,
+      has_key: !!api_key,
+      ...safe,
+      business_hours_enabled: business_hours_enabled === true,
+      timezone: normalizeTimezone(timezone),
+      business_hours: normalizeBusinessHours(business_hours),
+    })
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -99,6 +135,12 @@ export async function POST(request: Request) {
     let maxPer = Number(body.auto_reply_max_per_conversation)
     if (!Number.isFinite(maxPer)) maxPer = 3
     maxPer = Math.min(20, Math.max(1, Math.floor(maxPer)))
+
+    // Horario de atención (migración 155). Se normaliza en servidor: no
+    // se confía en la forma que mande el cliente.
+    const businessHoursEnabled = body.business_hours_enabled === true
+    const timezone = normalizeTimezone(body.timezone)
+    const businessHours = normalizeBusinessHours(body.business_hours)
 
     const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
 
@@ -161,7 +203,7 @@ export async function POST(request: Request) {
     // Groq en una config de Gemini): el turno principal termina bien y
     // después falla el respaldo con un 404. Se descarta al cambiar.
     const providerChanged = !!existing && existing.provider !== provider
-    const shared = {
+    const baseShared = {
       provider,
       model,
       fallback_model: providerChanged ? null : fallbackModel,
@@ -170,12 +212,35 @@ export async function POST(request: Request) {
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,
     }
+    const shared = {
+      ...baseShared,
+      business_hours_enabled: businessHoursEnabled,
+      timezone,
+      business_hours: businessHours,
+    }
+
+    const isMissingScheduleColumns = (err: { code?: string } | null) =>
+      err?.code === '42703'
 
     if (existing) {
-      const { error: upErr } = await supabase
+      const updatePayload = encryptedKey
+        ? { ...shared, api_key: encryptedKey }
+        : shared
+      let { error: upErr } = await supabase
         .from('ai_configs')
-        .update(encryptedKey ? { ...shared, api_key: encryptedKey } : shared)
+        .update(updatePayload)
         .eq('account_id', accountId)
+      // Base sin la migración 155: se guarda el resto y se ignora el
+      // horario en vez de romper el guardado de la IA.
+      if (isMissingScheduleColumns(upErr)) {
+        const legacyPayload = encryptedKey
+          ? { ...baseShared, api_key: encryptedKey }
+          : baseShared
+        ;({ error: upErr } = await supabase
+          .from('ai_configs')
+          .update(legacyPayload)
+          .eq('account_id', accountId))
+      }
       if (upErr) {
         console.error('[ai/config POST] update error:', upErr)
         return NextResponse.json(
@@ -184,12 +249,20 @@ export async function POST(request: Request) {
         )
       }
     } else {
-      const { error: insErr } = await supabase.from('ai_configs').insert({
+      let { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
         api_key: encryptedKey, // guaranteed non-null: rawKey required when no existing row
         ...shared,
       })
+      if (isMissingScheduleColumns(insErr)) {
+        ;({ error: insErr } = await supabase.from('ai_configs').insert({
+          account_id: accountId,
+          created_by: userId,
+          api_key: encryptedKey,
+          ...baseShared,
+        }))
+      }
       if (insErr) {
         console.error('[ai/config POST] insert error:', insErr)
         return NextResponse.json(

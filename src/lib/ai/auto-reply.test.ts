@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { AiConfig } from './types'
+import { DEFAULT_BUSINESS_HOURS } from './business-hours'
 
 // Shared, hoisted mock state so the module mocks can close over it.
 const h = vi.hoisted(() => ({
@@ -690,5 +691,69 @@ describe('dispatchInboundToAiReply — ciclo limpio tras reabrir', () => {
       undefined,
       undefined,
     )
+  })
+})
+
+describe('dispatchInboundToAiReply - horario de atencion (155)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('no responde fuera del horario configurado', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Lunes 10:00 en America/Caracas.
+    vi.setSystemTime(new Date('2026-06-15T14:00:00Z'))
+    h.loadAiConfig.mockResolvedValue(
+      aiConfig({
+        businessHoursEnabled: true,
+        timezone: 'America/Caracas',
+        businessHours: {
+          ...DEFAULT_BUSINESS_HOURS,
+          mon: { enabled: true, start: '14:00', end: '18:00' },
+        },
+      }),
+    )
+
+    const outcome = await dispatchInboundToAiReply(ARGS)
+
+    expect(outcome).toMatchObject({ replied: false, reason: 'outside_hours' })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+    // Ni siquiera reclama el lock ni el turno del bot.
+    expect(h.state.rpcCalls).toHaveLength(0)
+  })
+
+  it('responde dentro del horario configurado', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-15T14:00:00Z'))
+    h.loadAiConfig.mockResolvedValue(
+      aiConfig({
+        businessHoursEnabled: true,
+        timezone: 'America/Caracas',
+        businessHours: DEFAULT_BUSINESS_HOURS,
+      }),
+    )
+
+    const outcome = await dispatchInboundToAiReply(ARGS)
+
+    expect(outcome.reason).toBe('replied')
+    expect(h.generateReply).toHaveBeenCalled()
+  })
+
+  it('ignora el horario cuando el interruptor esta apagado', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Domingo 10:00: con el horario por defecto estaria cerrado.
+    vi.setSystemTime(new Date('2026-06-14T14:00:00Z'))
+    h.loadAiConfig.mockResolvedValue(
+      aiConfig({
+        businessHoursEnabled: false,
+        timezone: 'America/Caracas',
+        businessHours: DEFAULT_BUSINESS_HOURS,
+      }),
+    )
+
+    const outcome = await dispatchInboundToAiReply(ARGS)
+
+    expect(outcome.reason).toBe('replied')
   })
 })

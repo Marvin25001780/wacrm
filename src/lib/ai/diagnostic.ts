@@ -20,6 +20,10 @@ import { decrypt } from '@/lib/whatsapp/encryption'
 import { loadActiveAgent } from './agent-prompt'
 import { agentChannels } from './channels'
 import { AI_PROVIDER_DEFAULT_MODEL } from './defaults'
+import {
+  isWithinBusinessHours,
+  normalizeTimezone,
+} from './business-hours'
 import { transcriptionProvider } from './transcribe'
 
 export type DiagnosticStatus = 'ok' | 'warn' | 'fail'
@@ -194,6 +198,43 @@ export async function buildAiDiagnostic(
           status: 'fail',
           detail:
             'La clave guardada no se puede descifrar. Suele pasar cuando cambió ENCRYPTION_KEY: vuelve a guardar la clave de IA.',
+        })
+      }
+    }
+  }
+
+  // ---- Horario de atención (migración 155) -------------------
+  // Si la cuenta activó un horario, el chequeo dice si ahora está
+  // abierto o cerrado; un hilo con pregunta reciente fuera de horario
+  // no es un fallo, es la guarda funcionando.
+  let scheduleOutsideNow = false
+  if (cfg) {
+    const { data: scheduleData, error: scheduleErr } = await db
+      .from('ai_configs')
+      .select('business_hours_enabled, timezone, business_hours')
+      .eq('account_id', accountId)
+      .maybeSingle()
+
+    if (!scheduleErr && scheduleData) {
+      const schedule = scheduleData as {
+        business_hours_enabled?: boolean | null
+        timezone?: string | null
+        business_hours?: unknown
+      }
+      if (schedule.business_hours_enabled === true) {
+        const tz = normalizeTimezone(schedule.timezone)
+        const open = isWithinBusinessHours(new Date(), {
+          timezone: tz,
+          hours: schedule.business_hours,
+        })
+        scheduleOutsideNow = !open
+        checks.push({
+          id: 'business_hours',
+          label: 'Horario de atención',
+          status: open ? 'ok' : 'warn',
+          detail: open
+            ? `Abierto ahora según el horario configurado (${tz}). La IA sí puede responder.`
+            : `Fuera del horario configurado (${tz}): la IA no responde hasta la próxima franja.`,
         })
       }
     }
@@ -468,6 +509,9 @@ export async function buildAiDiagnostic(
             : `El último mensaje del cliente fue ${
                 MEDIA_LABEL[customer.contentType as string] ?? 'un archivo'
               } sin texto: la IA solo lee texto, así que no lo procesa.`
+      } else if (customerAt && scheduleOutsideNow) {
+        reason =
+          'Está fuera del horario de atención configurado para la IA; responderá cuando abra la próxima franja.'
       } else if (customerAt) {
         reason = 'El último mensaje del cliente quedó sin respuesta.'
       }

@@ -28,6 +28,37 @@ import { SettingsPanelHead } from './settings-panel-head';
 import { AiDiagnosticPanel } from './ai-diagnostic';
 import { AI_PROVIDER_DEFAULT_MODEL, AI_PROVIDER_LABEL } from '@/lib/ai/defaults';
 import type { AiProvider } from '@/lib/ai/types';
+import {
+  normalizeBusinessHours,
+  normalizeTimezone,
+  type BusinessHours,
+  type BusinessHoursDay,
+  type WeekdayKey,
+} from '@/lib/ai/business-hours';
+
+const DAY_ROWS: ReadonlyArray<{ key: WeekdayKey; label: string }> = [
+  { key: 'mon', label: 'Lunes' },
+  { key: 'tue', label: 'Martes' },
+  { key: 'wed', label: 'Miércoles' },
+  { key: 'thu', label: 'Jueves' },
+  { key: 'fri', label: 'Viernes' },
+  { key: 'sat', label: 'Sábado' },
+  { key: 'sun', label: 'Domingo' },
+];
+
+const TIMEZONE_OPTIONS = [
+  'America/Caracas',
+  'America/Bogota',
+  'America/Panama',
+  'America/Santo_Domingo',
+  'America/Mexico_City',
+  'America/Lima',
+  'America/Santiago',
+  'America/Argentina/Buenos_Aires',
+  'America/New_York',
+  'Europe/Madrid',
+  'UTC',
+];
 
 const MASKED_KEY = '••••••••••••••••';
 
@@ -60,6 +91,11 @@ export function AiConfig() {
   const [isActive, setIsActive] = useState(false);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [maxPerConversation, setMaxPerConversation] = useState(3);
+  const [businessHoursEnabled, setBusinessHoursEnabled] = useState(false);
+  const [timezone, setTimezone] = useState('America/Caracas');
+  const [businessHours, setBusinessHours] = useState<BusinessHours>(() =>
+    normalizeBusinessHours(null),
+  );
 
   // Guard keyed on the account (not a bare boolean) so an in-place
   // account switch — ownership transfer, multi-account membership —
@@ -85,6 +121,9 @@ export function AiConfig() {
         setIsActive(data.is_active);
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
+        setBusinessHoursEnabled(data.business_hours_enabled === true);
+        setTimezone(normalizeTimezone(data.timezone));
+        setBusinessHours(normalizeBusinessHours(data.business_hours));
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
         setKeyEdited(false);
@@ -120,6 +159,13 @@ export function AiConfig() {
 
   const keyPayload = () => (keyEdited ? apiKey.trim() : undefined);
 
+  const updateBusinessDay = (
+    key: WeekdayKey,
+    patch: Partial<BusinessHoursDay>,
+  ) => {
+    setBusinessHours((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+  };
+
   const buildBody = () => ({
     provider,
     model: model.trim(),
@@ -129,6 +175,9 @@ export function AiConfig() {
     is_active: isActive,
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
+    business_hours_enabled: businessHoursEnabled,
+    timezone,
+    business_hours: businessHours,
   });
 
   const handleTest = async () => {
@@ -197,6 +246,9 @@ export function AiConfig() {
         setAutoReplyEnabled(false);
         setSystemPrompt('');
         setFallbackModel('');
+        setBusinessHoursEnabled(false);
+        setTimezone(normalizeTimezone(null));
+        setBusinessHours(normalizeBusinessHours(null));
       } else {
         const data = await res.json();
         toast.error(data.error ?? 'Error al eliminar.');
@@ -432,6 +484,125 @@ export function AiConfig() {
                 disabled={disabled || !autoReplyEnabled}
                 className="w-20"
               />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Horario de atención</CardTitle>
+            <CardDescription>
+              Fuera de este horario la IA no responde automáticamente. Los
+              mensajes quedan en la bandeja para que los atienda un asesor; el
+              hilo no se escala ni se envía ningún aviso al cliente.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  Respetar un horario de atención
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Si está apagado, la IA puede responder a cualquier hora (según
+                  el resto de guardas).
+                </p>
+              </div>
+              <Switch
+                checked={businessHoursEnabled}
+                onCheckedChange={setBusinessHoursEnabled}
+                disabled={disabled}
+              />
+            </div>
+
+            <div
+              className={
+                businessHoursEnabled
+                  ? 'space-y-4'
+                  : 'space-y-4 opacity-60'
+              }
+            >
+              <div className="space-y-2">
+                <Label htmlFor="ai-timezone">Zona horaria</Label>
+                <Select
+                  value={timezone}
+                  onValueChange={(v) => setTimezone(normalizeTimezone(v))}
+                  disabled={disabled || !businessHoursEnabled}
+                >
+                  <SelectTrigger id="ai-timezone" className="w-full sm:w-72">
+                    <SelectValue>{timezone}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from(new Set([timezone, ...TIMEZONE_OPTIONS])).map(
+                      (tz) => (
+                        <SelectItem key={tz} value={tz}>
+                          {tz}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                {DAY_ROWS.map(({ key, label }) => {
+                  const day = businessHours[key];
+                  return (
+                    <div
+                      key={key}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Switch
+                          checked={day.enabled}
+                          onCheckedChange={(checked) =>
+                            updateBusinessDay(key, { enabled: checked })
+                          }
+                          disabled={disabled || !businessHoursEnabled}
+                          aria-label={`Atender el ${label}`}
+                        />
+                        <span className="w-24 text-sm font-medium text-foreground">
+                          {label}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="time"
+                          value={day.start}
+                          onChange={(e) =>
+                            updateBusinessDay(key, { start: e.target.value })
+                          }
+                          disabled={
+                            disabled || !businessHoursEnabled || !day.enabled
+                          }
+                          aria-label={`Hora de inicio del ${label}`}
+                          className="w-[7.5rem]"
+                        />
+                        <span className="text-xs text-muted-foreground">a</span>
+                        <Input
+                          type="time"
+                          value={day.end}
+                          onChange={(e) =>
+                            updateBusinessDay(key, { end: e.target.value })
+                          }
+                          disabled={
+                            disabled || !businessHoursEnabled || !day.enabled
+                          }
+                          aria-label={`Hora de cierre del ${label}`}
+                          className="w-[7.5rem]"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Un día con el interruptor apagado queda cerrado. Si la hora de
+                cierre es menor que la de inicio, el horario cruza la medianoche
+                (por ejemplo, de 22:00 a 06:00). La hora de cierre no se
+                incluye.
+              </p>
             </div>
           </CardContent>
         </Card>

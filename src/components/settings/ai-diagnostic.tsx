@@ -75,6 +75,8 @@ const REASON_LABEL: Record<string, string> = {
   assigned_to_human: 'El hilo está asignado a un humano.',
   ai_paused:
     'La IA está en pausa en este hilo (derivó a un humano o respondió un asesor).',
+  outside_hours:
+    'Está fuera del horario de atención configurado para la IA.',
   already_answered: 'El último mensaje del hilo ya fue respondido.',
   conversation_closed: 'La conversación se cerró mientras la IA esperaba.',
   max_replies_reached: 'El hilo llegó al máximo de respuestas del bot.',
