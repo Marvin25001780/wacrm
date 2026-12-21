@@ -80,8 +80,9 @@ describe('webchat — persistencia de mensajes salientes', () => {
     });
     expect(convUpdate?.payload).toHaveProperty('last_message_at');
 
-    // Un bot respondiendo no pausa flujos activos.
+    // Un bot respondiendo no pausa flujos activos ni la IA.
     expect(state.updates.some((u) => u.table === 'flow_runs')).toBe(false);
+    expect(convUpdate?.payload).not.toHaveProperty('ai_autoreply_disabled');
   });
 
   it('un agente humano respondiendo por webchat pausa los flujos activos', async () => {
@@ -105,6 +106,9 @@ describe('webchat — persistencia de mensajes salientes', () => {
       interactive_payload: { kind: 'buttons', buttons: [] },
       channel: 'webchat',
     });
+
+    const convUpdate = state.updates.find((u) => u.table === 'conversations');
+    expect(convUpdate?.payload).toMatchObject({ ai_autoreply_disabled: true });
 
     const pause = state.updates.find((u) => u.table === 'flow_runs');
     expect(pause?.payload).toMatchObject({

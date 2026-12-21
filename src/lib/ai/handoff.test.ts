@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { notifyAiHandoff } from './handoff'
+import { notifyAiHandoff, recordAiHandoffNote } from './handoff'
 
 interface FakeState {
   existingHandoffs: { id: string }[]
@@ -139,6 +139,26 @@ describe('notifyAiHandoff', () => {
     expect(state.inserted).toBeNull()
   })
 
+  it('excluye a los usuarios indicados (p. ej. el asesor ya asignado)', async () => {
+    const state: FakeState = {
+      existingHandoffs: [],
+      members: [
+        { user_id: 'u-owner', role: 'owner' },
+        { user_id: 'u-agent', role: 'agent' },
+      ],
+      contact: { name: 'Maria' },
+      inserted: null,
+    }
+
+    const count = await notifyAiHandoff(fakeDb(state), {
+      ...INPUT,
+      excludeUserIds: ['u-agent'],
+    })
+
+    expect(count).toBe(1)
+    expect(state.inserted?.map((r) => r.user_id)).toEqual(['u-owner'])
+  })
+
   it('no lanza si todos los avisos fallan', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     // Fuerza un fallo de insert: la tabla notifications no tiene insert.
@@ -171,6 +191,76 @@ describe('notifyAiHandoff', () => {
     } as unknown as SupabaseClient
 
     await expect(notifyAiHandoff(db, INPUT)).resolves.toBe(0)
+    errorSpy.mockRestore()
+  })
+})
+
+describe('recordAiHandoffNote', () => {
+  it('guarda un resumen con los ultimos mensajes reales del hilo', async () => {
+    let inserted: Record<string, unknown> | null = null
+    const db = {
+      from: (table: string) => {
+        if (table !== 'contact_notes') throw new Error(`tabla inesperada: ${table}`)
+        return {
+          insert: (row: Record<string, unknown>) => {
+            inserted = row
+            return Promise.resolve({ error: null })
+          },
+        }
+      },
+    } as unknown as SupabaseClient
+
+    const ok = await recordAiHandoffNote(db, {
+      accountId: 'acct-1',
+      contactId: 'contact-1',
+      userId: 'user-1',
+      agentName: 'Sofia',
+      channel: 'whatsapp',
+      messages: [
+        { role: 'user', content: 'Hola' },
+        { role: 'assistant', content: 'Buenos dias, ¿en que le ayudo?' },
+        { role: 'user', content: 'Quiero hablar con un asesor' },
+      ],
+    })
+
+    expect(ok).toBe(true)
+    expect(inserted).toMatchObject({
+      account_id: 'acct-1',
+      contact_id: 'contact-1',
+      user_id: 'user-1',
+    })
+    const note = (inserted as { note_text?: string } | null)?.note_text ?? ''
+    expect(note).toContain('Derivacion de Sofia a un asesor (WhatsApp)')
+    expect(note).toContain('Cliente: Hola')
+    expect(note).toContain('Sofia: Buenos dias')
+    expect(note).toContain('Cliente: Quiero hablar con un asesor')
+  })
+
+  it('no escribe si falta el usuario o si la base falla', async () => {
+    const db = {
+      from: () => ({
+        insert: () => Promise.resolve({ error: { message: 'boom' } }),
+      }),
+    } as unknown as SupabaseClient
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(
+      recordAiHandoffNote(db, {
+        accountId: 'acct-1',
+        contactId: 'contact-1',
+        userId: null,
+        messages: [{ role: 'user', content: 'Hola' }],
+      }),
+    ).resolves.toBe(false)
+    await expect(
+      recordAiHandoffNote(db, {
+        accountId: 'acct-1',
+        contactId: 'contact-1',
+        userId: 'user-1',
+        messages: [{ role: 'user', content: 'Hola' }],
+      }),
+    ).resolves.toBe(false)
+
     errorSpy.mockRestore()
   })
 })

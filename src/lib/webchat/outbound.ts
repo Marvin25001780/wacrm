@@ -83,6 +83,8 @@ export async function persistWebchatOutboundMessage(
       last_message_text: preview,
       last_message_at: now,
       updated_at: now,
+      // Un asesor humano respondio: Sofia se pausa en este hilo.
+      ...(input.senderType === 'agent' ? { ai_autoreply_disabled: true } : {}),
     })
     .eq('id', input.conversationId)
     .eq('account_id', input.accountId);

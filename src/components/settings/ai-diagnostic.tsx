@@ -65,7 +65,7 @@ function formatDate(value: string | null): string {
 }
 
 const REASON_LABEL: Record<string, string> = {
-  replied: 'Respondió y el mensaje salió por WhatsApp.',
+  replied: 'Respondió y el mensaje salió por el canal del hilo.',
   no_config: 'No hay proveedor de IA configurado.',
   auto_reply_disabled: 'Las respuestas automáticas están apagadas.',
   conversation_not_found: 'No se encontró la conversación.',
@@ -73,6 +73,10 @@ const REASON_LABEL: Record<string, string> = {
   automation_owns_messages:
     'Una automatización activa está interceptando los mensajes.',
   assigned_to_human: 'El hilo está asignado a un humano.',
+  ai_paused:
+    'La IA está en pausa en este hilo (derivó a un humano o respondió un asesor).',
+  already_answered: 'El último mensaje del hilo ya fue respondido.',
+  conversation_closed: 'La conversación se cerró mientras la IA esperaba.',
   max_replies_reached: 'El hilo llegó al máximo de respuestas del bot.',
   processing_lock: 'Hay otro intento en curso o quedó un bloqueo reciente.',
   audio_not_transcribed:

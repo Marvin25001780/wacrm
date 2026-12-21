@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     // row means "not yours / not found" either way.
     const { data: conversation, error: convErr } = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, channel')
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr) {
@@ -88,6 +88,10 @@ export async function POST(request: Request) {
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'draft',
+      channel:
+        typeof (conversation as { channel?: unknown }).channel === 'string'
+          ? ((conversation as { channel?: string }).channel ?? null)
+          : null,
     })
 
     const { text } = await generateReply({ config, systemPrompt, messages })

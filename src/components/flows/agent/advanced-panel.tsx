@@ -103,29 +103,6 @@ export function AdvancedPanel({
             label: n === 0 ? "Sin botones" : String(n),
           }))}
         />
-        <SelectRow
-          label="Recordatorios si no responde (hasta)"
-          value={value.max_reminders}
-          onChange={(v) => onChange({ ...value, max_reminders: Number(v) })}
-          options={[0, 1, 2, 3, 4, 5].map((n) => ({
-            value: String(n),
-            label: n === 0 ? "Sin recordatorios" : String(n),
-          }))}
-        />
-        <SelectRow
-          label="Retraso del seguimiento"
-          value={value.follow_up_delay_minutes}
-          onChange={(v) => onChange({ ...value, follow_up_delay_minutes: Number(v) })}
-          options={[
-            { value: "5", label: "5 minutos" },
-            { value: "15", label: "15 minutos" },
-            { value: "30", label: "30 minutos" },
-            { value: "60", label: "1 hora" },
-            { value: "120", label: "2 horas" },
-            { value: "240", label: "4 horas" },
-            { value: "720", label: "12 horas" },
-          ]}
-        />
       </div>
     </div>
   );

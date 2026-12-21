@@ -48,8 +48,15 @@ export async function POST(request: Request, { params }: RouteParams) {
     }
 
     const history = [...messages, { role: "user" as const, content: newMessage }];
+    const channel =
+      typeof body.channel === "string" && body.channel.trim()
+        ? body.channel.trim()
+        : Array.isArray(agent.channels) && typeof agent.channels[0] === "string"
+          ? agent.channels[0]
+          : "whatsapp";
     const turn = await runAgentTurn(supabase, agent, history, {
       execute: false, // sin contacto real: se reportan, no se aplican
+      channel,
     });
 
     return NextResponse.json({

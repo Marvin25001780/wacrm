@@ -2,7 +2,7 @@ import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
 import { generateReply } from './generate'
-import { buildSystemPrompt } from './defaults'
+import { buildSystemPrompt, aiReplyDebounceMs } from './defaults'
 import { loadActiveAgent } from './agent-prompt'
 import { agentRespondsOn, normalizeConversationChannel } from './channels'
 import { runAgentTurn } from './agent-turn'
@@ -12,7 +12,9 @@ import {
   loadTranscriptionConfig,
 } from './transcribe'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
-import { notifyAiHandoff } from './handoff'
+import { notifyAiHandoff, recordAiHandoffNote } from './handoff'
+import { resolveAssignmentAgent } from '@/lib/assignments/resolve'
+import type { ChatMessage } from './types'
 
 interface DispatchArgs {
   accountId: string
@@ -34,6 +36,9 @@ export type AiReplyReason =
   | 'channel_not_covered'
   | 'automation_owns_messages'
   | 'assigned_to_human'
+  | 'ai_paused'
+  | 'already_answered'
+  | 'conversation_closed'
   | 'max_replies_reached'
   | 'processing_lock'
   | 'audio_not_transcribed'
@@ -52,6 +57,7 @@ export interface AiReplyOutcome {
 interface ReplyConversationRow {
   assigned_agent_id: string | null
   ai_reply_count: number
+  ai_autoreply_disabled?: boolean
   ai_processing_at?: string | null
   channel: string | null
   /** Momento del ultimo cierre; separa el historial viejo del ciclo actual. */
@@ -71,24 +77,24 @@ const CONVERSATION_SELECT_VARIANTS: Array<{
 }> = [
   {
     columns:
-      'assigned_agent_id, ai_reply_count, ai_processing_at, channel, last_closed_at, last_message_text',
+      'assigned_agent_id, ai_reply_count, ai_autoreply_disabled, ai_processing_at, channel, last_closed_at, last_message_text',
     lockSupported: true,
     cycleBoundarySupported: true,
   },
   {
     columns:
-      'assigned_agent_id, ai_reply_count, channel, last_closed_at, last_message_text',
+      'assigned_agent_id, ai_reply_count, ai_autoreply_disabled, channel, last_closed_at, last_message_text',
     lockSupported: false,
     cycleBoundarySupported: true,
   },
   {
     columns:
-      'assigned_agent_id, ai_reply_count, ai_processing_at, channel, last_message_text',
+      'assigned_agent_id, ai_reply_count, ai_autoreply_disabled, ai_processing_at, channel, last_message_text',
     lockSupported: true,
     cycleBoundarySupported: false,
   },
   {
-    columns: 'assigned_agent_id, ai_reply_count, channel',
+    columns: 'assigned_agent_id, ai_reply_count, ai_autoreply_disabled, channel',
     lockSupported: false,
     cycleBoundarySupported: false,
   },
@@ -210,6 +216,11 @@ export async function dispatchInboundToAiReply(
     const cycleBoundarySupported = loaded.cycleBoundarySupported
     if (!conv) return skip('conversation_not_found')
 
+    // Sofía en pausa en este hilo: derivó a un humano o un asesor ya
+    // respondió (ver markHandoff y send-message). Sigue en pausa hasta
+    // que se cierre y el cliente vuelva a escribir (reopen lo reinicia).
+    if (conv.ai_autoreply_disabled) return skip('ai_paused')
+
     // Limpia el lock del hilo cuando la base lo soporta. En modo legacy
     // (sin migración 072) no hay nada que limpiar.
     const clearLock = async () => {
@@ -222,20 +233,45 @@ export async function dispatchInboundToAiReply(
 
     // Handoff: Sofía deja de contestar, el hilo queda Escalado para
     // que un humano lo vea en la bandeja y se avisa a owner/admin/
-    // agentes. El aviso se duplica solo si ya existe uno sin leer para
+    // agentes. Si hay reglas de asignación para el canal, el hilo se
+    // asigna automaticamente al asesor que toque y ese asesor recibe
+    // el aviso normal de asignacion (no un duplicado de handoff). El
+    // aviso de handoff se duplica solo si ya existe uno sin leer para
     // este hilo (ver notifyAiHandoff).
-    const markHandoff = async () => {
+    const markHandoff = async (currentMessages: ChatMessage[]) => {
+      let assigneeId: string | null = null
+      try {
+        assigneeId = await resolveAssignmentAgent(db, {
+          accountId,
+          channel: conversationChannel,
+        })
+      } catch (assignErr) {
+        console.error(
+          '[ai auto-reply] no se pudo resolver la asignacion del handoff:',
+          assignErr instanceof Error ? assignErr.message : assignErr,
+        )
+      }
+
       const { error: handoffErr } = await db
         .from('conversations')
         .update({
           ai_autoreply_disabled: true,
           status: 'escalated',
+          ...(assigneeId ? { assigned_agent_id: assigneeId } : {}),
           ...(lockSupported ? { ai_processing_at: null } : {}),
         })
         .eq('id', conversationId)
       if (handoffErr) {
         console.error('[ai auto-reply] handoff update failed:', handoffErr.message)
       }
+      await recordAiHandoffNote(db, {
+        accountId,
+        contactId,
+        userId: configOwnerUserId,
+        agentName: agent?.name ?? null,
+        channel: conversationChannel,
+        messages: currentMessages,
+      })
       await notifyAiHandoff(db, {
         accountId,
         conversationId,
@@ -243,6 +279,7 @@ export async function dispatchInboundToAiReply(
         agentName: agent?.name ?? null,
         channel: conversationChannel,
         lastMessageText: conv.last_message_text ?? null,
+        excludeUserIds: assigneeId ? [assigneeId] : undefined,
       })
     }
 
@@ -277,13 +314,6 @@ export async function dispatchInboundToAiReply(
     if (await lastMessageIsUntranscribedAudio(db, conversationId)) {
       return skip('audio_not_transcribed')
     }
-
-    // Resetear disabled siempre al recibir un nuevo mensaje de un canal
-    // que este agente atiende.
-    await db
-      .from('conversations')
-      .update({ ai_autoreply_disabled: false })
-      .eq('id', conversationId)
 
     if (conv.assigned_agent_id) return skip('assigned_to_human')
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
@@ -327,6 +357,57 @@ export async function dispatchInboundToAiReply(
       }
     }
 
+    // Agrupar mensajes seguidos del cliente: el lock ya esta tomado, asi
+    // que los webhooks que lleguen durante la espera se saltan con
+    // `processing_lock`; al despertar, el contexto incluye todos los
+    // mensajes del rafago en un solo turno. Si mientras tanto un asesor
+    // respondio o cerro el hilo, no se contesta.
+    const debounceMs = aiReplyDebounceMs()
+    if (debounceMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, debounceMs))
+      const { data: fresh } = await db
+        .from('conversations')
+        .select('assigned_agent_id, ai_autoreply_disabled, status')
+        .eq('id', conversationId)
+        .maybeSingle()
+      if (fresh) {
+        const current = fresh as {
+          assigned_agent_id?: string | null
+          ai_autoreply_disabled?: boolean | null
+          status?: string | null
+        }
+        if (current.status === 'closed') {
+          await clearLock()
+          return skip('conversation_closed')
+        }
+        if (current.ai_autoreply_disabled) {
+          await clearLock()
+          return skip('ai_paused')
+        }
+        if (current.assigned_agent_id) {
+          await clearLock()
+          return skip('assigned_to_human')
+        }
+      }
+    }
+
+    // El ultimo mensaje del hilo debe seguir siendo del cliente. Si otro
+    // intento ya respondio (o un asesor intervino), no se duplica.
+    const { data: latestMessage } = await db
+      .from('messages')
+      .select('sender_type')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    const latestSender = (
+      latestMessage as { sender_type?: string | null } | null
+    )?.sender_type
+    if (latestSender && latestSender !== 'customer') {
+      await clearLock()
+      return skip('already_answered')
+    }
+
     const messages = await buildConversationContext(
       db,
       conversationId,
@@ -346,6 +427,7 @@ export async function dispatchInboundToAiReply(
       try {
         turn = await runAgentTurn(db, agent, messages, {
           execute: true,
+          channel: conversationChannel,
           ctx: {
             conversationId,
             contactId,
@@ -363,7 +445,7 @@ export async function dispatchInboundToAiReply(
           conversationId,
           text: turn.reply,
         })
-        await markHandoff()
+        await markHandoff(messages)
         return skip('handoff')
       }
 
@@ -396,6 +478,7 @@ export async function dispatchInboundToAiReply(
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
+      channel: conversationChannel,
     })
 
     const { text, handoff } = await generateReply({
@@ -412,7 +495,7 @@ export async function dispatchInboundToAiReply(
           text,
         })
       }
-      await markHandoff()
+      await markHandoff(messages)
       return skip('handoff')
     }
 

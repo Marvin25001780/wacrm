@@ -11,9 +11,15 @@ const h = vi.hoisted(() => ({
   loadTranscriptionConfig: vi.fn(),
   lastMessageIsUntranscribedAudio: vi.fn(),
   notifyAiHandoff: vi.fn(),
+  recordAiHandoffNote: vi.fn(),
+  resolveAssignmentAgent: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
+    /** Ultimo mensaje del hilo (para la guarda anti-duplicados). */
+    latestMessage: { sender_type: 'customer' } as {
+      sender_type?: string | null
+    } | null,
     /** Agente activo de la cuenta (null = el motor cae al prompt global). */
     activeAgent: null as Record<string, unknown> | null,
     claim: true as boolean,
@@ -91,8 +97,26 @@ vi.mock('./transcribe', () => ({
   loadTranscriptionConfig: h.loadTranscriptionConfig,
   lastMessageIsUntranscribedAudio: h.lastMessageIsUntranscribedAudio,
 }))
+function latestMessageChain(result: unknown) {
+  const p = Promise.resolve({ data: result, error: null })
+  const chain = {
+    select: () => chain,
+    eq: () => chain,
+    order: () => chain,
+    limit: () => chain,
+    maybeSingle: () => p,
+    then: p.then.bind(p),
+    catch: p.catch.bind(p),
+  }
+  return chain
+}
+
 vi.mock('./handoff', () => ({
   notifyAiHandoff: h.notifyAiHandoff,
+  recordAiHandoffNote: h.recordAiHandoffNote,
+}))
+vi.mock('@/lib/assignments/resolve', () => ({
+  resolveAssignmentAgent: h.resolveAssignmentAgent,
 }))
 vi.mock('@/lib/whatsapp/send-message', () => ({
   sendMessageToConversation: h.sendMessageToConversation,
@@ -106,6 +130,9 @@ vi.mock('./admin-client', () => ({
       // Agentes de IA: el activo llega como lista (LIMIT 1).
       if (table === 'ai_agents') {
         return pgChain(h.state.activeAgent ? [h.state.activeAgent] : [])
+      }
+      if (table === 'messages') {
+        return latestMessageChain(h.state.latestMessage)
       }
       // conversations
       return {
@@ -170,6 +197,7 @@ beforeEach(() => {
     channel: 'whatsapp',
   }
   h.state.autoResponders = []
+  h.state.latestMessage = { sender_type: 'customer' }
   h.state.activeAgent = null
   h.state.claim = true
   h.state.updatePayload = null
@@ -187,6 +215,10 @@ beforeEach(() => {
   h.lastMessageIsUntranscribedAudio.mockResolvedValue(false)
   h.notifyAiHandoff.mockReset()
   h.notifyAiHandoff.mockResolvedValue(1)
+  h.recordAiHandoffNote.mockReset()
+  h.recordAiHandoffNote.mockResolvedValue(true)
+  h.resolveAssignmentAgent.mockReset()
+  h.resolveAssignmentAgent.mockResolvedValue(null)
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
   h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false })
   h.sendMessageToConversation.mockResolvedValue({
@@ -388,16 +420,25 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.sendMessageToConversation).not.toHaveBeenCalled()
   })
 
-  it('resets disabled flag and proceeds when auto-reply was disabled', async () => {
+  it('respeta la pausa de la IA en el hilo (derivado o asesor respondio)', async () => {
     h.state.conv = {
       assigned_agent_id: null,
       ai_autoreply_disabled: true,
       ai_reply_count: 0,
       channel: 'whatsapp',
     }
-    await dispatchInboundToAiReply(ARGS)
-    // The disabled flag is reset at the top, so it proceeds to generate
-    expect(h.generateReply).toHaveBeenCalled()
+    const outcome = await dispatchInboundToAiReply(ARGS)
+    expect(outcome.reason).toBe('ai_paused')
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+  })
+
+  it('no duplica respuesta si el ultimo mensaje ya no es del cliente', async () => {
+    h.state.latestMessage = { sender_type: 'bot' }
+    const outcome = await dispatchInboundToAiReply(ARGS)
+    expect(outcome.reason).toBe('already_answered')
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.sendMessageToConversation).not.toHaveBeenCalled()
   })
 
   it('skips when the per-conversation cap is reached', async () => {
@@ -459,6 +500,11 @@ describe('dispatchInboundToAiReply — canales del agente', () => {
     await dispatchInboundToAiReply(ARGS)
 
     expect(h.generateReply).toHaveBeenCalled()
+    const prompt = String(
+      (h.generateReply.mock.calls.at(-1)?.[0] as { systemPrompt?: unknown })
+        ?.systemPrompt ?? '',
+    )
+    expect(prompt).toContain('Canal SMS:')
     expect(h.sendMessageToConversation).toHaveBeenCalledWith(
       expect.anything(),
       'acct-1',
@@ -556,6 +602,38 @@ describe('dispatchInboundToAiReply — handoff', () => {
         channel: 'whatsapp',
         lastMessageText: 'Quiero hablar con un asesor',
       }),
+    )
+    expect(h.recordAiHandoffNote).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        accountId: 'acct-1',
+        contactId: 'contact-1',
+        userId: 'user-1',
+        channel: 'whatsapp',
+        messages: [{ role: 'user', content: 'hi' }],
+      }),
+    )
+  })
+
+  it('asigna automaticamente segun las reglas y no duplica el aviso al asignado', async () => {
+    h.resolveAssignmentAgent.mockResolvedValue('user-2')
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+
+    await dispatchInboundToAiReply(ARGS)
+
+    expect(h.resolveAssignmentAgent).toHaveBeenCalledWith(expect.anything(), {
+      accountId: 'acct-1',
+      channel: 'whatsapp',
+    })
+    expect(h.state.updatePayload).toEqual({
+      ai_autoreply_disabled: true,
+      ai_processing_at: null,
+      status: 'escalated',
+      assigned_agent_id: 'user-2',
+    })
+    expect(h.notifyAiHandoff).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ excludeUserIds: ['user-2'] }),
     )
   })
 

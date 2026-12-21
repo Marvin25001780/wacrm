@@ -81,7 +81,7 @@ describe('protocolo de acciones (A3)', () => {
 })
 
 describe('prompt A4 (avanzada)', () => {
-  it('suma salida, calidad y toques con advanced', () => {
+  it('suma salida, calidad y toques con advanced (sin prometer recordatorios)', () => {
     const p = buildAgentSystemPrompt(
       { objective: 'vender', behavior: null, tone: null, prohibited_rules: null },
       {
@@ -96,7 +96,24 @@ describe('prompt A4 (avanzada)', () => {
     expect(p).toContain('MUY conciso')
     expect(p).toContain('Gracias por tu compra')
     expect(p).toContain('hasta 3 opciones')
-    expect(p).toContain('hasta 2 recordatorios')
+    expect(p).not.toContain('recordatorio')
+  })
+
+  it('en WhatsApp/SMS no pide bloque de opciones aunque haya botones', () => {
+    const base = { objective: null, behavior: null, tone: null, prohibited_rules: null }
+    for (const channel of ['whatsapp', 'sms']) {
+      const p = buildAgentSystemPrompt(base, {
+        max_reply_buttons: 3,
+        channel,
+      })
+      expect(p).not.toContain('Opciones:')
+      expect(p).not.toContain('opciones de respuesta')
+    }
+    const ig = buildAgentSystemPrompt(base, {
+      max_reply_buttons: 2,
+      channel: 'instagram',
+    })
+    expect(ig).toContain('Opciones:')
   })
 
   it('toca solo tope de botones (sin recordatorios)', () => {

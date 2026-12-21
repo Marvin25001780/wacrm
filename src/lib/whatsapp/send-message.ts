@@ -645,6 +645,8 @@ export async function sendMessageToConversation(
       last_message_text: lastMessageText,
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Un asesor humano respondio: Sofia se pausa en este hilo.
+      ...(senderType === 'agent' ? { ai_autoreply_disabled: true } : {}),
     })
     .eq('id', conversationId);
 
@@ -842,6 +844,8 @@ async function sendEvolutionMessage(
       last_message_text: contentText || '[...]',
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Un asesor humano respondio: Sofia se pausa en este hilo.
+      ...(senderType === 'agent' ? { ai_autoreply_disabled: true } : {}),
     })
     .eq('id', conversationId);
 
@@ -1103,6 +1107,8 @@ async function sendMetaChannelMessage(
       last_message_text: contentText || `[${messageType}]`,
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Un asesor humano respondio: Sofia se pausa en este hilo.
+      ...(senderType === 'agent' ? { ai_autoreply_disabled: true } : {}),
     })
     .eq('id', conversationId);
 
@@ -1244,6 +1250,8 @@ async function sendSmsMessage(
       last_message_text: contentText || '[...]',
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Un asesor humano respondio: Sofia se pausa en este hilo.
+      ...(senderType === 'agent' ? { ai_autoreply_disabled: true } : {}),
     })
     .eq('id', conversationId);
 

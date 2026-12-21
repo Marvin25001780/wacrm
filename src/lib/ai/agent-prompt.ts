@@ -92,6 +92,8 @@ export function buildAgentSystemPrompt(
     max_reply_buttons?: number | null
     max_reminders?: number | null
     follow_up_delay_minutes?: number | null
+    /** Canal real del hilo; en WhatsApp/SMS no se ofrecen bloques de opciones. */
+    channel?: string | null
   }
 ): string {
   const parts: string[] = []
@@ -110,7 +112,7 @@ export function buildAgentSystemPrompt(
   if (adv) {
     if (adv.response_quality === 'concise') {
       parts.push(
-        'Estilo de respuesta: MUY conciso — frases cortas de WhatsApp, sin párrafos largos ni detalle innecesario.'
+        'Estilo de respuesta: MUY conciso — frases cortas y directas, sin párrafos largos ni detalle innecesario.'
       )
     } else if (adv.response_quality === 'detailed') {
       parts.push(
@@ -122,19 +124,18 @@ export function buildAgentSystemPrompt(
         `Cuando consideres que tu objetivo está alcanzado, cierra la conversación con este mensaje final (y después deja el turno al humano):\n"${adv.exit_message.trim()}"`
       )
     }
+    const channel =
+      typeof adv.channel === 'string' ? adv.channel.trim().toLowerCase() : ''
+    const singleMessageChannel = channel === 'whatsapp' || channel === 'sms'
     const maxButtons = adv.max_reply_buttons ?? 2
-    if (maxButtons > 0) {
+    if (maxButtons > 0 && !singleMessageChannel) {
       parts.push(
         `Puedes proponerle al cliente hasta ${maxButtons} ${maxButtons === 1 ? 'opción' : 'opciones'} de respuesta (opciones breves, separadas por guiones con "Opciones:") — nunca más.`
       )
     }
-    const maxRem = adv.max_reminders ?? 2
-    const delay = adv.follow_up_delay_minutes ?? 30
-    if (maxRem > 0) {
-      parts.push(
-        `Si el cliente deja de responder, puedes enviar hasta ${maxRem} recordatorio${maxRem === 1 ? '' : 's'} con al menos ${delay} minutos entre uno y otro. Nunca más de ${maxRem}.`
-      )
-    }
+    // Los recordatorios automaticos (`max_reminders` / `follow_up_delay_minutes`)
+    // todavia no los ejecuta el motor. No se le prometen al modelo para que
+    // la IA no ofrezca seguimientos que nunca van a llegar.
   }
 
   return parts.join('\n\n')

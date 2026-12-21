@@ -40,6 +40,8 @@ export interface AiHandoffNotificationInput {
   channel?: string | null
   /** Ultimo mensaje del cliente para dar contexto en la notificacion. */
   lastMessageText?: string | null
+  /** Usuarios que no deben recibir el aviso (p. ej. el asesor ya asignado). */
+  excludeUserIds?: string[] | null
 }
 
 function clean(value: unknown): string {
@@ -89,11 +91,15 @@ export async function notifyAiHandoff(
       return 0
     }
 
+    const excluded = new Set(
+      (input.excludeUserIds ?? []).map((value) => clean(value)).filter(Boolean),
+    )
     const recipients: string[] = []
     for (const row of (members ?? []) as { user_id?: unknown; role?: unknown }[]) {
       const userId = clean(row.user_id)
       if (!userId) continue
       if (typeof row.role === 'string' && !RECIPIENT_ROLES.includes(row.role)) continue
+      if (excluded.has(userId)) continue
       if (!recipients.includes(userId)) recipients.push(userId)
     }
     if (recipients.length === 0) return 0
@@ -147,5 +153,79 @@ export async function notifyAiHandoff(
       err instanceof Error ? err.message : err,
     )
     return 0
+  }
+}
+
+export interface AiHandoffNoteInput {
+  accountId: string
+  contactId: string
+  /** Usuario dueno de la nota (el creador del agente / config). */
+  userId?: string | null
+  agentName?: string | null
+  channel?: string | null
+  /** Ultimos turnos de la conversacion (ya en orden cronologico). */
+  messages: ReadonlyArray<{ role: string; content: string }>
+}
+
+const NOTE_MAX = 2000
+
+/**
+ * Deja en `contact_notes` un resumen determinista de la conversacion
+ * para el asesor humano que recibe el handoff (visible en la ficha del
+ * contacto). No llama al modelo ni inventa datos: copia los ultimos
+ * mensajes reales. Best-effort: nunca lanza.
+ */
+export async function recordAiHandoffNote(
+  db: SupabaseClient,
+  input: AiHandoffNoteInput,
+): Promise<boolean> {
+  try {
+    const userId = clean(input.userId)
+    if (!userId) return false
+
+    const agentName = clean(input.agentName)
+    const channelLabel =
+      CHANNEL_LABEL[clean(input.channel).toLowerCase()] || clean(input.channel)
+    const header = [
+      agentName
+        ? `Derivacion de ${agentName} a un asesor`
+        : 'Derivacion de la IA a un asesor',
+      channelLabel ? `(${channelLabel})` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+
+    const lines: string[] = [header]
+    const recent = input.messages
+      .filter((m) => clean(m.content))
+      .slice(-8)
+    for (const message of recent) {
+      const who =
+        message.role === 'user' ? 'Cliente' : agentName || 'Asistente'
+      const content = clean(message.content).replace(/\s+/g, ' ')
+      lines.push(`${who}: ${truncate(content, 280)}`)
+    }
+
+    const note = truncate(lines.join('\n'), NOTE_MAX)
+    const { error } = await db.from('contact_notes').insert({
+      account_id: input.accountId,
+      contact_id: input.contactId,
+      user_id: userId,
+      note_text: note,
+    })
+    if (error) {
+      console.error(
+        '[ai handoff] no se pudo guardar la nota de contexto:',
+        error.message,
+      )
+      return false
+    }
+    return true
+  } catch (err) {
+    console.error(
+      '[ai handoff] fallo inesperado al guardar la nota:',
+      err instanceof Error ? err.message : err,
+    )
+    return false
   }
 }

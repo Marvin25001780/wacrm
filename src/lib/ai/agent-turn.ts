@@ -31,6 +31,9 @@ export interface AgentTurnOptions {
   /** Ejecutar las acciones que pida el modelo. Sin `ctx` no puede:
    *  el simulador (sin conversación real) reporta, el motor aplica. */
   execute?: boolean
+  /** Canal del hilo (whatsapp, sms, webchat, ...) para el formato de
+   *  respuesta. Sin el, el prompt usa las reglas generales. */
+  channel?: string | null
   ctx?: {
     conversationId: string
     contactId: string
@@ -112,6 +115,7 @@ export async function runAgentTurn(
     max_reply_buttons: agent.max_reply_buttons,
     max_reminders: agent.max_reminders,
     follow_up_delay_minutes: agent.follow_up_delay_minutes,
+    channel: options.channel ?? null,
   })
   const parts: string[] = []
   if (knowledge.blocks.length > 0) {
@@ -143,6 +147,7 @@ export async function runAgentTurn(
         ? [personality, extraContext].filter(Boolean).join('\n\n')
         : null,
     mode: 'auto_reply',
+    channel: options.channel ?? null,
   })
 
   // ---- Generación ----------------------------------------------

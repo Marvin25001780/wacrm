@@ -52,11 +52,12 @@ export async function POST(request: Request) {
     }
 
     let messages: ChatMessage[] = []
+    let channel: string | null = null
 
     if (conversationId) {
       const { data: conv } = await supabase
         .from('conversations')
-        .select('id')
+        .select('id, channel')
         .eq('id', conversationId)
         .eq('account_id', accountId)
         .maybeSingle()
@@ -68,6 +69,10 @@ export async function POST(request: Request) {
         )
       }
 
+      channel =
+        typeof (conv as { channel?: unknown }).channel === 'string'
+          ? ((conv as { channel?: string }).channel ?? null)
+          : null
       messages = await buildConversationContext(supabase, conversationId)
     }
 
@@ -86,6 +91,7 @@ export async function POST(request: Request) {
       if (agent) {
         const turn = await runAgentTurn(supabase, agent, messages, {
           execute: false,
+          channel,
         })
         return NextResponse.json({
           ok: true,
@@ -102,6 +108,7 @@ export async function POST(request: Request) {
         systemPrompt: buildSystemPrompt({
           userPrompt: config.systemPrompt,
           mode: 'auto_reply',
+          channel,
         }),
         messages,
       })
