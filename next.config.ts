@@ -10,8 +10,12 @@ import type { NextConfig } from "next";
  *
  * The rest of the headers are straight blocks, safe to enforce today:
  *   - HSTS: only meaningful on HTTPS (no-op on http://localhost).
- *   - X-Content-Type-Options / X-Frame-Options / Referrer-Policy:
- *     baseline OWASP hardening, no behavioural cost.
+ *   - X-Content-Type-Options / Referrer-Policy: baseline OWASP
+ *     hardening, no behavioural cost.
+ *   - X-Frame-Options: DENY everywhere except the public chat widget
+ *     (`/webchat/*` and `/chat`), which must be embeddable by the
+ *     landing and by customer sites. Those routes enforce
+ *     `Content-Security-Policy: frame-ancestors *` instead.
  *   - Permissions-Policy: we don't use camera / microphone / etc, so
  *     deny them. A supply-chain compromise or a forgotten plugin
  *     can't silently opt back in.
@@ -22,7 +26,6 @@ const SECURITY_HEADERS = [
     value: "max-age=63072000; includeSubDomains; preload",
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     // Microphone is allowed for same-origin (`self`) so the inbox
@@ -123,6 +126,25 @@ const nextConfig: NextConfig = {
             value:
               "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
           },
+        ],
+      },
+      {
+        // X-Frame-Options sigue bloqueando el resto del CRM y la
+        // landing; el widget público de chat necesita poder vivir
+        // dentro de un iframe (landing y sitios de clientes).
+        source: "/:path((?!webchat|chat).*)",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }],
+      },
+      {
+        source: "/webchat/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors *" },
+        ],
+      },
+      {
+        source: "/chat",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors *" },
         ],
       },
       {

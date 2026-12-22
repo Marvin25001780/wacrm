@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ContactForm } from "@/components/marketing/contact-form";
+import { WebchatLauncher } from "@/components/marketing/webchat-launcher";
 
 // ============================================================
 // Landing pública de Nexus BPO.
@@ -1137,6 +1138,8 @@ export function Landing() {
           width={24}
         />
       </a>
+
+      <WebchatLauncher />
     </div>
   );
 }
