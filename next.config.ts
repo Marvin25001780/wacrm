@@ -13,7 +13,7 @@ import type { NextConfig } from "next";
  *   - X-Content-Type-Options / Referrer-Policy: baseline OWASP
  *     hardening, no behavioural cost.
  *   - X-Frame-Options: DENY everywhere except the public chat widget
- *     (`/webchat/*` and `/chat`), which must be embeddable by the
+ *     (`/webchat/*` and `/chatear`), which must be embeddable by the
  *     landing and by customer sites. Those routes enforce
  *     `Content-Security-Policy: frame-ancestors *` instead.
  *   - Permissions-Policy: we don't use camera / microphone / etc, so
@@ -132,7 +132,7 @@ const nextConfig: NextConfig = {
         // X-Frame-Options sigue bloqueando el resto del CRM y la
         // landing; el widget público de chat necesita poder vivir
         // dentro de un iframe (landing y sitios de clientes).
-        source: "/:path((?!webchat|chat).*)",
+        source: "/:path((?!webchat|chatear).*)",
         headers: [{ key: "X-Frame-Options", value: "DENY" }],
       },
       {
@@ -142,7 +142,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/chat",
+        source: "/chatear",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors *" },
         ],

@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 import { getEnabledWebchatToken } from '@/lib/webchat/public-token';
 
 // ============================================================
-// GET /chat — enlace corto y estable al widget público de webchat
+// GET /chatear — enlace corto y estable al widget público de webchat
 //
-// La landing usa /chat dentro del launcher flotante y lo comparte
+// La landing usa /chatear dentro del launcher flotante y lo comparte
 // como enlace. El token real se resuelve en el servidor, así que
 // regenerarlo no obliga a cambiar la landing ni un deploy.
 // ============================================================

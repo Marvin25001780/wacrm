@@ -8,7 +8,7 @@ vi.mock('@/lib/webchat/public-token', () => ({
 
 import { GET } from './route';
 
-describe('GET /chat', () => {
+describe('GET /chatear', () => {
   beforeEach(() => {
     h.getEnabledWebchatToken.mockReset();
   });
@@ -16,7 +16,7 @@ describe('GET /chat', () => {
   it('redirige al widget habilitado sin cachear la respuesta', async () => {
     h.getEnabledWebchatToken.mockResolvedValue('91287616-2fa0-4338-9abd-269550523014');
 
-    const res = await GET(new Request('https://nexusbpo.space/chat'));
+    const res = await GET(new Request('https://nexusbpo.space/chatear'));
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
@@ -28,7 +28,7 @@ describe('GET /chat', () => {
   it('responde 503 con un mensaje claro si no hay widget habilitado', async () => {
     h.getEnabledWebchatToken.mockResolvedValue(null);
 
-    const res = await GET(new Request('https://nexusbpo.space/chat'));
+    const res = await GET(new Request('https://nexusbpo.space/chatear'));
     const html = await res.text();
 
     expect(res.status).toBe(503);

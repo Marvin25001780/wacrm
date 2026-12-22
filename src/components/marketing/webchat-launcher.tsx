@@ -6,9 +6,9 @@ import { MessageCircle, X } from 'lucide-react';
 // ============================================================
 // Launcher flotante de webchat para la landing pública.
 //
-// Carga `/chat` en un iframe (mismo origen) para que el visitante
+// Carga `/chatear` en un iframe (mismo origen) para que el visitante
 // hable con el widget real sin salir de la página. El token del
-// widget se resuelve en el servidor vía /chat.
+// widget se resuelve en el servidor vía /chatear.
 // ============================================================
 
 export function WebchatLauncher() {
@@ -24,7 +24,7 @@ export function WebchatLauncher() {
           <iframe
             className="h-full w-full border-0"
             loading="lazy"
-            src="/chat"
+            src="/chatear"
             title="Chat en vivo de Nexus BPO"
           />
         </section>
