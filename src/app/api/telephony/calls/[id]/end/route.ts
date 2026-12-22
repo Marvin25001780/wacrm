@@ -1,9 +1,14 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 
+import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { normalizeHangupReason } from '@/lib/telephony/calls';
 import { finalizeCall } from '@/lib/telephony/finalize';
 import { stopCallRecording } from '@/lib/telephony/livekit';
+import {
+  autoTranscribeCall,
+  reconcileCallRecording,
+} from '@/lib/telephony/recordings';
 import { setAgentStatusRpc } from '@/lib/telephony/status';
 import type { CallSession } from '@/types';
 
@@ -80,6 +85,32 @@ export async function POST(
       .select('*')
       .eq('id', call.id)
       .maybeSingle();
+
+    // Red de seguridad: si el webhook `egress_ended` no llega, se
+    // consulta Egress un par de veces después de responder para
+    // guardar la grabación y lanzar la transcripción automática.
+    if (call.recording_egress_id) {
+      after(async () => {
+        const admin = supabaseAdmin();
+        for (const delayMs of [1500, 2500, 4000]) {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+          const { data: fresh } = await admin
+            .from('call_sessions')
+            .select('*')
+            .eq('id', call.id)
+            .maybeSingle();
+          if (!fresh) return;
+          const row = fresh as CallSession;
+          if (!row.recording_egress_id || row.recording_url) return;
+          const reconciled = await reconcileCallRecording(admin, row);
+          if (reconciled.outcome?.state === 'ready') {
+            if (reconciled.updated) await autoTranscribeCall(admin, call.id);
+            return;
+          }
+          if (reconciled.outcome?.state === 'failed') return;
+        }
+      });
+    }
 
     // El agente pasa a cierre; el softphone muestra "Wrap-up" y él
     // mismo vuelve a Disponible cuando termina sus notas. Si solo

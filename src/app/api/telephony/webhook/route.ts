@@ -5,11 +5,15 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { findAccountByInboundNumber, loadRequiredSkills } from '@/lib/telephony/config';
 import { isTerminalCallStatus, isTelephonyRoom } from '@/lib/telephony/calls';
-import { recordingUrlFromEgress, telephonyEnv } from '@/lib/telephony/env';
+import { telephonyEnv } from '@/lib/telephony/env';
 import { finalizeCall } from '@/lib/telephony/finalize';
 import { normalizePhone } from '@/lib/telephony/phone';
+import {
+  autoTranscribeCall,
+  recordEgressOutcome,
+  type EgressLike,
+} from '@/lib/telephony/recordings';
 import { normalizeSkillList } from '@/lib/telephony/skills';
-import { transcribeCallRecording } from '@/lib/telephony/transcribe-call';
 import type { CallSession } from '@/types';
 
 /**
@@ -46,7 +50,11 @@ export async function POST(request: Request) {
   }
 
   const roomName = event.room?.name ?? event.egressInfo?.roomName ?? '';
-  if (!isTelephonyRoom(roomName)) {
+  const isEgressEnded =
+    event.event === 'egress_ended' && Boolean(event.egressInfo?.egressId);
+  // Un `egress_ended` puede llegar sin `roomName`; en ese caso lo
+  // resolvemos por `egressId` dentro del manejador.
+  if (!isTelephonyRoom(roomName) && !isEgressEnded) {
     return NextResponse.json({ ok: true, ignored: true });
   }
 
@@ -71,14 +79,9 @@ export async function POST(request: Request) {
         await closeByRoom(db, roomName, 'hangup');
         break;
       case 'egress_ended':
-        await handleEgressEnded(db, roomName, {
-          egressId: event.egressInfo?.egressId,
-          location:
-            event.egressInfo?.fileResults?.[0]?.location ||
-            event.egressInfo?.fileResults?.[0]?.filename ||
-            null,
-          error: event.egressInfo?.error || null,
-        });
+        if (event.egressInfo) {
+          await handleEgressEnded(db, roomName, event.egressInfo);
+        }
         break;
       default:
         break;
@@ -264,84 +267,43 @@ async function closeByRoom(
   await finalizeCall({ db, call, reason });
 }
 
+async function resolveEgressCall(
+  db: SupabaseClient,
+  roomName: string,
+  egressId: string | null
+): Promise<CallSession | null> {
+  if (isTelephonyRoom(roomName)) {
+    const byRoom = await findCall(db, roomName);
+    if (byRoom) return byRoom;
+  }
+  if (!egressId) return null;
+  const { data, error } = await db
+    .from('call_sessions')
+    .select('*')
+    .eq('recording_egress_id', egressId)
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return null;
+  return (data as CallSession | null) ?? null;
+}
+
 async function handleEgressEnded(
   db: SupabaseClient,
   roomName: string,
-  args: { egressId?: string; location: string | null; error: string | null }
+  info: EgressLike & { egressId?: string | null }
 ) {
-  const call = await findCall(db, roomName);
+  const call = await resolveEgressCall(db, roomName, info.egressId ?? null);
   if (!call) return;
 
   const env = telephonyEnv();
-  const url = recordingUrlFromEgress(
-    args.location,
-    env.recordingsPublicBaseUrl
-  );
+  const { outcome, updated } = await recordEgressOutcome(db, call, info, env);
 
-  // Un reintento del webhook no debe devolver a "pending" una
-  // transcripción ya hecha o en curso.
-  const keepStatus =
-    call.transcript_status === 'done' || call.transcript_status === 'processing';
-  const transcriptStatus = keepStatus
-    ? call.transcript_status
-    : url
-      ? 'pending'
-      : 'none';
-
-  await db
-    .from('call_sessions')
-    .update({
-      recording_url: url,
-      transcript_status: transcriptStatus,
-    })
-    .eq('id', call.id);
-
-  await db.from('call_events').insert({
-    account_id: call.account_id,
-    call_id: call.id,
-    type: args.error ? 'recording_failed' : 'recording_ready',
-    payload: {
-      egress_id: args.egressId ?? null,
-      location: args.location,
-      error: args.error,
-    },
-  });
-
-  if (!url || args.error) return;
-  if (!(await accountTranscribesCalls(db, call.account_id))) return;
+  if (!updated || outcome.state !== 'ready') return;
 
   // La descarga + el proveedor pueden tardar más de lo que LiveKit
   // espera por el webhook; se ejecuta después de responder.
   after(async () => {
-    try {
-      const fresh = await findCall(db, roomName);
-      if (!fresh) return;
-      const outcome = await transcribeCallRecording(db, fresh, {
-        source: 'automatic',
-      });
-      if (outcome.error) {
-        console.warn(
-          '[telephony] transcripción automática falló:',
-          outcome.error
-        );
-      }
-    } catch (err) {
-      console.error('[telephony] transcripción automática:', err);
-    }
+    await autoTranscribeCall(db, call.id);
   });
-}
-
-/** ¿El negocio pidió transcribir sus grabaciones? (sin fila = sí). */
-async function accountTranscribesCalls(
-  db: SupabaseClient,
-  accountId: string
-): Promise<boolean> {
-  const { data, error } = await db
-    .from('telephony_config')
-    .select('transcription_enabled')
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (error) return false;
-  const row = data as { transcription_enabled?: boolean } | null;
-  return row?.transcription_enabled ?? true;
 }

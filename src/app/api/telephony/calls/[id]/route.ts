@@ -1,7 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 
+import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { isTerminalCallStatus } from '@/lib/telephony/calls';
+import {
+  autoTranscribeCall,
+  reconcileCallRecording,
+} from '@/lib/telephony/recordings';
 import { isCallDisposition, type CallEvent, type CallSession } from '@/types';
 
 /**
@@ -33,6 +38,24 @@ export async function GET(
       );
     }
 
+    let call = data as CallSession;
+    if (
+      !call.recording_url &&
+      call.recording_egress_id &&
+      isTerminalCallStatus(call.status)
+    ) {
+      const admin = supabaseAdmin();
+      const reconciled = await reconcileCallRecording(admin, call);
+      if (reconciled.updated && reconciled.patch) {
+        call = { ...call, ...reconciled.patch };
+        if (reconciled.outcome?.state === 'ready') {
+          after(async () => {
+            await autoTranscribeCall(admin, call.id);
+          });
+        }
+      }
+    }
+
     const { data: events, error: eventsError } = await ctx.supabase
       .from('call_events')
       .select('*')
@@ -43,7 +66,7 @@ export async function GET(
     if (eventsError) throw eventsError;
 
     return NextResponse.json({
-      call: data as CallSession,
+      call,
       events: (events ?? []) as CallEvent[],
     });
   } catch (err) {

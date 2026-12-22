@@ -518,8 +518,14 @@ tests.
 La grabación arranca al contestar (`/answer`) y se detiene al colgar.
 Egress deja el archivo en el almacenamiento; con
 `TELEPHONY_RECORDINGS_PUBLIC_BASE_URL` la app construye una URL
-descargable. Sin esa base la grabación se guarda, pero no se puede
-transcribir desde la UI.
+descargable a partir del `filename` del archivo. Sin esa base la
+grabación se guarda, pero no se puede transcribir desde la UI.
+
+El webhook `egress_ended` guarda la URL al terminar. Como red de
+seguridad, al colgar se consulta Egress en segundo plano y el historial
+reconcilia las llamadas que tengan `recording_egress_id` pero aún sin
+`recording_url`. El evento `egress_ended` también se resuelve por
+`egressId` si LiveKit no envía el nombre de la sala.
 
 ### Transcripción
 

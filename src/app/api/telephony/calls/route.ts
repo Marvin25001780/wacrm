@@ -1,12 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 
+import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { requireRole } from '@/lib/auth/account';
 import {
   loadTelephonyConfig,
   resolveTelephony,
   telephonyBlockReason,
 } from '@/lib/telephony/config';
-import { newCallRoomName } from '@/lib/telephony/calls';
+import { isTerminalCallStatus, newCallRoomName } from '@/lib/telephony/calls';
 import { finalizeCall } from '@/lib/telephony/finalize';
 import {
   historyFromIso,
@@ -17,6 +18,10 @@ import {
 import { telephonyErrorResponse } from '@/lib/telephony/http';
 import { createAgentToken, dialPstn } from '@/lib/telephony/livekit';
 import { normalizePhone } from '@/lib/telephony/phone';
+import {
+  autoTranscribeCall,
+  reconcileCallRecording,
+} from '@/lib/telephony/recordings';
 import { loadTelephonyRoster } from '@/lib/telephony/roster';
 import { setAgentStatusRpc } from '@/lib/telephony/status';
 import type { CallSession } from '@/types';
@@ -128,6 +133,40 @@ export async function GET(request: Request) {
         row.agent_name = row.agent_user_id
           ? names.get(row.agent_user_id) ?? 'Agente'
           : null;
+      }
+    }
+
+    // Red de seguridad: si el webhook `egress_ended` no llegó, la
+    // grabación ya está en el bucket pero la fila sigue sin URL.
+    // Se reconcilian como máximo 5 llamadas por consulta.
+    const pendingRecording = visible
+      .filter(
+        (row) =>
+          !row.recording_url &&
+          row.recording_egress_id &&
+          isTerminalCallStatus(row.status)
+      )
+      .slice(0, 5);
+    if (pendingRecording.length > 0) {
+      const admin = supabaseAdmin();
+      const readyToTranscribe: string[] = [];
+      await Promise.all(
+        pendingRecording.map(async (row) => {
+          const result = await reconcileCallRecording(admin, row);
+          if (!result.updated || !result.patch) return;
+          row.recording_url = result.patch.recording_url;
+          row.transcript_status = result.patch.transcript_status;
+          if (result.outcome?.state === 'ready') {
+            readyToTranscribe.push(row.id);
+          }
+        })
+      );
+      if (readyToTranscribe.length > 0) {
+        after(async () => {
+          for (const id of readyToTranscribe) {
+            await autoTranscribeCall(admin, id);
+          }
+        });
       }
     }
 

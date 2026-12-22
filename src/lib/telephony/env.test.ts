@@ -120,4 +120,24 @@ describe('recordingUrlFromEgress', () => {
     expect(recordingUrlFromEgress('s3://bucket/a.ogg', null)).toBeNull();
     expect(recordingUrlFromEgress(null, 'https://cdn.example.com')).toBeNull();
   });
+
+  it('prefiere filename con la base pública aunque location venga mal codificada', () => {
+    expect(
+      recordingUrlFromEgress(
+        'https://proj.storage.supabase.co%2Fstorage%2Fv1%2Fs3/recordings/acc/call.ogg',
+        'https://cdn.example.com/recordings',
+        'acc/call.ogg'
+      )
+    ).toBe('https://cdn.example.com/recordings/acc/call.ogg');
+  });
+
+  it('ignora filename si es una URL con esquema', () => {
+    expect(
+      recordingUrlFromEgress(
+        's3://recordings/acc/call.ogg',
+        'https://cdn.example.com/recordings',
+        'https://otro.example.com/call.ogg'
+      )
+    ).toBe('https://cdn.example.com/recordings/acc/call.ogg');
+  });
 });

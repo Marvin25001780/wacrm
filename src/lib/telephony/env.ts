@@ -153,8 +153,20 @@ export function canDialPstn(
  */
 export function recordingUrlFromEgress(
   location: string | null | undefined,
-  publicBaseUrl: string | null
+  publicBaseUrl: string | null,
+  filename?: string | null
 ): string | null {
+  // Con `filename` y la base pública se arma una URL limpia. Es más
+  // fiable que `location`, porque algunos endpoints S3-compatibles
+  // (Supabase) llegan con la ruta del endpoint codificada.
+  const file = filename?.trim();
+  if (
+    publicBaseUrl &&
+    file &&
+    !/^[a-z][a-z0-9+.-]*:\/\//i.test(file)
+  ) {
+    return `${publicBaseUrl}/${file.replace(/^\/+/, '')}`;
+  }
   const value = location?.trim();
   if (!value) return null;
   if (/^https?:\/\//i.test(value)) return value;
