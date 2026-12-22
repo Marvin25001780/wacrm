@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { isTerminalCallStatus } from '@/lib/telephony/calls';
-import { reconcileCallRecording } from '@/lib/telephony/recordings';
+import { canReconcileRecording, reconcileCallRecording } from '@/lib/telephony/recordings';
 import { transcribeCallRecording } from '@/lib/telephony/transcribe-call';
 import type { CallSession } from '@/types';
 
@@ -38,11 +37,7 @@ export async function POST(
     }
 
     let call = data as CallSession;
-    if (
-      !call.recording_url &&
-      call.recording_egress_id &&
-      isTerminalCallStatus(call.status)
-    ) {
+    if (canReconcileRecording(call)) {
       const reconciled = await reconcileCallRecording(supabaseAdmin(), call);
       if (reconciled.updated && reconciled.patch) {
         call = { ...call, ...reconciled.patch };

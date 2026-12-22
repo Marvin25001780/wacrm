@@ -11,7 +11,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { EgressClient, EgressStatus, type EgressInfo } from 'livekit-server-sdk';
 
-import type { CallSession, CallTranscriptStatus } from '@/types';
+import type { CallSession, CallSessionStatus, CallTranscriptStatus } from '@/types';
+import { isTerminalCallStatus } from './calls';
 import { recordingUrlFromEgress, telephonyEnv, type TelephonyEnv } from './env';
 import { livekitHttpHost } from './livekit';
 import { transcribeCallRecording } from './transcribe-call';
@@ -204,6 +205,30 @@ export async function recordEgressOutcome(
     error: outcome.error ?? info.error ?? null,
   });
   return { outcome, updated: true, patch };
+}
+
+/**
+ * Ventana para reconciliar con Egress. LiveKit Cloud no conserva la
+ * información de un Egress indefinidamente (`object cannot be found`
+ * pasados unos días), así que solo se consultan llamadas recientes.
+ */
+export const RECORDING_RECONCILE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function canReconcileRecording(
+  call: {
+    recording_url: string | null;
+    recording_egress_id: string | null;
+    status: CallSessionStatus;
+    ended_at: string | null;
+  },
+  now: number = Date.now()
+): boolean {
+  if (call.recording_url || !call.recording_egress_id) return false;
+  if (!isTerminalCallStatus(call.status)) return false;
+  if (!call.ended_at) return false;
+  const endedAt = new Date(call.ended_at).getTime();
+  if (Number.isNaN(endedAt)) return false;
+  return now - endedAt <= RECORDING_RECONCILE_WINDOW_MS;
 }
 
 export interface ReconcileResult {

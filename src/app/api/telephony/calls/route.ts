@@ -7,7 +7,7 @@ import {
   resolveTelephony,
   telephonyBlockReason,
 } from '@/lib/telephony/config';
-import { isTerminalCallStatus, newCallRoomName } from '@/lib/telephony/calls';
+import { newCallRoomName } from '@/lib/telephony/calls';
 import { finalizeCall } from '@/lib/telephony/finalize';
 import {
   historyFromIso,
@@ -20,6 +20,7 @@ import { createAgentToken, dialPstn } from '@/lib/telephony/livekit';
 import { normalizePhone } from '@/lib/telephony/phone';
 import {
   autoTranscribeCall,
+  canReconcileRecording,
   reconcileCallRecording,
 } from '@/lib/telephony/recordings';
 import { loadTelephonyRoster } from '@/lib/telephony/roster';
@@ -140,12 +141,7 @@ export async function GET(request: Request) {
     // grabación ya está en el bucket pero la fila sigue sin URL.
     // Se reconcilian como máximo 5 llamadas por consulta.
     const pendingRecording = visible
-      .filter(
-        (row) =>
-          !row.recording_url &&
-          row.recording_egress_id &&
-          isTerminalCallStatus(row.status)
-      )
+      .filter((row) => canReconcileRecording(row))
       .slice(0, 5);
     if (pendingRecording.length > 0) {
       const admin = supabaseAdmin();

@@ -5,6 +5,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { isTerminalCallStatus } from '@/lib/telephony/calls';
 import {
   autoTranscribeCall,
+  canReconcileRecording,
   reconcileCallRecording,
 } from '@/lib/telephony/recordings';
 import { isCallDisposition, type CallEvent, type CallSession } from '@/types';
@@ -39,11 +40,7 @@ export async function GET(
     }
 
     let call = data as CallSession;
-    if (
-      !call.recording_url &&
-      call.recording_egress_id &&
-      isTerminalCallStatus(call.status)
-    ) {
+    if (canReconcileRecording(call)) {
       const admin = supabaseAdmin();
       const reconciled = await reconcileCallRecording(admin, call);
       if (reconciled.updated && reconciled.patch) {

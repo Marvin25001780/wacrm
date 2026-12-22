@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { telephonyEnv } from './env';
 import {
+  canReconcileRecording,
   recordEgressOutcome,
   resolveRecordingOutcome,
   type RecordingCallRow,
@@ -178,6 +179,34 @@ const readyInfo = {
     },
   ],
 };
+
+describe('canReconcileRecording', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const base = {
+    recording_url: null,
+    recording_egress_id: 'EG_1',
+    status: 'ended' as const,
+    ended_at: '2026-12-21T11:55:00Z',
+  };
+
+  it('acepta una llamada terminada reciente sin URL', () => {
+    expect(canReconcileRecording(base, now)).toBe(true);
+  });
+
+  it('descarta llamadas con URL, en curso, sin egress o antiguas', () => {
+    expect(
+      canReconcileRecording({ ...base, recording_url: 'https://x/a.ogg' }, now)
+    ).toBe(false);
+    expect(canReconcileRecording({ ...base, status: 'active' }, now)).toBe(false);
+    expect(canReconcileRecording({ ...base, recording_egress_id: null }, now)).toBe(
+      false
+    );
+    expect(
+      canReconcileRecording({ ...base, ended_at: '2026-12-19T11:55:00Z' }, now)
+    ).toBe(false);
+    expect(canReconcileRecording({ ...base, ended_at: null }, now)).toBe(false);
+  });
+});
 
 describe('recordEgressOutcome', () => {
   it('guarda la URL, deja la transcripción pendiente y registra el evento', async () => {
