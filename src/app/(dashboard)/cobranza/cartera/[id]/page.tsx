@@ -640,7 +640,7 @@ export default function DebtorDetailPage() {
                         <TableCell>
                           {installment ? `Cuota ${installment.number}` : "—"}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums text-emerald-300">
+                        <TableCell className="text-right tabular-nums text-success">
                           {formatUsd(payment.amount)}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
@@ -723,7 +723,7 @@ export default function DebtorDetailPage() {
                         </span>
                       </div>
                       {promise.paid_amount > 0 ? (
-                        <p className="mt-1 text-xs text-emerald-300">
+                        <p className="mt-1 text-xs text-success">
                           Pagado {formatUsd(promise.paid_amount)}
                         </p>
                       ) : null}
@@ -738,7 +738,7 @@ export default function DebtorDetailPage() {
                         </p>
                       ) : null}
                       {acceptance ? (
-                        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-emerald-300">
+                        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-success">
                           <FileSignature className="size-3.5 shrink-0" />
                           Aceptada por {acceptance.signer_name} ·{" "}
                           {formatDateTime(acceptance.accepted_at)} ·{" "}

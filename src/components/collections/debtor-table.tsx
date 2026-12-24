@@ -99,7 +99,7 @@ export function DebtorTable({ rows, loading, assigneeNames = {} }: DebtorTablePr
               <PriorityBadge score={debtor.priority_score} reason={debtor.priority_reason} />
             </TableCell>
             <TableCell className="text-right tabular-nums">{formatUsd(debtor.balance)}</TableCell>
-            <TableCell className="text-right tabular-nums text-amber-300">
+            <TableCell className="text-right tabular-nums text-warning">
               {formatUsd(debtor.overdue_balance)}
             </TableCell>
             <TableCell className="text-right tabular-nums">

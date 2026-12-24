@@ -155,7 +155,7 @@ function OutboundForm({
 
       <div className="space-y-3">
         {!recipient ? (
-          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
             {isEmail
               ? "El deudor no tiene correo registrado. Agrégalo en la ficha antes de enviar."
               : "El deudor no tiene teléfono registrado."}
@@ -201,7 +201,7 @@ function OutboundForm({
         </div>
 
         {error ? (
-          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-destructive">
             {error}
           </p>
         ) : null}

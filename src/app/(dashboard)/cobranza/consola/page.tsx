@@ -703,7 +703,7 @@ export default function ConsolaCobranzaPage() {
             className={cn(
               "ml-1 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]",
               callable
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-success"
                 : "border-border bg-muted/40 text-muted-foreground"
             )}
             title={
@@ -744,7 +744,7 @@ export default function ConsolaCobranzaPage() {
                   ? "…"
                   : "—"
             }
-            tone="text-emerald-300"
+            tone="text-success"
           />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground">
             <span
@@ -825,7 +825,7 @@ export default function ConsolaCobranzaPage() {
       </header>
 
       {queueError ? (
-        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-warning">
           {queueError}
         </div>
       ) : null}
@@ -984,7 +984,7 @@ export default function ConsolaCobranzaPage() {
           ) : (
             <>
               <section className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="bg-gradient-to-br from-[#171c2e] via-card to-card px-4 pb-3 pt-4">
+                <div className="bg-card px-4 pb-3 pt-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1035,7 +1035,7 @@ export default function ConsolaCobranzaPage() {
                               ? "border-primary/40 bg-primary/10 text-primary"
                               : claimedByOther
                                 ? "border-border bg-muted/40 text-muted-foreground"
-                                : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                                : "border-amber-500/40 bg-amber-500/10 text-warning"
                           )}
                         >
                           <UserCheck className="h-3 w-3" />
@@ -1116,7 +1116,7 @@ export default function ConsolaCobranzaPage() {
                       variant="outline"
                       onClick={openWhatsapp}
                       disabled={!selected.phone_primary}
-                      className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200"
+                      className="border-emerald-500/40 bg-emerald-500/10 text-success hover:bg-emerald-500/15 hover:text-success"
                       title="Abrir la conversación real de WhatsApp en la bandeja"
                     >
                       <MessageCircle className="mr-2 h-4 w-4" />
@@ -1165,7 +1165,7 @@ export default function ConsolaCobranzaPage() {
                     hint={
                       days > 0 ? `${days} días de mora` : "Sin cuotas vencidas"
                     }
-                    tone={selected.overdue_balance > 0 ? "text-red-300" : undefined}
+                    tone={selected.overdue_balance > 0 ? "text-destructive" : undefined}
                   />
                   <HeroStat
                     label="Promesas"
@@ -1314,7 +1314,7 @@ export default function ConsolaCobranzaPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300/80">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-success/80">
                           {phase === "active" ? "En llamada" : "Conectando"}
                         </p>
                         <p className="truncate text-sm font-medium text-foreground">
@@ -1323,7 +1323,7 @@ export default function ConsolaCobranzaPage() {
                             "Sin número"}
                         </p>
                       </div>
-                      <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs font-medium tabular-nums text-emerald-300">
+                      <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs font-medium tabular-nums text-success">
                         {elapsedLabel}
                       </span>
                     </div>
@@ -1353,7 +1353,7 @@ export default function ConsolaCobranzaPage() {
                       </Button>
                     </div>
                     {linkedCall ? (
-                      <p className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300">
+                      <p className="inline-flex items-center gap-1.5 text-[11px] text-success">
                         <PhoneCall className="h-3.5 w-3.5" />
                         La gestión quedará ligada a esta llamada
                       </p>
@@ -1378,7 +1378,7 @@ export default function ConsolaCobranzaPage() {
                       />
                     </div>
                     {linkedCall ? (
-                      <p className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+                      <p className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-success">
                         <PhoneCall className="h-3.5 w-3.5" />
                         Llamada vinculada
                         {typeof linkedCall.seconds === "number"
@@ -1392,7 +1392,7 @@ export default function ConsolaCobranzaPage() {
                       </p>
                     )}
                     {!callable ? (
-                      <p className="text-amber-300">
+                      <p className="text-warning">
                         El softphone no está listo. Revisa Telefonía.
                       </p>
                     ) : null}
@@ -1563,18 +1563,18 @@ function QueueItem({
           />
         ) : null}
         {row.overdue_balance > 0 ? (
-          <span className="text-red-300">
+          <span className="text-destructive">
             Vencido {formatUsd(row.overdue_balance)}
             {days > 0 ? ` · ${days}d` : ""}
           </span>
         ) : null}
         {promiseDue ? (
-          <span className="text-amber-300">
+          <span className="text-warning">
             PTP {dueLabel(promiseDue, todayIso())}
           </span>
         ) : null}
         {row.broken_promises > 0 ? (
-          <span className="text-red-300">
+          <span className="text-destructive">
             {row.broken_promises} PTP rota{row.broken_promises === 1 ? "" : "s"}
           </span>
         ) : null}
@@ -1772,12 +1772,12 @@ function CreditsTab({
                   {formatUsd(paidTotal)}
                 </span>
                 {next ? (
-                  <span className={cn(isInstallmentOverdue(next) && "text-red-300")}>
+                  <span className={cn(isInstallmentOverdue(next) && "text-destructive")}>
                     Cuota {next.number}: {formatUsd(installmentBalance(next))}{" "}
                     · {dueLabel(next.due_date, todayIso())}
                   </span>
                 ) : (
-                  <span className="text-emerald-300">Crédito al día</span>
+                  <span className="text-success">Crédito al día</span>
                 )}
               </div>
             </button>
@@ -1816,13 +1816,13 @@ function CreditsTab({
                             <TableCell className="whitespace-nowrap py-1.5 text-xs">
                               <span
                                 className={cn(
-                                  overdue && "font-medium text-red-300"
+                                  overdue && "font-medium text-destructive"
                                 )}
                               >
                                 {formatDate(installment.due_date)}
                               </span>
                               {overdue ? (
-                                <span className="ml-1 text-[10px] text-red-300">
+                                <span className="ml-1 text-[10px] text-destructive">
                                   +{daysOverdue(installment.due_date)}d
                                 </span>
                               ) : null}
@@ -1938,7 +1938,7 @@ function HistoryTab({
                       {dueLabel(promise.due_date, todayIso())}
                     </p>
                     {acceptance ? (
-                      <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-emerald-300">
+                      <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-success">
                         <FileSignature className="size-3 shrink-0" />
                         {acceptance.signer_name} ·{" "}
                         {formatDate(acceptance.accepted_at)} ·{" "}
@@ -2033,7 +2033,7 @@ function HistoryTab({
                     <span>{formatDuration(action.call_duration_seconds)}</span>
                   ) : null}
                   {action.call_session_id ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <span className="inline-flex items-center gap-1 text-success">
                       <Phone className="h-3 w-3" />
                       llamada vinculada
                     </span>

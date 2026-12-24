@@ -43,8 +43,8 @@ const DAY_MS = 86_400_000;
 
 const STATUS_TONE: Record<string, string> = {
   booked: "border-primary/40 bg-primary/10 text-primary",
-  completed: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  no_show: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  completed: "border-emerald-500/40 bg-emerald-500/10 text-success",
+  no_show: "border-amber-500/40 bg-amber-500/10 text-warning",
   cancelled: "border-border text-muted-foreground",
 };
 

@@ -122,11 +122,11 @@ const STATUS_TABS: Array<{ value: ReceiptStatus | "all"; label: string }> = [
 function statusTone(status: ReceiptStatus): string {
   switch (status) {
     case "pending":
-      return "border-amber-500/40 bg-amber-500/10 text-amber-300";
+      return "border-amber-500/40 bg-amber-500/10 text-warning";
     case "approved":
-      return "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
+      return "border-emerald-500/40 bg-emerald-500/10 text-success";
     case "rejected":
-      return "border-red-500/40 bg-red-500/10 text-red-300";
+      return "border-red-500/40 bg-red-500/10 text-destructive";
     case "voided":
       return "border-border bg-muted text-muted-foreground";
   }
@@ -581,7 +581,7 @@ export default function ComprobantesPage() {
         }
       >
         {receiptsMigrationPending ? (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
             Falta aplicar la migración 135. Ejecuta{" "}
             <span className="font-mono">PROD_UPDATE_135.sql</span> en Supabase y
             recarga.
@@ -738,7 +738,7 @@ export default function ComprobantesPage() {
                   {reviewing.notes ? ` · “${reviewing.notes}”` : ""}
                 </p>
                 {moneySecondaryLabel(reviewing) ? (
-                  <p className="mt-1 text-xs text-amber-300">
+                  <p className="mt-1 text-xs text-warning">
                     El deudor pagó {moneyPrimaryLabel(reviewing)} ·{" "}
                     {moneySecondaryLabel(reviewing)}. Se aplicará el equivalente
                     en dólares a la cartera.
@@ -974,7 +974,7 @@ export default function ComprobantesPage() {
 
         {generated ? (
           <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4">
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-emerald-300">
+            <p className="inline-flex items-center gap-2 text-sm font-medium text-success">
               <CheckCircle2 className="h-4 w-4" />
               {generated.link.created ? "Enlace creado" : "Enlace activo reutilizado"}
               {" · "}
@@ -993,7 +993,7 @@ export default function ComprobantesPage() {
               />
               <Button type="button" size="sm" variant="outline" onClick={() => void copyLink()}>
                 {copied ? (
-                  <CheckCircle2 className="mr-2 h-3.5 w-3.5 text-emerald-400" />
+                  <CheckCircle2 className="mr-2 h-3.5 w-3.5 text-success" />
                 ) : (
                   <Copy className="mr-2 h-3.5 w-3.5" />
                 )}
@@ -1065,7 +1065,7 @@ export default function ComprobantesPage() {
         }
       >
         {settingsMeta.migration_pending ? (
-          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
             Falta aplicar la migración 135. Ejecuta{" "}
             <span className="font-mono">PROD_UPDATE_135.sql</span> en Supabase y
             recarga.
@@ -1073,7 +1073,7 @@ export default function ComprobantesPage() {
         ) : null}
 
         {!settingsMeta.site_url_configured ? (
-          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
             No hay <span className="font-mono">NEXT_PUBLIC_SITE_URL</span>{" "}
             configurada. Los enlaces se arman con el dominio de la solicitud al
             generarlos, pero el cron de recordatorios no podrá incluirlos.
@@ -1086,7 +1086,7 @@ export default function ComprobantesPage() {
             Cargando datos de pago…
           </div>
         ) : !settings ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-destructive">
             <span>
               {settingsError ?? "No se pudieron cargar los datos de pago."}
             </span>
@@ -1287,7 +1287,7 @@ export default function ComprobantesPage() {
         }
       >
         {settingsMeta.migration_pending ? (
-          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
             Falta aplicar la migración 136. Ejecuta{" "}
             <span className="font-mono">PROD_UPDATE_136.sql</span> en Supabase y
             recarga.
@@ -1297,8 +1297,8 @@ export default function ComprobantesPage() {
         <div
           className={`mb-4 flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${
             capture?.vision_supported
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+              ? "border-emerald-500/40 bg-emerald-500/10 text-success"
+              : "border-amber-500/40 bg-amber-500/10 text-warning"
           }`}
         >
           {capture?.vision_supported ? (
@@ -1337,7 +1337,7 @@ export default function ComprobantesPage() {
             Cargando preferencias…
           </div>
         ) : !settings ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-destructive">
             <span>
               {settingsError ?? "No se pudieron cargar las preferencias."}
             </span>

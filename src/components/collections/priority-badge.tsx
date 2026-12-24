@@ -12,11 +12,11 @@ export function PriorityBadge({
   const value = Math.round(Number(score) || 0);
   const tone =
     value >= 75
-      ? "border-red-500/40 bg-red-500/10 text-red-300"
+      ? "border-red-500/40 bg-red-500/10 text-destructive"
       : value >= 50
-        ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+        ? "border-amber-500/40 bg-amber-500/10 text-warning"
         : value >= 25
-          ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
+          ? "border-sky-500/40 bg-sky-500/10 text-info"
           : "border-border bg-muted text-muted-foreground";
 
   return (

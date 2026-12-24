@@ -501,7 +501,7 @@ export default function ReportesPage() {
                     <TableRow key={row.paid_at}>
                       <TableCell>{formatDate(row.paid_at)}</TableCell>
                       <TableCell className="text-right tabular-nums">{row.payments}</TableCell>
-                      <TableCell className="text-right tabular-nums text-emerald-300">
+                      <TableCell className="text-right tabular-nums text-success">
                         {formatUsd(row.recovered)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-muted-foreground">
@@ -586,7 +586,7 @@ export default function ReportesPage() {
                         <TableCell className="text-right tabular-nums">
                           {formatUsd(row.recovered)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums text-emerald-300">
+                        <TableCell className="text-right tabular-nums text-success">
                           {formatUsd(row.commission)}
                         </TableCell>
                       </TableRow>

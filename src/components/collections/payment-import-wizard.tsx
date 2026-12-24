@@ -227,7 +227,7 @@ export function PaymentImportWizard() {
       <Stepper step={step} />
 
       {error ? (
-        <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -308,7 +308,7 @@ export function PaymentImportWizard() {
                 <div key={field.key} className="space-y-1.5">
                   <Label htmlFor={`pay-map-${field.key}`} className="text-muted-foreground">
                     {field.label}
-                    {field.required ? <span className="ml-1 text-red-400">*</span> : null}
+                    {field.required ? <span className="ml-1 text-destructive">*</span> : null}
                   </Label>
                   <select
                     id={`pay-map-${field.key}`}
@@ -334,7 +334,7 @@ export function PaymentImportWizard() {
             </div>
 
             {missing.length > 0 ? (
-              <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>Faltan campos obligatorios: {missing.join(", ")}.</span>
               </div>
@@ -393,9 +393,9 @@ export function PaymentImportWizard() {
         <section className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-4">
             <SummaryCard label="Filas" value={preview.summary.total} />
-            <SummaryCard label="Válidas" value={preview.summary.valid} tone="text-emerald-300" />
-            <SummaryCard label="Advertencias" value={preview.summary.warning} tone="text-amber-300" />
-            <SummaryCard label="Errores" value={preview.summary.error} tone="text-red-300" />
+            <SummaryCard label="Válidas" value={preview.summary.valid} tone="text-success" />
+            <SummaryCard label="Advertencias" value={preview.summary.warning} tone="text-warning" />
+            <SummaryCard label="Errores" value={preview.summary.error} tone="text-destructive" />
           </div>
 
           <div className="rounded-xl border border-border bg-card">
@@ -460,7 +460,7 @@ export function PaymentImportWizard() {
       {step === "done" ? (
         <section className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-success">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
@@ -475,25 +475,25 @@ export function PaymentImportWizard() {
             <SummaryCard
               label="Pagos registrados"
               value={commitSummary?.created_payments ?? 0}
-              tone="text-emerald-300"
+              tone="text-success"
             />
             <div className="rounded-lg border border-border bg-card p-4">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">
                 Monto aplicado
               </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-300">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-success">
                 {formatUsd(commitSummary?.total_amount ?? 0)}
               </p>
             </div>
             <SummaryCard
               label="Filas con error"
               value={commitSummary?.errors ?? 0}
-              tone="text-red-300"
+              tone="text-destructive"
             />
           </div>
 
           {commitSummary && (commitSummary.created_payments ?? 0) === 0 ? (
-            <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>No se registró ningún pago. Revisa las observaciones de la vista previa.</span>
             </div>
@@ -570,10 +570,10 @@ function SummaryCard({
 function PaymentPreviewRow({ row }: { row: PaymentImportPreviewRow }) {
   const tone =
     row.status === "valid"
-      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+      ? "border-emerald-500/40 bg-emerald-500/10 text-success"
       : row.status === "warning"
-        ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-        : "border-red-500/40 bg-red-500/10 text-red-300";
+        ? "border-amber-500/40 bg-amber-500/10 text-warning"
+        : "border-red-500/40 bg-red-500/10 text-destructive";
 
   const messages = [...row.errors, ...row.warnings];
 

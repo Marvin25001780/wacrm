@@ -4,9 +4,9 @@ import { slaLevel, waitingLabel, type SlaLevel } from "@/lib/collections/respons
 import { cn } from "@/lib/utils";
 
 const TONE: Record<SlaLevel, string> = {
-  ok: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  warn: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  late: "border-red-500/40 bg-red-500/10 text-red-300",
+  ok: "border-emerald-500/40 bg-emerald-500/10 text-success",
+  warn: "border-amber-500/40 bg-amber-500/10 text-warning",
+  late: "border-red-500/40 bg-red-500/10 text-destructive",
 };
 
 /**

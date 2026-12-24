@@ -11,8 +11,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const TONE_CLASS: Record<PromiseResolutionTone, string> = {
-  positive: "text-emerald-300 hover:bg-emerald-500/10",
-  negative: "text-red-300 hover:bg-red-500/10",
+  positive: "text-success hover:bg-emerald-500/10",
+  negative: "text-destructive hover:bg-red-500/10",
   neutral: "text-muted-foreground hover:bg-muted",
 };
 

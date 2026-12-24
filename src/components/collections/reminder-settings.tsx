@@ -286,7 +286,7 @@ export function ReminderSettingsPanel() {
       }
     >
       {data.migration_pending ? (
-        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
           Falta aplicar la migración 134. Ejecuta{" "}
           <span className="font-mono">PROD_UPDATE_134.sql</span> en Supabase y
           recarga esta página.
@@ -362,7 +362,7 @@ export function ReminderSettingsPanel() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
-                <MessageCircle className="h-4 w-4 text-emerald-400" />
+                <MessageCircle className="h-4 w-4 text-success" />
                 WhatsApp
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -406,13 +406,13 @@ export function ReminderSettingsPanel() {
               </p>
             ) : null}
             {data.templates.length === 0 ? (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-warning">
                 No hay plantillas aprobadas. Créalas y sincronízalas en
                 WhatsApp antes de activar este canal.
               </p>
             ) : null}
             {data.templates_error ? (
-              <p className="text-xs text-red-300">{data.templates_error}</p>
+              <p className="text-xs text-destructive">{data.templates_error}</p>
             ) : null}
           </div>
         </div>
@@ -421,7 +421,7 @@ export function ReminderSettingsPanel() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
-                <Mail className="h-4 w-4 text-sky-400" />
+                <Mail className="h-4 w-4 text-info" />
                 Correo
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -467,7 +467,7 @@ export function ReminderSettingsPanel() {
               ))}
             </div>
             {data.email_configured === false ? (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-warning">
                 El correo todavía no está habilitado en Ajustes → Correo.
               </p>
             ) : null}
@@ -528,7 +528,7 @@ export function ReminderSettingsPanel() {
       {preview ? (
         <div className="mt-5 space-y-4 rounded-lg border border-border bg-muted/30 p-4">
           {preview.migration_pending ? (
-            <p className="text-sm text-amber-300">
+            <p className="text-sm text-warning">
               Aplica la migración 134 para ver los candidatos.
             </p>
           ) : !preview.enabled ? (
@@ -597,17 +597,17 @@ export function ReminderSettingsPanel() {
                           <td className="px-3 py-2">
                             <span className="flex flex-wrap gap-1">
                               {candidate.phone ? (
-                                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-success">
                                   WhatsApp{candidate.whatsapp_sent ? " ✓" : ""}
                                 </span>
                               ) : null}
                               {candidate.email ? (
-                                <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-300">
+                                <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-info">
                                   Correo{candidate.email_sent ? " ✓" : ""}
                                 </span>
                               ) : null}
                               {!candidate.phone && !candidate.email ? (
-                                <span className="text-[10px] text-amber-300">
+                                <span className="text-[10px] text-warning">
                                   Sin contacto
                                 </span>
                               ) : null}
@@ -633,7 +633,7 @@ export function ReminderSettingsPanel() {
                       <p className="mt-1 text-[11px] text-muted-foreground">
                         {sample.debtor_name}
                       </p>
-                      <p className="mt-2 text-[11px] font-medium text-emerald-300">
+                      <p className="mt-2 text-[11px] font-medium text-success">
                         WhatsApp
                       </p>
                       <pre className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap break-words text-[11px] text-muted-foreground">
@@ -641,7 +641,7 @@ export function ReminderSettingsPanel() {
                           sample.whatsapp_error ??
                           "Sin plantilla."}
                       </pre>
-                      <p className="mt-2 text-[11px] font-medium text-sky-300">
+                      <p className="mt-2 text-[11px] font-medium text-info">
                         Correo
                       </p>
                       <p className="mt-1 text-[11px] text-foreground">
@@ -656,7 +656,7 @@ export function ReminderSettingsPanel() {
                         </p>
                       ) : null}
                       {sample.payment_link_error ? (
-                        <p className="mt-2 text-[11px] text-amber-300">
+                        <p className="mt-2 text-[11px] text-warning">
                           {sample.payment_link_error}
                         </p>
                       ) : null}
@@ -666,7 +666,7 @@ export function ReminderSettingsPanel() {
               ) : null}
 
               {preview.template_error ? (
-                <p className="text-xs text-amber-300">
+                <p className="text-xs text-warning">
                   {preview.template_error}
                 </p>
               ) : null}
@@ -682,10 +682,10 @@ export function ReminderSettingsPanel() {
             Resultado de la corrida · {formatDate(summary.date)}
           </p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs">
-            <span className="rounded bg-emerald-500/10 px-2 py-1 text-emerald-300">
+            <span className="rounded bg-emerald-500/10 px-2 py-1 text-success">
               Enviados: {summary.sent}
             </span>
-            <span className="rounded bg-red-500/10 px-2 py-1 text-red-300">
+            <span className="rounded bg-red-500/10 px-2 py-1 text-destructive">
               Fallidos: {summary.failed}
             </span>
             <span className="rounded bg-muted px-2 py-1 text-muted-foreground">
@@ -707,7 +707,7 @@ export function ReminderSettingsPanel() {
               {summary.items
                 .filter((item) => item.status === "failed")
                 .map((item) => (
-                  <p key={`${item.installment_id}-${item.channel}`} className="text-red-300">
+                  <p key={`${item.installment_id}-${item.channel}`} className="text-destructive">
                     {item.debtor_name} · {item.channel}: {item.reason}
                   </p>
                 ))}

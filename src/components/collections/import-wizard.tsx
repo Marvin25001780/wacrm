@@ -259,7 +259,7 @@ export function ImportWizard() {
       <Stepper step={step} />
 
       {error ? (
-        <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -404,7 +404,7 @@ export function ImportWizard() {
             ) : null}
 
             {missing.length > 0 ? (
-              <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>Faltan campos obligatorios: {missing.join(", ")}.</span>
               </div>
@@ -466,9 +466,9 @@ export function ImportWizard() {
         <section className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-4">
             <SummaryCard label="Filas" value={preview.summary.total} />
-            <SummaryCard label="Válidas" value={preview.summary.valid} tone="text-emerald-300" />
-            <SummaryCard label="Advertencias" value={preview.summary.warning} tone="text-amber-300" />
-            <SummaryCard label="Errores" value={preview.summary.error} tone="text-red-300" />
+            <SummaryCard label="Válidas" value={preview.summary.valid} tone="text-success" />
+            <SummaryCard label="Advertencias" value={preview.summary.warning} tone="text-warning" />
+            <SummaryCard label="Errores" value={preview.summary.error} tone="text-destructive" />
           </div>
 
           <div className="rounded-xl border border-border bg-card shadow-e1">
@@ -556,7 +556,7 @@ export function ImportWizard() {
       {step === "done" ? (
         <section className="rounded-xl border border-border bg-card shadow-e1 p-6">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-success">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
@@ -571,28 +571,28 @@ export function ImportWizard() {
             <SummaryCard
               label="Deudores creados"
               value={commitSummary?.created_debtors ?? 0}
-              tone="text-emerald-300"
+              tone="text-success"
             />
             <SummaryCard
               label="Créditos creados"
               value={commitSummary?.created_credits ?? 0}
-              tone="text-emerald-300"
+              tone="text-success"
             />
             <SummaryCard
               label="Cuotas importadas"
               value={commitSummary?.created_installments ?? 0}
-              tone="text-emerald-300"
+              tone="text-success"
             />
             <SummaryCard
               label="Cuotas actualizadas"
               value={commitSummary?.updated_installments ?? 0}
             />
-            <SummaryCard label="Filas con error" value={commitSummary?.errors ?? 0} tone="text-red-300" />
+            <SummaryCard label="Filas con error" value={commitSummary?.errors ?? 0} tone="text-destructive" />
             <SummaryCard label="Filas confirmadas" value={commitSummary?.committed_rows ?? 0} />
           </div>
 
           {commitSummary && commitSummary.committed_rows === 0 ? (
-            <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 No se guardó ninguna fila. Revisa que las filas válidas tengan documento, folio,
@@ -674,7 +674,7 @@ function MappingField({
     <div className="space-y-1.5">
       <Label htmlFor={`map-${field.key}`} className="text-muted-foreground">
         {field.label}
-        {field.required ? <span className="ml-1 text-red-400">*</span> : null}
+        {field.required ? <span className="ml-1 text-destructive">*</span> : null}
       </Label>
       <select
         id={`map-${field.key}`}
@@ -729,10 +729,10 @@ function PreviewRow({
 
   const tone =
     row.status === "valid"
-      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+      ? "border-emerald-500/40 bg-emerald-500/10 text-success"
       : row.status === "warning"
-        ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-        : "border-red-500/40 bg-red-500/10 text-red-300";
+        ? "border-amber-500/40 bg-amber-500/10 text-warning"
+        : "border-red-500/40 bg-red-500/10 text-destructive";
 
   const messages = [...row.errors, ...row.warnings];
 

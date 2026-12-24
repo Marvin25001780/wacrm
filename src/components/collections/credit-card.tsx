@@ -68,11 +68,11 @@ export function CreditCard({ credit, installments, onPay }: CreditCardProps) {
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Pagado</p>
-            <p className="text-sm font-semibold tabular-nums text-emerald-300">{formatUsd(paid)}</p>
+            <p className="text-sm font-semibold tabular-nums text-success">{formatUsd(paid)}</p>
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Saldo</p>
-            <p className="text-sm font-semibold tabular-nums text-amber-300">{formatUsd(balance)}</p>
+            <p className="text-sm font-semibold tabular-nums text-warning">{formatUsd(balance)}</p>
           </div>
         </div>
       </header>
@@ -99,17 +99,17 @@ export function CreditCard({ credit, installments, onPay }: CreditCardProps) {
                 <TableRow key={installment.id}>
                   <TableCell className="tabular-nums">{installment.number}</TableCell>
                   <TableCell>
-                    <span className={overdue > 0 ? "text-red-300" : "text-foreground"}>
+                    <span className={overdue > 0 ? "text-destructive" : "text-foreground"}>
                       {formatDate(installment.due_date)}
                     </span>
                     {overdue > 0 && installment.status !== "paid" ? (
-                      <span className="ml-2 text-xs text-red-300">{overdue}d</span>
+                      <span className="ml-2 text-xs text-destructive">{overdue}d</span>
                     ) : null}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatUsd(installment.total)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-emerald-300">
+                  <TableCell className="text-right tabular-nums text-success">
                     {formatUsd(installment.paid_amount)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">

@@ -176,7 +176,7 @@ export default function CierreDiarioPage() {
         </div>
       ) : error && !data ? (
         <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-6">
-          <p className="text-sm text-red-300">{error}</p>
+          <p className="text-sm text-destructive">{error}</p>
           <Button
             type="button"
             variant="outline"
@@ -195,7 +195,7 @@ export default function CierreDiarioPage() {
       ) : (
         <>
           {(!data.availability.receipts || !data.availability.movements) && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-amber-200">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-warning">
               {!data.availability.receipts &&
                 "La tabla de comprobantes no está disponible en esta base. "}
               {!data.availability.movements &&

@@ -95,12 +95,12 @@ const STATUS_LABEL: Record<BankMovementStatus, string> = {
 
 const STATUS_TONE: Record<BankMovementStatus, string> = {
   pending: "border-border bg-muted/40 text-muted-foreground",
-  matched: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  ambiguous: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  duplicate: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  approved: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+  matched: "border-emerald-500/40 bg-emerald-500/10 text-success",
+  ambiguous: "border-amber-500/40 bg-amber-500/10 text-warning",
+  duplicate: "border-sky-500/40 bg-sky-500/10 text-info",
+  approved: "border-emerald-500/40 bg-emerald-500/15 text-success",
   ignored: "border-border bg-muted/40 text-muted-foreground",
-  error: "border-red-500/40 bg-red-500/10 text-red-300",
+  error: "border-red-500/40 bg-red-500/10 text-destructive",
 };
 
 const FILTERS: { value: FilterStatus; label: string }[] = [
@@ -325,7 +325,7 @@ export default function ConciliacionBancariaPage() {
       </div>
 
       {data?.migration_pending ? (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             Falta aplicar la migración{" "}
@@ -338,7 +338,7 @@ export default function ConciliacionBancariaPage() {
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : null}
@@ -578,7 +578,7 @@ export default function ConciliacionBancariaPage() {
                       : ""}
                   </p>
                 </div>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-success">
                   {statement.matched_count} conciliados
                 </span>
               </li>

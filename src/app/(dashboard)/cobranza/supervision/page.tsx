@@ -445,12 +445,12 @@ export default function SupervisionCobranzaPage() {
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-destructive">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
               <p>{error}</p>
-              <p className="mt-1 text-xs text-red-300/80">
+              <p className="mt-1 text-xs text-destructive/80">
                 Si el mensaje menciona la migración 126, pide al responsable de
                 la base que la aplique y vuelve a actualizar.
               </p>
@@ -497,7 +497,7 @@ export default function SupervisionCobranzaPage() {
       </div>
 
       {awaitingSummary.overSla > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-destructive">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
@@ -625,7 +625,7 @@ export default function SupervisionCobranzaPage() {
                                 {row.awaiting_replies}
                               </span>
                               {(row.awaiting_over_sla ?? 0) > 0 ? (
-                                <span className="mt-0.5 block text-[11px] font-medium text-red-300">
+                                <span className="mt-0.5 block text-[11px] font-medium text-destructive">
                                   {row.awaiting_over_sla} tarde
                                 </span>
                               ) : null}
@@ -661,7 +661,7 @@ export default function SupervisionCobranzaPage() {
                         <TableCell
                           className={cn(
                             "text-right tabular-nums",
-                            row.promises_overdue > 0 && "font-medium text-red-300"
+                            row.promises_overdue > 0 && "font-medium text-destructive"
                           )}
                         >
                           {row.promises_overdue}
@@ -758,7 +758,7 @@ export default function SupervisionCobranzaPage() {
             </Button>
 
             {totals.agents_total === 0 ? (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-warning">
                 No hay gestores con rol agente. Cambia el rol de un miembro en
                 Configuración → Usuarios para poder repartir.
               </p>
@@ -869,9 +869,9 @@ export default function SupervisionCobranzaPage() {
                         className={cn(
                           "block text-xs",
                           promise.days_left < 0
-                            ? "text-red-300"
+                            ? "text-destructive"
                             : promise.days_left === 0
-                              ? "text-amber-300"
+                              ? "text-warning"
                               : "text-muted-foreground"
                         )}
                       >

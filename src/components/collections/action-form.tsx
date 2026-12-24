@@ -346,7 +346,7 @@ export function ActionForm({
       ) : null}
 
       {callSession ? (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-success">
           <PhoneCall className="h-3.5 w-3.5" />
           Vinculada a la llamada
           {typeof callSession.seconds === "number"
@@ -411,7 +411,7 @@ export function ActionForm({
             ))}
           </select>
           {credits.length === 0 ? (
-            <p className="text-xs text-amber-300">
+            <p className="text-xs text-warning">
               Este deudor no tiene créditos con saldo abierto.
             </p>
           ) : null}
@@ -511,7 +511,7 @@ export function ActionForm({
       </div>
 
       {errors.length > 0 ? (
-        <ul className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300">
+        <ul className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-destructive">
           {errors.map((error) => (
             <li key={error}>{error}</li>
           ))}

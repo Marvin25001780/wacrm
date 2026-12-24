@@ -375,7 +375,7 @@ export default function CobranzaPage() {
                     <TableRow key={payment.id}>
                       <TableCell>{formatDate(payment.paid_at)}</TableCell>
                       <TableCell className="font-medium">{payment.debtor?.name ?? "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums text-emerald-300">
+                      <TableCell className="text-right tabular-nums text-success">
                         {formatUsd(payment.amount)}
                       </TableCell>
                       <TableCell className="text-muted-foreground">{payment.method ?? "—"}</TableCell>

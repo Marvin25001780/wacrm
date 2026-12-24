@@ -245,7 +245,7 @@ export function DebtorChat({
     return (
       <div
         className={cn(
-          "rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200",
+          "rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-warning",
           className
         )}
       >
@@ -390,7 +390,7 @@ export function DebtorChat({
             Abrir conversación
           </Button>
           {channel === "whatsapp" && !target.phone_e164 ? (
-            <p className="mt-2 text-xs text-amber-300">
+            <p className="mt-2 text-xs text-warning">
               El deudor no tiene un teléfono válido para WhatsApp.
             </p>
           ) : null}
@@ -412,8 +412,8 @@ function Banner({
       className={cn(
         "flex items-start gap-2 rounded-lg border px-3 py-2 text-xs",
         tone === "amber"
-          ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-          : "border-red-500/30 bg-red-500/10 text-red-300"
+          ? "border-amber-500/30 bg-amber-500/10 text-warning"
+          : "border-red-500/30 bg-red-500/10 text-destructive"
       )}
     >
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

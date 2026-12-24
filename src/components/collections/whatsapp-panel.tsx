@@ -252,7 +252,7 @@ export function WhatsappPanel({
           Cargando conversación…
         </div>
       ) : loadError ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
           {loadError}
         </div>
       ) : !target ? (
@@ -301,7 +301,7 @@ export function WhatsappPanel({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1",
                 window.open
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-success"
                   : "border-border bg-muted/40 text-muted-foreground"
               )}
             >
@@ -385,7 +385,7 @@ export function WhatsappPanel({
                   ))}
                 </select>
                 {usableTemplates.length === 0 ? (
-                  <p className="text-xs text-amber-300">
+                  <p className="text-xs text-warning">
                     No hay plantillas aprobadas para enviar. Créalas o
                     sincronízalas en Ajustes → WhatsApp.
                   </p>
@@ -526,8 +526,8 @@ function Banner({
       className={cn(
         "flex items-start gap-2 rounded-lg border px-3 py-2 text-xs",
         tone === "amber"
-          ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-          : "border-red-500/30 bg-red-500/10 text-red-300"
+          ? "border-amber-500/30 bg-amber-500/10 text-warning"
+          : "border-red-500/30 bg-red-500/10 text-destructive"
       )}
     >
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
