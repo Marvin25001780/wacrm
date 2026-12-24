@@ -8,7 +8,6 @@ import { canEditSettings } from '@/lib/auth/roles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import {
   Card,
@@ -280,7 +279,7 @@ export function AiConfig() {
 
       {!canEdit && (
         <p className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-          Solo los administradores y propietarios pueden cambiar la configuraci\u00f3n de IA.
+          Solo los administradores y propietarios pueden cambiar la configuración de IA.
         </p>
       )}
 
@@ -409,27 +408,7 @@ export function AiConfig() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Comportamiento</CardTitle>
-            <CardDescription>
-              Cuéntale al asistente sobre tu negocio — productos, tono, qué puede
-              y qué no puede prometer. Este contexto alimenta tanto los borradores
-              como las respuestas automáticas.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="ai-prompt">Contexto e instrucciones del negocio</Label>
-              <Textarea
-                id="ai-prompt"
-                value={systemPrompt}
-                onChange={(e) => setSystemPrompt(e.target.value)}
-                placeholder="p. ej. Somos Acme, una tienda de equipos de café. Sé cordial y conciso. Nunca cotices precios ni fechas de entrega — derívalo a un humano."
-                rows={5}
-                disabled={disabled}
-              />
-            </div>
-
+          <CardContent className="space-y-4 pt-6">
             <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">
@@ -450,7 +429,7 @@ export function AiConfig() {
             <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Responder autom\u00e1ticamente a mensajes entrantes
+                  Responder automáticamente a mensajes entrantes
                 </p>
                 <p className="text-xs text-muted-foreground">
                   El bot responde mensajes entrantes automáticamente (solo cuando
@@ -467,9 +446,9 @@ export function AiConfig() {
 
             <div className="flex items-center justify-between gap-4">
               <div>
-                <Label htmlFor="ai-max">M\u00e1ximo de respuestas autom\u00e1ticas por conversaci\u00f3n</Label>
+                <Label htmlFor="ai-max">Máximo de respuestas automáticas por conversación</Label>
                 <p className="text-xs text-muted-foreground">
-                  Despu\u00e9s de esta cantidad de respuestas del bot en un hilo, este se silencia.
+                  Después de esta cantidad de respuestas del bot en un hilo, este se silencia.
                 </p>
               </div>
               <Input
@@ -507,7 +486,8 @@ export function AiConfig() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Si está apagado, la IA puede responder a cualquier hora (según
-                  el resto de guardas).
+                  el resto de guardas). Los días y las horas se pueden configurar
+                  siempre; se aplican al activar el horario.
                 </p>
               </div>
               <Switch
@@ -517,19 +497,13 @@ export function AiConfig() {
               />
             </div>
 
-            <div
-              className={
-                businessHoursEnabled
-                  ? 'space-y-4'
-                  : 'space-y-4 opacity-60'
-              }
-            >
+            <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="ai-timezone">Zona horaria</Label>
                 <Select
                   value={timezone}
                   onValueChange={(v) => setTimezone(normalizeTimezone(v))}
-                  disabled={disabled || !businessHoursEnabled}
+                  disabled={disabled}
                 >
                   <SelectTrigger id="ai-timezone" className="w-full sm:w-72">
                     <SelectValue>{timezone}</SelectValue>
@@ -560,7 +534,7 @@ export function AiConfig() {
                           onCheckedChange={(checked) =>
                             updateBusinessDay(key, { enabled: checked })
                           }
-                          disabled={disabled || !businessHoursEnabled}
+                          disabled={disabled}
                           aria-label={`Atender el ${label}`}
                         />
                         <span className="w-24 text-sm font-medium text-foreground">
@@ -574,9 +548,7 @@ export function AiConfig() {
                           onChange={(e) =>
                             updateBusinessDay(key, { start: e.target.value })
                           }
-                          disabled={
-                            disabled || !businessHoursEnabled || !day.enabled
-                          }
+                          disabled={disabled || !day.enabled}
                           aria-label={`Hora de inicio del ${label}`}
                           className="w-[7.5rem]"
                         />
@@ -587,9 +559,7 @@ export function AiConfig() {
                           onChange={(e) =>
                             updateBusinessDay(key, { end: e.target.value })
                           }
-                          disabled={
-                            disabled || !businessHoursEnabled || !day.enabled
-                          }
+                          disabled={disabled || !day.enabled}
                           aria-label={`Hora de cierre del ${label}`}
                           className="w-[7.5rem]"
                         />
