@@ -408,68 +408,6 @@ export function AiConfig() {
         </Card>
 
         <Card>
-          <CardContent className="space-y-4 pt-6">
-            <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Activar asistente de IA
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Interruptor principal. Activa el botón “Redactar con IA” en la
-                  bandeja de entrada.
-                </p>
-              </div>
-              <Switch
-                checked={isActive}
-                onCheckedChange={setIsActive}
-                disabled={disabled}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Responder automáticamente a mensajes entrantes
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  El bot responde mensajes entrantes automáticamente (solo cuando
-                  ningún flujo los maneja y no hay un agente asignado). Deriva a un
-                  humano cuando no puede ayudar.
-                </p>
-              </div>
-              <Switch
-                checked={autoReplyEnabled}
-                onCheckedChange={setAutoReplyEnabled}
-                disabled={disabled || !isActive}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <Label htmlFor="ai-max">Máximo de respuestas automáticas por conversación</Label>
-                <p className="text-xs text-muted-foreground">
-                  Después de esta cantidad de respuestas del bot en un hilo, este se silencia.
-                </p>
-              </div>
-              <Input
-                id="ai-max"
-                type="number"
-                min={1}
-                max={20}
-                value={maxPerConversation}
-                onChange={(e) =>
-                  setMaxPerConversation(
-                    Math.min(20, Math.max(1, Number(e.target.value) || 1)),
-                  )
-                }
-                disabled={disabled || !autoReplyEnabled}
-                className="w-20"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
           <CardHeader>
             <CardTitle className="text-base">Horario de atención</CardTitle>
             <CardDescription>
