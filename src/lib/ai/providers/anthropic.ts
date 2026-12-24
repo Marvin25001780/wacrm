@@ -14,14 +14,26 @@ interface AnthropicResponse {
   content?: { type?: string; text?: string }[]
 }
 
+type AnthropicBlock =
+  | { type: 'text'; text: string }
+  | {
+      type: 'image'
+      source: { type: 'base64'; media_type: string; data: string }
+    }
+
+interface AnthropicMessage {
+  role: 'user' | 'assistant'
+  content: string | AnthropicBlock[]
+}
+
 /**
  * Anthropic's Messages API requires strictly alternating roles that
  * begin with `user`. Merge consecutive turns, then drop any leading
  * assistant turns (an agent greeting before the customer said anything)
  * so the transcript always starts on the customer. Guarantees a valid,
- * non-empty payload.
+ * non-empty payload. Las imágenes van como bloques `image` base64.
  */
-function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
+function normalizeForAnthropic(messages: ChatMessage[]): AnthropicMessage[] {
   const merged = mergeConsecutive(messages)
   while (merged.length > 0 && merged[0].role === 'assistant') {
     merged.shift()
@@ -29,7 +41,19 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
   if (merged.length === 0) {
     return [{ role: 'user', content: '(The customer has not sent a message yet.)' }]
   }
-  return merged
+  return merged.map((m) => {
+    const images = m.images ?? []
+    if (images.length === 0) return { role: m.role, content: m.content }
+    const content: AnthropicBlock[] = []
+    if (m.content.trim()) content.push({ type: 'text', text: m.content })
+    for (const img of images) {
+      content.push({
+        type: 'image',
+        source: { type: 'base64', media_type: img.mimeType, data: img.dataBase64 },
+      })
+    }
+    return { role: m.role, content }
+  })
 }
 
 /**

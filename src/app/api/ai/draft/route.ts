@@ -4,6 +4,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { loadAiConfig } from '@/lib/ai/config'
 import { buildConversationContext } from '@/lib/ai/context'
 import { generateReply } from '@/lib/ai/generate'
+import { visionProvider } from '@/lib/collections/receipt-ocr'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { AiError } from '@/lib/ai/types'
 
@@ -72,7 +73,9 @@ export async function POST(request: Request) {
       )
     }
 
-    const messages = await buildConversationContext(supabase, conversationId)
+    const messages = await buildConversationContext(supabase, conversationId, undefined, {
+      includeImages: Boolean(visionProvider(config.provider)),
+    })
     // Nothing to draft from — a brand-new thread with no customer text
     // would otherwise produce a nonsensical reply-to-nothing.
     if (messages.length === 0) {

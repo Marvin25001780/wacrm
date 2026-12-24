@@ -248,3 +248,67 @@ describe('generateReply — hybrid fallback', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('generateReply — imágenes (multimodal)', () => {
+  const image = { mimeType: 'image/jpeg', dataBase64: 'AAAA' }
+
+  it('OpenAI envía la imagen como data URL', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(okResponse({ choices: [{ message: { content: 'ok' } }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await generateReply({
+      config: config({ provider: 'openai' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'mira', images: [image] }],
+    })
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    const user = body.messages.find((m: { role: string }) => m.role === 'user')
+    expect(user.content).toEqual([
+      { type: 'text', text: 'mira' },
+      { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAAA' } },
+    ])
+  })
+
+  it('Gemini envía inlineData con el mimeType', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        okResponse({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await generateReply({
+      config: config({ provider: 'gemini' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: '', images: [image] }],
+    })
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.contents[0].parts).toEqual([
+      { text: '[Imagen adjunta]' },
+      { inlineData: { mimeType: 'image/jpeg', data: 'AAAA' } },
+    ])
+  })
+
+  it('Anthropic envía bloque image base64', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(okResponse({ content: [{ type: 'text', text: 'ok' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await generateReply({
+      config: config({ provider: 'anthropic' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'mira', images: [image] }],
+    })
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.messages[0].content).toEqual([
+      { type: 'text', text: 'mira' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
+    ])
+  })
+})

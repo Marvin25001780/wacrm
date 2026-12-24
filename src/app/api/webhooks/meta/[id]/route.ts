@@ -225,7 +225,8 @@ export async function POST(
     for (const item of delivered) {
       const isText = item.contentType === 'text' && Boolean(item.text?.trim())
       const isAudio = item.contentType === 'audio'
-      if (!isText && !isAudio) continue
+      const isImage = item.contentType === 'image'
+      if (!isText && !isAudio && !isImage) continue
       try {
         await dispatchInboundToAiReply({
           accountId,

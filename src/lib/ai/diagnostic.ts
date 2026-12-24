@@ -25,6 +25,7 @@ import {
   normalizeTimezone,
 } from './business-hours'
 import { transcriptionProvider } from './transcribe'
+import { visionProvider, visionProviderLabel } from '@/lib/collections/receipt-ocr'
 
 export type DiagnosticStatus = 'ok' | 'warn' | 'fail'
 
@@ -173,6 +174,19 @@ export async function buildAiDiagnostic(
       detail: voiceLabel
         ? `Los audios se transcriben con ${voiceLabel} antes de responder.`
         : `«${cfg.provider}» no transcribe notas de voz. Cambia a OpenAI, Groq o Gemini para que el bot entienda los audios.`,
+    })
+
+    // Imágenes: el bot recibe adjuntas las fotos recientes del cliente
+    // y el OCR de comprobantes usa la misma visión del proveedor.
+    const imageProvider = visionProvider(cfg.provider)
+    const imageLabel = visionProviderLabel(cfg.provider)
+    checks.push({
+      id: 'vision',
+      label: 'Lectura de imágenes',
+      status: imageProvider ? 'ok' : 'warn',
+      detail: imageProvider
+        ? `Las imágenes se leen con ${imageLabel ?? cfg.provider}: el bot las recibe adjuntas y los comprobantes se capturan por OCR.`
+        : 'El proveedor configurado no lee imágenes. Cambia a Gemini, OpenAI, Anthropic o Groq para que el bot vea fotos y pueda capturar comprobantes.',
     })
 
     if (!cfg.api_key) {
@@ -503,12 +517,21 @@ export async function buildAiDiagnostic(
         reason = 'El bot ya respondió al último mensaje del cliente.'
         answered = true
       } else if (customerAt && customerMediaOnly) {
-        reason =
-          customer.contentType === 'audio'
-            ? 'El último mensaje del cliente fue un audio que no se pudo transcribir. Revisa el chequeo «Transcripción de audios».'
-            : `El último mensaje del cliente fue ${
-                MEDIA_LABEL[customer.contentType as string] ?? 'un archivo'
-              } sin texto: la IA solo lee texto, así que no lo procesa.`
+        if (customer.contentType === 'audio') {
+          reason =
+            'El último mensaje del cliente fue un audio que no se pudo transcribir. Revisa el chequeo «Transcripción de audios».'
+        } else if (
+          customer.contentType === 'image' &&
+          cfg &&
+          visionProvider(cfg.provider)
+        ) {
+          reason =
+            'El último mensaje del cliente fue una imagen; la IA la recibe adjunta y puede responderla.'
+        } else {
+          reason = `El último mensaje del cliente fue ${
+            MEDIA_LABEL[customer.contentType as string] ?? 'un archivo'
+          } sin texto: la IA no lo procesa con el proveedor actual.`
+        }
       } else if (customerAt && scheduleOutsideNow) {
         reason =
           'Está fuera del horario de atención configurado para la IA; responderá cuando abra la próxima franja.'

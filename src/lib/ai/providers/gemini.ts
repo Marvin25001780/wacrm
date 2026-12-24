@@ -9,8 +9,14 @@ import {
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 
+interface GeminiPart {
+  text?: string
+  inlineData?: { mimeType: string; data: string }
+  thought?: boolean
+}
+
 interface GeminiCandidate {
-  content?: { parts?: { text?: string }[] }
+  content?: { parts?: GeminiPart[] }
   finishReason?: string
 }
 
@@ -18,12 +24,29 @@ interface GeminiResponse {
   candidates?: GeminiCandidate[]
 }
 
-function normalizeForGemini(messages: ChatMessage[]): { role: string; parts: { text: string }[] }[] {
+function normalizeForGemini(
+  messages: ChatMessage[],
+): { role: string; parts: GeminiPart[] }[] {
   const merged = mergeConsecutive(messages)
-  return merged.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }],
-  }))
+  return merged.map((m) => {
+    const parts: GeminiPart[] = []
+    if (m.content.trim()) {
+      parts.push({ text: m.content })
+    } else if (!(m.images?.length)) {
+      parts.push({ text: m.content })
+    } else {
+      parts.push({ text: '[Imagen adjunta]' })
+    }
+    for (const img of m.images ?? []) {
+      parts.push({
+        inlineData: { mimeType: img.mimeType, data: img.dataBase64 },
+      })
+    }
+    return {
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts,
+    }
+  })
 }
 
 export async function generateGemini(args: ProviderArgs): Promise<string> {
@@ -53,7 +76,7 @@ export async function generateGemini(args: ProviderArgs): Promise<string> {
 
   const data = (await res.json().catch(() => null)) as GeminiResponse | null
   const text = data?.candidates?.[0]?.content?.parts
-    ?.filter((p) => typeof p.text === 'string')
+    ?.filter((p) => p.thought !== true && typeof p.text === 'string')
     .map((p) => p.text)
     .join('')
     .trim()

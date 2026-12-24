@@ -9,6 +9,7 @@ import {
 import { loadAiConfig } from '@/lib/ai/config'
 import { loadActiveAgent } from '@/lib/ai/agent-prompt'
 import { buildConversationContext } from '@/lib/ai/context'
+import { visionProvider } from '@/lib/collections/receipt-ocr'
 import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { runAgentTurn } from '@/lib/ai/agent-turn'
@@ -73,7 +74,9 @@ export async function POST(request: Request) {
         typeof (conv as { channel?: unknown }).channel === 'string'
           ? ((conv as { channel?: string }).channel ?? null)
           : null
-      messages = await buildConversationContext(supabase, conversationId)
+      messages = await buildConversationContext(supabase, conversationId, undefined, {
+        includeImages: Boolean(visionProvider(config.provider)),
+      })
     }
 
     if (messages.length === 0) {

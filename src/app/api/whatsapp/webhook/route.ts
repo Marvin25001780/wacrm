@@ -921,10 +921,11 @@ async function processMessage(
   // flow runner did NOT consume (flows win over the LLM), and only when
   // the account has enabled it. Audio also enters: the dispatcher
   // transcribes the note first and then evaluates the usual gates.
+  // Images also enter so a provider with vision can read receipts/pagos.
   if (
     !contentConsumed &&
     !interactiveReplyId &&
-    (inboundText.trim() || contentType === 'audio')
+    (inboundText.trim() || contentType === 'audio' || contentType === 'image')
   ) {
     await dispatchInboundToAiReply({
       accountId,

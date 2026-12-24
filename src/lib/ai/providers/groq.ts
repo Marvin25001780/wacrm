@@ -1,9 +1,9 @@
 import { AiError } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
-  mergeConsecutive,
   providerHttpError,
   toNetworkError,
+  toOpenAiCompatibleMessages,
   type ProviderArgs,
 } from './shared'
 
@@ -32,7 +32,7 @@ export async function generateGroq(args: ProviderArgs): Promise<string> {
         model,
         messages: [
           { role: 'system', content: systemPrompt },
-          ...mergeConsecutive(messages),
+          ...toOpenAiCompatibleMessages(messages),
         ],
         max_tokens: MAX_OUTPUT_TOKENS,
       }),

@@ -16,6 +16,7 @@ import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import { notifyAiHandoff, recordAiHandoffNote } from './handoff'
 import { recordUnansweredQuestion } from './unanswered'
 import { resolveAssignmentAgent } from '@/lib/assignments/resolve'
+import { visionProvider } from '@/lib/collections/receipt-ocr'
 import type { ChatMessage } from './types'
 
 interface DispatchArgs {
@@ -45,6 +46,7 @@ export type AiReplyReason =
   | 'max_replies_reached'
   | 'processing_lock'
   | 'audio_not_transcribed'
+  | 'image_without_vision'
   | 'empty_context'
   | 'handoff'
   | 'slot_not_claimed'
@@ -211,6 +213,10 @@ export async function dispatchInboundToAiReply(
 
     if (!config.autoReplyEnabled) return skip('auto_reply_disabled')
 
+    // Imagenes: solo se adjuntan al contexto si el proveedor configurado
+    // tiene vision. El OCR de comprobantes usa la misma lista.
+    const visionEnabled = Boolean(visionProvider(config.provider))
+
     // El canal vive en la conversación, no en el mensaje: el agente
     // responde (o no) según el hilo completo.
     const loaded = await loadConversationForReply(db, conversationId)
@@ -307,7 +313,9 @@ export async function dispatchInboundToAiReply(
         accountId,
         conversationId,
         contactId,
-        question: lastCustomerMessage?.content ?? null,
+        question:
+          lastCustomerMessage?.content?.trim() ||
+          (lastCustomerMessage?.images?.length ? '[Imagen adjunta]' : null),
         channel: conversationChannel,
         agentId: agent?.id ?? null,
         agentName: agent?.name ?? null,
@@ -426,26 +434,40 @@ export async function dispatchInboundToAiReply(
     // intento ya respondio (o un asesor intervino), no se duplica.
     const { data: latestMessage } = await db
       .from('messages')
-      .select('sender_type')
+      .select('sender_type, content_type, content_text')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
-    const latestSender = (
-      latestMessage as { sender_type?: string | null } | null
-    )?.sender_type
+    const latest = latestMessage as {
+      sender_type?: string | null
+      content_type?: string | null
+      content_text?: string | null
+    } | null
+    const latestSender = latest?.sender_type
     if (latestSender && latestSender !== 'customer') {
       await clearLock()
       return skip('already_answered')
+    }
+    if (
+      !visionEnabled &&
+      latest?.content_type === 'image' &&
+      !latest.content_text?.trim()
+    ) {
+      await clearLock()
+      return skip('image_without_vision')
     }
 
     const messages = await buildConversationContext(
       db,
       conversationId,
       undefined,
-      cycleBoundarySupported && conv.last_closed_at
-        ? { after: conv.last_closed_at }
-        : undefined,
+      {
+        ...(cycleBoundarySupported && conv.last_closed_at
+          ? { after: conv.last_closed_at }
+          : {}),
+        includeImages: visionEnabled,
+      },
     )
     if (messages.length === 0) {
       await clearLock()

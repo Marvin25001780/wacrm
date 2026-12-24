@@ -14,6 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadAiConfig } from './config'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
+import type { ChatMessage } from './types'
 import {
   buildAgentSystemPrompt,
   type AiAgentRow,
@@ -67,12 +68,17 @@ export class AgentTurnError extends Error {
 export async function runAgentTurn(
   db: SupabaseClient,
   agent: AiAgentRow,
-  messages: { role: 'user' | 'assistant'; content: string }[],
+  messages: ChatMessage[],
   options: AgentTurnOptions = { execute: true }
 ): Promise<AgentTurnResult> {
   const accountId = agent.account_id
   const lastUser = [...messages].reverse().find((m) => m.role === 'user')
-  const userText = lastUser?.content ?? ''
+  // Un turno con solo imagen (sin pie) no trae texto: se usa una marca
+  // para la busqueda de conocimiento y el prompt, mientras la imagen
+  // viaja adjunta en `messages` para los proveedores con vision.
+  const userText =
+    lastUser?.content?.trim() ||
+    (lastUser?.images?.length ? '[Imagen adjunta]' : '')
 
   // ---- Config global (proveedor + modelo + llave) --------------
   // `loadAiConfig` lanza si la llave guardada no descifra (típico:
@@ -135,8 +141,13 @@ export async function runAgentTurn(
       buildActionProtocol({
         allowed: allowedActions,
         rules:
-          'add_tag: value es el NOMBRE de la etiqueta (se crea si no existe). update_contact: value es un objeto {"name"?, "email"?, "company"?}. assign_conversation: value es el ID del usuario (te lo dará el sistema; si no lo tienes, no uses esta acción). close_conversation: no lleva value. add_note: value es el texto de la NOTA INTERNA (visible solo para el equipo; no para el cliente). register_receipt: value es un objeto {"amount": número, "reference": "texto", "bank"?: "texto", "paid_at"?: "YYYY-MM-DD", "currency"?: "USD" | "VES"}. Úsala SOLO cuando el cliente confirme que hizo una transferencia o pago móvil e indique el monto y la referencia. Si pagó en bolívares, usa "currency": "VES" y el monto en bolívares tal como lo dijo; el sistema lo convierte con la tasa del negocio. Nunca inventes el monto, la referencia ni la tasa: si no los tienes, pídelos en el reply y no uses la acción.',
+          'add_tag: value es el NOMBRE de la etiqueta (se crea si no existe). update_contact: value es un objeto {"name"?, "email"?, "company"?}. assign_conversation: value es el ID del usuario (te lo dará el sistema; si no lo tienes, no uses esta acción). close_conversation: no lleva value. add_note: value es el texto de la NOTA INTERNA (visible solo para el equipo; no para el cliente). register_receipt: value es un objeto {"amount": número, "reference": "texto", "bank"?: "texto", "paid_at"?: "YYYY-MM-DD", "currency"?: "USD" | "VES"}. Úsala SOLO cuando el cliente confirme que hizo una transferencia o pago móvil e indique el monto y la referencia, o cuando una imagen de comprobante o una nota de voz ya transcrita muestre datos de pago legibles. Si pagó en bolívares, usa "currency": "VES" y el monto en bolívares tal como lo dijo o se lee; el sistema lo convierte con la tasa del negocio. Nunca inventes el monto, la referencia, la fecha, el banco ni la tasa: si falta un dato, pídelo en el reply y no uses la acción.',
       })
+    )
+  }
+  if (messages.some((m) => (m.images?.length ?? 0) > 0)) {
+    parts.push(
+      'El cliente envió una o más imágenes adjuntas (por ejemplo, un comprobante de pago o Pago Móvil). Obsérvalas directamente: si se leen con claridad, extrae monto, moneda, referencia, banco y fecha reales; si algo no es legible, dilo o pídelo y nunca lo inventes.'
     )
   }
   const extraContext = parts.join('\n\n')

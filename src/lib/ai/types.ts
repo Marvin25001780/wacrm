@@ -44,10 +44,22 @@ export interface AiConfig {
   businessHours?: BusinessHours
 }
 
+/** Imagen adjunta a un turno del chat (base64 sin prefijo `data:`). */
+export interface ChatImage {
+  mimeType: string
+  dataBase64: string
+}
+
 /** A single conversation turn in the shape both providers accept. */
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  /**
+   * Imágenes entrantes del cliente para modelos multimodales. Cada
+   * adaptador las traduce a su formato (Gemini `inlineData`, OpenAI
+   * `image_url`, Anthropic `image` base64).
+   */
+  images?: ChatImage[]
 }
 
 /** Outcome of a generation call. */

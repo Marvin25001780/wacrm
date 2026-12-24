@@ -700,7 +700,34 @@ describe('dispatchInboundToAiReply — ciclo limpio tras reabrir', () => {
       expect.anything(),
       'conv-1',
       undefined,
-      { after: closedAt },
+      { after: closedAt, includeImages: true },
+    )
+  })
+
+  it('omite notificaciones desde una imagen cuando el proveedor no tiene vision', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ provider: 'deepseek' }))
+    h.state.latestMessage = {
+      sender_type: 'customer',
+      content_type: 'image',
+      content_text: null,
+    } as never
+
+    const outcome = await dispatchInboundToAiReply(ARGS)
+
+    expect(outcome.reason).toBe('image_without_vision')
+    expect(h.generateReply).not.toHaveBeenCalled()
+  })
+
+  it('adjunta imagenes al contexto cuando el proveedor tiene vision', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ provider: 'gemini' }))
+
+    await dispatchInboundToAiReply(ARGS)
+
+    expect(h.buildConversationContext).toHaveBeenCalledWith(
+      expect.anything(),
+      'conv-1',
+      undefined,
+      { includeImages: true },
     )
   })
 
@@ -710,7 +737,7 @@ describe('dispatchInboundToAiReply — ciclo limpio tras reabrir', () => {
       expect.anything(),
       'conv-1',
       undefined,
-      undefined,
+      { includeImages: true },
     )
   })
 })

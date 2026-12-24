@@ -373,10 +373,17 @@ export async function POST(
       mediaType: null,
     })
 
-    // Texto y notas de voz. El dispatcher transcribe el audio antes de
-    // construir el contexto; una imagen sin pie sigue sin dar nada al
-    // modelo.
-    if (!inboundText.trim() && contentType !== 'audio') return
+    // Texto, notas de voz e imagenes. El dispatcher transcribe el audio
+    // antes de construir el contexto y adjunta las imagenes recientes
+    // cuando el proveedor IA tiene vision; una imagen sin pie ya no se
+    // descarta.
+    if (
+      !inboundText.trim() &&
+      contentType !== 'audio' &&
+      contentType !== 'image'
+    ) {
+      return
+    }
 
     await dispatchInboundToAiReply({
       accountId,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { loadAiConfig } from "@/lib/ai/config";
+import { visionProvider } from "@/lib/collections/receipt-ocr";
 import { buildConversationContext } from "@/lib/ai/context";
 import { parseCopilotAnalysis, COPILOT_SYSTEM_PROMPT } from "@/lib/ai/copilot";
 import { generateReply } from "@/lib/ai/generate";
@@ -76,7 +77,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const messages = await buildConversationContext(supabase, conversationId);
+    const messages = await buildConversationContext(supabase, conversationId, undefined, {
+      includeImages: Boolean(visionProvider(config.provider)),
+    });
     if (messages.length === 0) {
       return NextResponse.json(
         {

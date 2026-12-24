@@ -1,7 +1,7 @@
 import { AiError, type ChatMessage } from '../types'
 
 // ============================================================
-// Bits shared by the OpenAI + Anthropic adapters.
+// Bits shared by the OpenAI-compatible + Anthropic adapters.
 // ============================================================
 
 export interface ProviderArgs {
@@ -10,6 +10,40 @@ export interface ProviderArgs {
   systemPrompt: string
   messages: ChatMessage[]
   timeoutMs: number
+}
+
+/** Parte de contenido compatible con Chat Completions (visión). */
+export type OpenAiCompatiblePart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+
+export interface OpenAiCompatibleMessage {
+  role: ChatMessage['role']
+  content: string | OpenAiCompatiblePart[]
+}
+
+/**
+ * Traduce los turnos al formato de Chat Completions usado por OpenAI,
+ * Groq y DeepSeek. Los mensajes sin imágenes siguen siendo texto plano;
+ * con imágenes se arma el arreglo `text` + `image_url` con data URL.
+ */
+export function toOpenAiCompatibleMessages(
+  messages: ChatMessage[],
+): OpenAiCompatibleMessage[] {
+  return mergeConsecutive(messages).map((m) => {
+    const images = m.images ?? []
+    if (images.length === 0) return { role: m.role, content: m.content }
+
+    const parts: OpenAiCompatiblePart[] = []
+    if (m.content.trim()) parts.push({ type: 'text', text: m.content })
+    for (const img of images) {
+      parts.push({
+        type: 'image_url',
+        image_url: { url: `data:${img.mimeType};base64,${img.dataBase64}` },
+      })
+    }
+    return { role: m.role, content: parts }
+  })
 }
 
 /** Map a fetch rejection (timeout / DNS / offline) to a typed AiError. */
@@ -77,8 +111,15 @@ export function mergeConsecutive(messages: ChatMessage[]): ChatMessage[] {
     const last = out[out.length - 1]
     if (last && last.role === m.role) {
       last.content = `${last.content}\n\n${m.content}`
+      if (m.images?.length) {
+        last.images = [...(last.images ?? []), ...m.images]
+      }
     } else {
-      out.push({ role: m.role, content: m.content })
+      out.push({
+        role: m.role,
+        content: m.content,
+        ...(m.images?.length ? { images: [...m.images] } : {}),
+      })
     }
   }
   return out
