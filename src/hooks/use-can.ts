@@ -8,6 +8,7 @@ import {
   canEditSettings,
   canManageMembers,
   canSendMessages,
+  canSupervise,
   canTransferOwnership,
   canUpdateRecord,
   canViewOnly,
@@ -22,6 +23,7 @@ import {
 export type CanAction =
   | "manage-members"
   | "edit-settings"
+  | "supervise"
   | "send-messages"
   | "create-record"
   | "update-record"
@@ -52,6 +54,8 @@ export function useCan(action: CanAction): boolean {
       return canManageMembers(accountRole);
     case "edit-settings":
       return canEditSettings(accountRole);
+    case "supervise":
+      return canSupervise(accountRole);
     case "send-messages":
       return canSendMessages(accountRole);
     case "create-record":

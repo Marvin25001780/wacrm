@@ -81,6 +81,21 @@ describe("barra de navegación de cobranza", () => {
     expect(labels(agent.children!)).toEqual(["Panel", "Consola", "Agenda", "Cartera"]);
   });
 
+  it("el supervisor suma supervisión y analítica sin ver la configuración", () => {
+    const supervisor = group(
+      navItemsForRole("supervisor", ALL_MODULES),
+      "Cobranza",
+    );
+    expect(labels(supervisor.children!)).toEqual([
+      "Panel",
+      "Consola",
+      "Agenda",
+      "Supervisión",
+      "Analítica",
+      "Cartera",
+    ]);
+  });
+
   it("agrupa la telefonía en un submenú en vez de seis filas", () => {
     const admin = group(
       navItemsForRole("admin", ALL_MODULES),
@@ -130,10 +145,11 @@ describe("barra de navegación de cobranza", () => {
 
   it("el guardia de rutas respeta el rol de cada pantalla", () => {
     expect(minRoleForPath("/cobranza/consola")).toBe("agent");
-    expect(minRoleForPath("/cobranza/supervision")).toBe("admin");
-    expect(minRoleForPath("/cobranza/reportes")).toBe("admin");
+    expect(minRoleForPath("/cobranza/supervision")).toBe("supervisor");
+    expect(minRoleForPath("/cobranza/reportes")).toBe("supervisor");
     expect(minRoleForPath("/telefonia/campanas")).toBe("agent");
-    expect(minRoleForPath("/telefonia/reportes")).toBe("admin");
+    expect(minRoleForPath("/telefonia/reportes")).toBe("supervisor");
+    expect(minRoleForPath("/atc/supervision")).toBe("supervisor");
     expect(minRoleForPath("/email")).toBe("agent");
     expect(minRoleForPath("/metrics/ventas")).toBe("admin");
   });

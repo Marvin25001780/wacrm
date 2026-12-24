@@ -24,6 +24,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarClock,
+  Gauge,
   LifeBuoy,
   Layers,
   Inbox,
@@ -465,13 +466,21 @@ export default function AtcCenterPage() {
           title="Conocimiento"
           description="Respuestas validadas con versión, aprobación e historial."
         />
-        {accountRole === 'admin' || accountRole === 'owner' ? (
-          <QuickLink
-            href="/atc/wfm"
-            icon={CalendarClock}
-            title="WFM y cobertura"
-            description="Turnos, conexión, disponibilidad y adherencia del chat."
-          />
+        {accountRole === 'admin' || accountRole === 'owner' || accountRole === 'supervisor' ? (
+          <>
+            <QuickLink
+              href="/atc/supervision"
+              icon={Gauge}
+              title="Supervisión en vivo"
+              description="Tiempo muerto, pausas, conexión y alertas por agente."
+            />
+            <QuickLink
+              href="/atc/wfm"
+              icon={CalendarClock}
+              title="WFM y cobertura"
+              description="Turnos, conexión, disponibilidad y adherencia del chat."
+            />
+          </>
         ) : null}
         <QuickLink
           href="/soporte"

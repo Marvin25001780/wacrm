@@ -86,7 +86,7 @@ const STATUS_TONE: Record<AtcEscalation['status'], string> = {
 
 export default function AtcQueuesPage() {
   const supabase = createClient();
-  const { accountId, canEditSettings } = useAuth();
+  const { accountId, canSupervise } = useAuth();
 
   const [queues, setQueues] = useState<AtcQueue[]>([]);
   const [groups, setGroups] = useState<GroupRow[]>([]);
@@ -259,7 +259,7 @@ export default function AtcQueuesPage() {
   }
 
   async function toggleQueue(queue: AtcQueue, active: boolean) {
-    if (!canEditSettings) return;
+    if (!canSupervise) return;
     const { error: updateError } = await supabase
       .from('atc_queues')
       .update({ active })
@@ -278,7 +278,7 @@ export default function AtcQueuesPage() {
   }
 
   async function setQueueGroup(queue: AtcQueue, groupId: string) {
-    if (!canEditSettings) return;
+    if (!canSupervise) return;
     const next = groupId === 'none' ? null : groupId;
 
     const { error: updateError } = await supabase
@@ -461,7 +461,7 @@ export default function AtcQueuesPage() {
                       onValueChange={(value) =>
                         void setQueueGroup(queue, value ?? 'none')
                       }
-                      disabled={!canEditSettings}
+                      disabled={!canSupervise}
                     >
                       <SelectTrigger className="bg-background h-8 w-52 text-xs">
                         <SelectValue placeholder="Sin grupo" />
@@ -483,7 +483,7 @@ export default function AtcQueuesPage() {
                       onCheckedChange={(checked) =>
                         void toggleQueue(queue, checked)
                       }
-                      disabled={!canEditSettings}
+                      disabled={!canSupervise}
                       aria-label={`Activar ${queue.name}`}
                     />
                     <span className="text-muted-foreground text-xs">
@@ -491,7 +491,7 @@ export default function AtcQueuesPage() {
                     </span>
                   </div>
 
-                  {!canEditSettings && (
+                  {!canSupervise && (
                     <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
                       <Settings2 className="h-3 w-3" />
                       Solo administración

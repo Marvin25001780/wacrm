@@ -19,7 +19,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('supervisor');
     const { id } = await context.params;
     const body = (await request.json().catch(() => ({}))) as {
       userId?: unknown;

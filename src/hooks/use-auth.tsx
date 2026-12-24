@@ -14,9 +14,14 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
+  clearClientSessionId,
+  getClientSessionId,
+} from "@/lib/auth/session-client";
+import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
   canSendMessages as canSendMessagesFor,
+  canSupervise as canSuperviseFor,
   isAccountRole,
   type AccountRole,
 } from "@/lib/auth/roles";
@@ -85,7 +90,7 @@ interface AuthContextValue {
    * and may take the "not opted in" branch incorrectly.
    */
   profileLoading: boolean;
-  signOut: () => Promise<void>;
+  signOut: (reason?: "sign_out" | "inactivity") => Promise<void>;
   /** Re-fetch the current user's profile row — call after a save from
    *  the settings form so header/sidebar reflect the change without a
    *  full page reload. */
@@ -124,6 +129,8 @@ interface AuthContextValue {
   canEditSettings: boolean;
   /** True if the caller can send messages and edit operational data (agent+). */
   canSendMessages: boolean;
+  /** True if the caller can supervisar la operación y configurar lo operativo (supervisor+). */
+  canSupervise: boolean;
   /**
    * Módulos habilitados para el negocio activo. Arreglo vacío = todos
    * (comportamiento previo a la migración 080).
@@ -391,9 +398,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchProfile]);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (reason: "sign_out" | "inactivity" = "sign_out") => {
     const supabase = createClient();
+    const clientId = getClientSessionId();
+    if (clientId) {
+      try {
+        await Promise.race([
+          fetch('/api/auth/sessions/heartbeat', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ client_session_id: clientId, reason }),
+            keepalive: true,
+          }).catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, 1500)),
+        ]);
+      } catch {
+        // Si la red falla, el signOut local continúa igual.
+      }
+    }
     await supabase.auth.signOut();
+    clearClientSessionId();
     setUser(null);
     setProfile(null);
     setAccount(null);
@@ -426,6 +450,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canManageMembers: role ? canManageMembersFor(role) : false,
       canEditSettings: role ? canEditSettingsFor(role) : false,
       canSendMessages: role ? canSendMessagesFor(role) : false,
+      canSupervise: role ? canSuperviseFor(role) : false,
     };
   }, [profile]);
 
@@ -481,6 +506,7 @@ export function useAuth(): AuthContextValue {
       canManageMembers: false,
       canEditSettings: false,
       canSendMessages: false,
+      canSupervise: false,
       enabledModules: [],
     };
   }

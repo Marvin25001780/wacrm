@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
+import { resetClientSessionId } from "@/lib/auth/session-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +45,26 @@ function LoginPageInner() {
   const router = useRouter();
   const supabase = createClient();
 
+  // Mensaje cuando el cierre de sesión fue forzado (inactividad o
+  // porque se inició sesión en otro dispositivo).
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const reason = window.sessionStorage.getItem("wacrm:logout-reason");
+        if (!reason) return;
+        window.sessionStorage.removeItem("wacrm:logout-reason");
+        if (reason === "inactivity") {
+          setError("Tu sesión se cerró luego de 60 minutos sin actividad.");
+        } else if (reason === "revoked") {
+          setError("Tu sesión se cerró porque se inició sesión en otro dispositivo.");
+        }
+      } catch {
+        // sessionStorage bloqueado
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -59,6 +80,12 @@ function LoginPageInner() {
       setLoading(false);
       return;
     }
+
+    // Cada login exitoso cuenta como sesión nueva: el registro en
+    // `user_sessions` cerrará las demás sesiones activas del usuario.
+    resetClientSessionId();
+    // Invalida además los refresh tokens de otros dispositivos.
+    await supabase.auth.signOut({ scope: "others" }).catch(() => {});
 
     if (inviteToken) {
       router.push(`/join/${encodeURIComponent(inviteToken)}`);

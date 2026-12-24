@@ -60,6 +60,7 @@ import type { AgentShift, TelephonyAdherenceRow } from '@/types';
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Dueño',
   admin: 'Admin',
+  supervisor: 'Supervisor',
   agent: 'Agente',
   viewer: 'Espectador',
 };
@@ -137,7 +138,8 @@ function ratioTone(value: number | null): string {
 
 export default function AdherencePage() {
   const { accountRole, loading: authLoading } = useAuth();
-  const canView = accountRole === 'admin' || accountRole === 'owner';
+  const canView = accountRole === 'admin' || accountRole === 'owner' || accountRole === 'supervisor';
+  const canManageShifts = accountRole === 'admin' || accountRole === 'owner';
 
   const [from, setFrom] = useState(() =>
     caracasDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
@@ -363,8 +365,8 @@ export default function AdherencePage() {
           Adherencia del equipo
         </h2>
         <div className="border-border text-muted-foreground rounded-xl border p-6 text-sm">
-          Solo dueños y administradores pueden ver la adherencia y planificar
-          turnos.
+          Solo dueños, administradores y supervisores pueden ver la adherencia;
+          solo los administradores planifican turnos.
         </div>
       </div>
     );
@@ -640,19 +642,21 @@ export default function AdherencePage() {
                         </p>
                       ) : null}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Borrar turno"
-                      disabled={deletingShiftId === shift.id}
-                      onClick={() => void deleteShift(shift)}
-                    >
-                      {deletingShiftId === shift.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </Button>
+                    {canManageShifts ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Borrar turno"
+                        disabled={deletingShiftId === shift.id}
+                        onClick={() => void deleteShift(shift)}
+                      >
+                        {deletingShiftId === shift.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </Button>
+                    ) : null}
                   </div>
                 ))
               ) : (
@@ -663,6 +667,7 @@ export default function AdherencePage() {
               )}
             </div>
 
+            {canManageShifts ? (
             <div className="border-border space-y-3 rounded-lg border p-3">
               <p className="text-foreground text-sm font-medium">
                 Añadir turno
@@ -822,6 +827,12 @@ export default function AdherencePage() {
                 Añadir turno
               </Button>
             </div>
+            ) : (
+              <p className="text-muted-foreground border-border rounded-lg border border-dashed p-3 text-xs">
+                Los turnos son de solo lectura para su rol. Solo un
+                administrador o el dueño puede añadir o borrar turnos.
+              </p>
+            )}
           </div>
 
           <DialogFooter>

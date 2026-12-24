@@ -22,6 +22,7 @@ import {
   canEditSettings,
   canManageMembers,
   canSendMessages,
+  canSupervise,
   canTransferOwnership,
   type AccountRole,
 } from '@/lib/auth/roles';
@@ -33,7 +34,7 @@ interface MemberRow {
 }
 
 // Orden de columnas: de mayor a menor privilegio.
-const COLUMN_ORDER: AccountRole[] = ['owner', 'admin', 'agent', 'viewer'];
+const COLUMN_ORDER: AccountRole[] = ['owner', 'admin', 'supervisor', 'agent', 'viewer'];
 
 const CAPABILITIES: {
   label: string;
@@ -49,6 +50,11 @@ const CAPABILITIES: {
     label: 'Operar el día a día',
     hint: 'Enviar mensajes, crear contactos, mover ofertas y usar automatizaciones.',
     has: canSendMessages,
+  },
+  {
+    label: 'Supervisar la operación',
+    hint: 'Reasigna, gestiona colas, reglas, motivos de cierre, métricas y adherencia.',
+    has: canSupervise,
   },
   {
     label: 'Editar la configuración',
@@ -101,7 +107,13 @@ export function RolesTab() {
       const res = await fetch('/api/account/members', { cache: 'no-store' });
       if (!res.ok) throw new Error('members');
       const data = (await res.json()) as { members: MemberRow[] };
-      const next: Record<string, number> = { owner: 0, admin: 0, agent: 0, viewer: 0 };
+      const next: Record<string, number> = {
+        owner: 0,
+        admin: 0,
+        supervisor: 0,
+        agent: 0,
+        viewer: 0,
+      };
       for (const m of data.members) {
         if (next[m.role] != null) next[m.role] += 1;
       }
@@ -125,7 +137,7 @@ export function RolesTab() {
         description="Los roles definen lo que cada persona puede hacer. Son fijos: para cambiar el rol de alguien, edítalo en «Equipo y permisos»."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {COLUMN_ORDER.map((role) => {
           const meta = ROLE_META[role];
           const Icon = meta.icon;

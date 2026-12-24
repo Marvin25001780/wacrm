@@ -90,7 +90,7 @@ import { cn } from "@/lib/utils";
 
 export default function DebtorDetailPage() {
   const supabase = createClient();
-  const { accountId, accountRole } = useAuth();
+  const { accountId, accountRole, canSupervise } = useAuth();
   const isAdmin = accountRole === "admin" || accountRole === "owner";
   const { startCall, callable } = useTelephony();
   const params = useParams();
@@ -537,7 +537,7 @@ export default function DebtorDetailPage() {
               <p className="text-xs text-muted-foreground">
                 Gestor: {assignee?.name ?? "Sin asignar"}
               </p>
-              {isAdmin ? (
+              {canSupervise ? (
                 <div className="flex items-center gap-1.5">
                   <select
                     className={selectClass}

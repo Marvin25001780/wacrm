@@ -98,7 +98,7 @@ interface Member {
 
 interface Invitation {
   id: string;
-  role: 'admin' | 'agent' | 'viewer';
+  role: 'admin' | 'supervisor' | 'agent' | 'viewer';
   label: string | null;
   created_at: string;
   expires_at: string;
@@ -108,6 +108,11 @@ interface Invitation {
 // promotions go through the (deferred) Transfer Ownership flow.
 const EDITABLE_ROLES: { value: AccountRole; label: string; hint: string }[] = [
   { value: 'admin', label: 'Admin', hint: 'Gestionar miembros y todo lo demás' },
+  {
+    value: 'supervisor',
+    label: 'Supervisor',
+    hint: 'Supervisar la operación; sin administrar miembros ni configuración',
+  },
   { value: 'agent', label: 'Agente', hint: 'Usar funciones; sin configuración' },
   { value: 'viewer', label: 'Espectador', hint: 'Solo lectura en toda la app' },
 ];

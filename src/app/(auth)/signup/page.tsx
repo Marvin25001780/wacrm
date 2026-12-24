@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { resetClientSessionId } from "@/lib/auth/session-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -117,6 +118,7 @@ function SignupPageInner() {
     // If email confirmation is disabled, the user is immediately
     // authenticated — redirect to the dashboard right away.
     if (data?.session) {
+      resetClientSessionId();
       window.location.href = '/dashboard';
       return;
     }

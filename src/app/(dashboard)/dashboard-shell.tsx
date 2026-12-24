@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { OnboardingWizard, isOnboardingPending } from "@/components/onboarding/onboarding-wizard";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
+import { SessionSecurityGuard } from "@/components/auth/session-security-guard";
 import { OpenReplayTracker } from "@/components/integrations/openreplay-tracker";
 import { TelephonyProvider } from "@/components/telephony/telephony-provider";
 import { Softphone } from "@/components/telephony/softphone";
@@ -139,6 +140,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         {/* Reports this tab's online/away presence once we know a user is
             signed in. Headless — renders nothing. */}
         <PresenceHeartbeat />
+        {/* Sesión única por usuario, latido y cierre por inactividad (60 min). */}
+        <SessionSecurityGuard />
         {/* Grabación de sesiones (opcional por negocio). Headless. */}
         <OpenReplayTracker
           userID={user.id}

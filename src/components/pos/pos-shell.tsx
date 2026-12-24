@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { SessionSecurityGuard } from "@/components/auth/session-security-guard";
 import { isModuleEnabled } from "@/lib/modules";
 import { PosRateProvider, usePosRate } from "@/components/pos/rate-context";
 import {
@@ -202,6 +203,7 @@ function PosFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#f5f6fb] text-slate-800">
+      <SessionSecurityGuard />
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
           <button

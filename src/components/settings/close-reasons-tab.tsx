@@ -9,7 +9,7 @@
 // catálogo estaba fijo en el código; ahora cada cuenta lo gestiona.
 //
 // Las mutaciones exigen rol `admin` (RLS) y se envuelven en
-// `<RequireRole min="admin">`.
+// `<RequireRole min="supervisor">`.
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
@@ -245,7 +245,7 @@ export function CloseReasonsTab() {
         title="Cierre de conversaciones"
         description="Elige los motivos que aparecen al cerrar una conversación en la Bandeja. Puedes activar, renombrar, reordenar o quitar los que no uses."
         action={
-          <RequireRole min="admin">
+          <RequireRole min="supervisor">
             <Button
               variant="outline"
               onClick={handleRestoreDefaults}
@@ -263,7 +263,7 @@ export function CloseReasonsTab() {
       />
 
       {/* Añadir */}
-      <RequireRole min="admin">
+      <RequireRole min="supervisor">
         <div className="flex items-center gap-2">
           <Input
             value={newLabel}
@@ -314,7 +314,7 @@ export function CloseReasonsTab() {
                     className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
                   >
                     <div className="flex items-center gap-1">
-                      <RequireRole min="admin">
+                      <RequireRole min="supervisor">
                         <button
                           type="button"
                           onClick={() => handleMove(reason, -1)}
@@ -369,7 +369,7 @@ export function CloseReasonsTab() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <RequireRole min="admin">
+                      <RequireRole min="supervisor">
                         <button
                           type="button"
                           onClick={() => handleToggle(reason)}
@@ -390,7 +390,7 @@ export function CloseReasonsTab() {
                         </button>
                       </RequireRole>
 
-                      <RequireRole min="admin">
+                      <RequireRole min="supervisor">
                         <Button
                           variant="outline"
                           size="sm"

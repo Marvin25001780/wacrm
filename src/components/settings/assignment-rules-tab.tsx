@@ -353,7 +353,7 @@ export function AssignmentRulesTab() {
         title="Reglas de asignación"
         description="Define cómo se reparten las conversaciones. Se evalúan por prioridad; la primera regla activa que coincide por canal gana. Sin reglas, se usa el reparto por defecto."
         action={
-          <RequireRole min="admin">
+          <RequireRole min="supervisor">
             <Button onClick={openCreate}>
               <Plus className="size-4" />
               Nueva regla
@@ -440,7 +440,7 @@ export function AssignmentRulesTab() {
                       </div>
                     </div>
 
-                    <RequireRole min="admin">
+                    <RequireRole min="supervisor">
                       <div className="flex items-center gap-2">
                         <Button
                           variant="outline"

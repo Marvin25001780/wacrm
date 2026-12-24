@@ -7,6 +7,7 @@ import {
   canManageMembers,
   canRenameWorkspaceMember,
   canSendMessages,
+  canSupervise,
   canTransferOwnership,
   canViewOnly,
   hasMinRole,
@@ -15,18 +16,20 @@ import {
 } from "./roles";
 
 describe("roleRank", () => {
-  it("orders owner > admin > agent > viewer", () => {
+  it("orders owner > admin > supervisor > agent > viewer", () => {
     expect(roleRank("owner")).toBeGreaterThan(roleRank("admin"));
-    expect(roleRank("admin")).toBeGreaterThan(roleRank("agent"));
+    expect(roleRank("admin")).toBeGreaterThan(roleRank("supervisor"));
+    expect(roleRank("supervisor")).toBeGreaterThan(roleRank("agent"));
     expect(roleRank("agent")).toBeGreaterThan(roleRank("viewer"));
   });
 
   it("matches the SQL helper's numeric mapping", () => {
     // Keep these in lockstep with `is_account_member`'s CASE expression
-    // in supabase/migrations/017_account_sharing.sql — any change here
-    // means the SQL helper needs the same change.
-    expect(roleRank("owner")).toBe(4);
-    expect(roleRank("admin")).toBe(3);
+    // in supabase/migrations/160_supervisor_permissions.sql — any change
+    // here means the SQL helper needs the same change.
+    expect(roleRank("owner")).toBe(5);
+    expect(roleRank("admin")).toBe(4);
+    expect(roleRank("supervisor")).toBe(3);
     expect(roleRank("agent")).toBe(2);
     expect(roleRank("viewer")).toBe(1);
   });
@@ -50,18 +53,27 @@ describe("hasMinRole", () => {
   it.each<[AccountRole, AccountRole, boolean]>([
     ["owner", "owner", true],
     ["owner", "admin", true],
+    ["owner", "supervisor", true],
     ["owner", "agent", true],
     ["owner", "viewer", true],
     ["admin", "owner", false],
     ["admin", "admin", true],
+    ["admin", "supervisor", true],
     ["admin", "agent", true],
     ["admin", "viewer", true],
+    ["supervisor", "owner", false],
+    ["supervisor", "admin", false],
+    ["supervisor", "supervisor", true],
+    ["supervisor", "agent", true],
+    ["supervisor", "viewer", true],
     ["agent", "owner", false],
     ["agent", "admin", false],
+    ["agent", "supervisor", false],
     ["agent", "agent", true],
     ["agent", "viewer", true],
     ["viewer", "owner", false],
     ["viewer", "admin", false],
+    ["viewer", "supervisor", false],
     ["viewer", "agent", false],
     ["viewer", "viewer", true],
   ])("%s vs min %s → %s", (role, min, expected) => {
@@ -90,13 +102,23 @@ describe("capability predicates", () => {
   it("canManageMembers: admin+ only", () => {
     expect(canManageMembers("owner")).toBe(true);
     expect(canManageMembers("admin")).toBe(true);
+    expect(canManageMembers("supervisor")).toBe(false);
     expect(canManageMembers("agent")).toBe(false);
     expect(canManageMembers("viewer")).toBe(false);
+  });
+
+  it("canSupervise: supervisor+ only", () => {
+    expect(canSupervise("owner")).toBe(true);
+    expect(canSupervise("admin")).toBe(true);
+    expect(canSupervise("supervisor")).toBe(true);
+    expect(canSupervise("agent")).toBe(false);
+    expect(canSupervise("viewer")).toBe(false);
   });
 
   it("canEditSettings: admin+ only", () => {
     expect(canEditSettings("owner")).toBe(true);
     expect(canEditSettings("admin")).toBe(true);
+    expect(canEditSettings("supervisor")).toBe(false);
     expect(canEditSettings("agent")).toBe(false);
     expect(canEditSettings("viewer")).toBe(false);
   });
@@ -124,11 +146,18 @@ describe("capability predicates", () => {
       ).toBe(true);
     }
 
-    // Un admin solo toca agentes y espectadores.
+    // Un admin solo toca agentes, supervisores y espectadores.
     expect(
       canRenameWorkspaceMember({
         actorRole: "admin",
         targetRole: "agent",
+        isSelf: false,
+      }),
+    ).toBe(true);
+    expect(
+      canRenameWorkspaceMember({
+        actorRole: "admin",
+        targetRole: "supervisor",
         isSelf: false,
       }),
     ).toBe(true);
@@ -169,6 +198,7 @@ describe("capability predicates", () => {
   it("canSendMessages: agent+ only", () => {
     expect(canSendMessages("owner")).toBe(true);
     expect(canSendMessages("admin")).toBe(true);
+    expect(canSendMessages("supervisor")).toBe(true);
     expect(canSendMessages("agent")).toBe(true);
     expect(canSendMessages("viewer")).toBe(false);
   });
@@ -176,6 +206,7 @@ describe("capability predicates", () => {
   it("canViewOnly: viewer only", () => {
     expect(canViewOnly("owner")).toBe(false);
     expect(canViewOnly("admin")).toBe(false);
+    expect(canViewOnly("supervisor")).toBe(false);
     expect(canViewOnly("agent")).toBe(false);
     expect(canViewOnly("viewer")).toBe(true);
   });
@@ -183,6 +214,7 @@ describe("capability predicates", () => {
   it("canDeleteAccount: owner only", () => {
     expect(canDeleteAccount("owner")).toBe(true);
     expect(canDeleteAccount("admin")).toBe(false);
+    expect(canDeleteAccount("supervisor")).toBe(false);
     expect(canDeleteAccount("agent")).toBe(false);
     expect(canDeleteAccount("viewer")).toBe(false);
   });
@@ -190,6 +222,7 @@ describe("capability predicates", () => {
   it("canTransferOwnership: owner only", () => {
     expect(canTransferOwnership("owner")).toBe(true);
     expect(canTransferOwnership("admin")).toBe(false);
+    expect(canTransferOwnership("supervisor")).toBe(false);
     expect(canTransferOwnership("agent")).toBe(false);
     expect(canTransferOwnership("viewer")).toBe(false);
   });

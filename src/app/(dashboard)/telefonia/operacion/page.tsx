@@ -79,6 +79,7 @@ const RECENT_OFFLINE_MS = 15 * 60_000;
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Dueño',
   admin: 'Admin',
+  supervisor: 'Supervisor',
   agent: 'Agente',
   viewer: 'Espectador',
 };
@@ -147,7 +148,7 @@ function callLabel(item: {
 
 export default function OperacionEnVivoPage() {
   const { accountRole, loading: authLoading } = useAuth();
-  const canView = accountRole === 'admin' || accountRole === 'owner';
+  const canView = accountRole === 'admin' || accountRole === 'owner' || accountRole === 'supervisor';
 
   const [data, setData] = useState<TelephonyOperations | null>(null);
   const [loading, setLoading] = useState(true);
@@ -334,8 +335,8 @@ export default function OperacionEnVivoPage() {
           Operación en vivo
         </h2>
         <div className="border-border text-muted-foreground rounded-xl border p-6 text-sm">
-          Solo dueños y administradores pueden ver la operación en vivo del
-          contact center.
+          Solo dueños, administradores y supervisores pueden ver la operación en vivo
+          del contact center.
         </div>
       </div>
     );

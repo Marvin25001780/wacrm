@@ -15,12 +15,13 @@
 // changes a one-file diff.
 // ============================================================
 
-export type AccountRole = "owner" | "admin" | "agent" | "viewer";
+export type AccountRole = "owner" | "admin" | "supervisor" | "agent" | "viewer";
 
 /** Ordered list of every valid role, lowest privilege first. */
 export const ACCOUNT_ROLES: readonly AccountRole[] = [
   "viewer",
   "agent",
+  "supervisor",
   "admin",
   "owner",
 ] as const;
@@ -28,12 +29,18 @@ export const ACCOUNT_ROLES: readonly AccountRole[] = [
 /**
  * Numeric rank of a role. Higher = more privileged. Mirrors the
  * CASE expression in `is_account_member` so JS/SQL stay aligned.
+ *
+ * `supervisor` sits between agent and admin: it inherits operational
+ * capabilities (rank >= agent) but none of the administrative ones
+ * (rank >= admin).
  */
 export function roleRank(role: AccountRole): number {
   switch (role) {
     case "owner":
-      return 4;
+      return 5;
     case "admin":
+      return 4;
+    case "supervisor":
       return 3;
     case "agent":
       return 2;
@@ -90,7 +97,11 @@ export function canRenameWorkspaceMember(args: {
   if (isSelf) return true;
   if (!actorRole || !canManageMembers(actorRole)) return false;
   if (actorRole === "owner") return true;
-  return targetRole === "agent" || targetRole === "viewer";
+  return (
+    targetRole === "agent" ||
+    targetRole === "supervisor" ||
+    targetRole === "viewer"
+  );
 }
 
 /**
@@ -100,6 +111,16 @@ export function canRenameWorkspaceMember(args: {
  */
 export function canEditSettings(role: AccountRole): boolean {
   return hasMinRole(role, "admin");
+}
+
+/**
+ * Supervisor / admin / owner: supervisar la operación y configurar lo
+ * operativo (colas ATC, reglas de asignación, motivos de cierre,
+ * umbrales de supervisión, métricas y adherencia). No administra
+ * miembros, canales, IA, correo, claves API ni facturación.
+ */
+export function canSupervise(role: AccountRole): boolean {
+  return hasMinRole(role, "supervisor");
 }
 
 /**

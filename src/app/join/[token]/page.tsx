@@ -52,11 +52,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
+import {
+  clearClientSessionId,
+  getClientSessionId,
+} from '@/lib/auth/session-client';
 
 interface PeekOk {
   ok: true;
   account_name: string;
-  role: 'admin' | 'agent' | 'viewer';
+  role: 'admin' | 'supervisor' | 'agent' | 'viewer';
   expires_at: string;
 }
 interface PeekFail {
@@ -67,6 +71,7 @@ type PeekResult = PeekOk | PeekFail;
 
 const ROLE_LABEL: Record<PeekOk['role'], string> = {
   admin: 'Administrador',
+  supervisor: 'Supervisor',
   agent: 'Agente',
   viewer: 'Visualizador',
 };
@@ -205,7 +210,21 @@ export default function JoinPage() {
   const handleSignOutAndRetry = useCallback(async () => {
     setSigningOut(true);
     try {
+      const clientId = getClientSessionId();
+      if (clientId) {
+        try {
+          await fetch('/api/auth/sessions/heartbeat', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ client_session_id: clientId, reason: 'sign_out' }),
+            keepalive: true,
+          });
+        } catch {
+          // Si falla la red, el cierre local sigue.
+        }
+      }
       await createClient().auth.signOut();
+      clearClientSessionId();
       // Hard reload so the new auth state propagates everywhere
       // (middleware, AuthProvider). Preserves the invite token in
       // the URL so the rebuilt page renders the signed-out CTA path.

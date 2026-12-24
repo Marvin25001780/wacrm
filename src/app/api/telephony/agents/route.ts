@@ -43,7 +43,7 @@ interface LiveCallRow {
 }
 
 /**
- * GET /api/telephony/agents — panel de supervisión (admin+).
+ * GET /api/telephony/agents — panel de supervisión (supervisor+).
  *
  * Devuelve, por cada miembro del negocio, su presencia (derivada del
  * heartbeat), su estado operativo y la llamada que tiene en curso;
@@ -52,7 +52,7 @@ interface LiveCallRow {
  */
 export async function GET() {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('supervisor');
     const now = Date.now();
 
     // Barrido perezoso de la cola antes de listar: las entrantes que

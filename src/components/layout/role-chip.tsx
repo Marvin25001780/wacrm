@@ -14,7 +14,7 @@
 // designer wants to recolour "agent" rows, this is the one diff.
 // ============================================================
 
-import { Crown, Shield, User, UserCog, type LucideIcon } from "lucide-react";
+import { Crown, Shield, ShieldCheck, User, UserCog, type LucideIcon } from "lucide-react";
 
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -33,6 +33,12 @@ export const ROLE_CHIP: Record<
     label: "Admin",
     // Primary-tinted: significant but not as scarce as owner.
     className: "border-primary/40 bg-primary/10 text-primary",
+  },
+  supervisor: {
+    icon: ShieldCheck,
+    label: "Supervisor",
+    // Sky: supervisa la operación diaria sin administrar la cuenta.
+    className: "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400",
   },
   agent: {
     icon: UserCog,

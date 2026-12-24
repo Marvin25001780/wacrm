@@ -156,6 +156,22 @@ export const POS_DEFAULT_PERMISSIONS: Record<
 > = {
   owner: POS_CAPABILITY_KEYS,
   admin: POS_CAPABILITY_KEYS,
+  // El supervisor opera el POS con las mismas capacidades que un agente;
+  // lo que no hereda son las funciones administrativas de la cuenta.
+  supervisor: [
+    "sell",
+    "sell_credit",
+    "apply_discount",
+    "collect_credit",
+    "issue_returns",
+    "issue_invoices",
+    "manage_customers",
+    "manage_catalog",
+    "manage_inventory",
+    "manage_finance",
+    "view_reports",
+    "manage_shifts",
+  ],
   agent: [
     "sell",
     "sell_credit",

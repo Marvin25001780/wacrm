@@ -23,7 +23,7 @@ const SEGMENTS = new Set([
  */
 export async function POST(request: Request) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('supervisor');
     const body = (await request.json().catch(() => ({}))) as {
       perAgent?: unknown;
       segment?: unknown;

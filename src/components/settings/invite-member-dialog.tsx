@@ -38,7 +38,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/use-auth';
 
-type InviteRole = 'admin' | 'agent' | 'viewer';
+type InviteRole = 'admin' | 'supervisor' | 'agent' | 'viewer';
 
 interface InviteMemberDialogProps {
   open: boolean;
@@ -57,6 +57,8 @@ const EXPIRY_OPTIONS: { value: string; label: string }[] = [
 const ROLE_DESCRIPTIONS: Record<InviteRole, string> = {
   admin:
     'Puede invitar compañeros, gestionar la configuración, enviar mensajes y editar datos.',
+  supervisor:
+    'Supervisa la operación: bandeja, ATC, reasignación, colas, reglas, motivos de cierre, métricas y adherencia. Sin acceso a miembros, canales ni configuración de IA.',
   agent:
     'Puede usar la bandeja de entrada, contactos, campañas, automatizaciones y flujos. Sin acceso a configuración ni miembros.',
   viewer: 'Acceso de solo lectura a todas las páginas. No puede enviar ni editar nada.',
@@ -284,6 +286,7 @@ export function InviteMemberDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="supervisor">Supervisor</SelectItem>
                     <SelectItem value="agent">Agent</SelectItem>
                     <SelectItem value="viewer">Viewer</SelectItem>
                   </SelectContent>

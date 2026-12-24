@@ -38,6 +38,7 @@ export const WORK_STATUSES: AgentStatus[] = ['available', 'busy', 'wrap_up'];
 export const PAUSE_REASONS: { value: string; label: string }[] = [
   { value: 'almuerzo', label: 'Almuerzo' },
   { value: 'descanso', label: 'Descanso' },
+  { value: 'bano', label: 'Baño' },
   { value: 'capacitacion', label: 'Capacitación' },
   { value: 'reunion', label: 'Reunión' },
   { value: 'personal', label: 'Personal' },

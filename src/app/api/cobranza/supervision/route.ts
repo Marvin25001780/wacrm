@@ -26,7 +26,7 @@ import type {
  */
 export async function GET(request: Request) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('supervisor');
     const url = new URL(request.url);
     const days = normalizeDays(url.searchParams.get('days'));
 

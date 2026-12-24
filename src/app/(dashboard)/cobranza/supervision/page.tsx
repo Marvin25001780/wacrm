@@ -116,7 +116,8 @@ const EMPTY_TOTALS: CollectionSupervisorTotals = {
 
 export default function SupervisionCobranzaPage() {
   const { accountRole } = useAuth();
-  const canSupervise = accountRole === "admin" || accountRole === "owner";
+  const canSupervise =
+    accountRole === "admin" || accountRole === "owner" || accountRole === "supervisor";
 
   const [dayWindow, setDayWindow] = useState(7);
   const [board, setBoard] = useState<CollectionSupervisorRow[]>([]);
@@ -372,8 +373,8 @@ export default function SupervisionCobranzaPage() {
       <div className="space-y-4">
         <EmptyState
           icon={ShieldAlert}
-          title="Supervisión solo para administradores"
-          hint="Pide a un admin o al dueño del negocio que te asigne ese rol para ver el tablero del equipo."
+          title="Supervisión solo para administradores y supervisores"
+          hint="Pide a un admin o al dueño del negocio que te asigne el rol de supervisor para ver el tablero del equipo."
         />
         <div className="text-center">
           <Link

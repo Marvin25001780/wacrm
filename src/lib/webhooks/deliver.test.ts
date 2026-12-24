@@ -11,7 +11,13 @@ vi.mock('@/lib/webhooks/ssrf', () => ({
   isDeliverableUrl: vi.fn(async () => true),
 }));
 
-import { dispatchWebhookEvent, MAX_CONSECUTIVE_FAILURES } from './deliver';
+import {
+  dispatchWebhookEvent,
+  attemptWebhookDelivery,
+  retryDelaySeconds,
+  MAX_CONSECUTIVE_FAILURES,
+  MAX_DELIVERY_ATTEMPTS,
+} from './deliver';
 import { isDeliverableUrl } from './ssrf';
 
 interface Row {
@@ -20,19 +26,27 @@ interface Row {
   secret: string;
 }
 interface Calls {
-  updates: { id: string; payload: Record<string, unknown> }[];
+  updates: { table: string; id: string | null; payload: Record<string, unknown> }[];
+  inserts: Record<string, unknown>[];
   rpcs: { name: string; args: Record<string, unknown> }[];
 }
 
 function makeDb(rows: Row[], calls: Calls) {
-  const from = () => {
-    let mode: 'select' | 'update' = 'select';
+  let deliverySeq = 0;
+  const from = (table: string) => {
+    let mode: 'select' | 'insert' | 'update' = 'select';
     let payload: Record<string, unknown> = {};
-    let id: string | null = null;
+    const eqs: Record<string, unknown> = {};
     const b: Record<string, unknown> = {
       select: () => b,
-      eq: (col: string, val: string) => {
-        if (col === 'id') id = val;
+      eq: (col: string, val: unknown) => {
+        eqs[col] = val;
+        return b;
+      },
+      contains: () => Promise.resolve({ data: rows, error: null }),
+      insert: (p: Record<string, unknown>) => {
+        mode = 'insert';
+        payload = p;
         return b;
       },
       update: (p: Record<string, unknown>) => {
@@ -40,10 +54,30 @@ function makeDb(rows: Row[], calls: Calls) {
         payload = p;
         return b;
       },
-      contains: () => Promise.resolve({ data: rows, error: null }),
+      single: () => {
+        if (table === 'webhook_deliveries' && mode === 'insert') {
+          deliverySeq += 1;
+          calls.inserts.push(payload);
+          return Promise.resolve({
+            data: { id: `delivery-${deliverySeq}` },
+            error: null,
+          });
+        }
+        return Promise.resolve({ data: null, error: null });
+      },
       then: (resolve: (v: unknown) => unknown) => {
-        if (mode === 'update' && id) calls.updates.push({ id, payload });
-        return resolve({ data: null, error: null });
+        if (mode === 'update') {
+          calls.updates.push({
+            table,
+            id: (eqs.id as string | undefined) ?? null,
+            payload,
+          });
+          return resolve({ data: null, error: null });
+        }
+        if (mode === 'select' && table === 'webhook_endpoints') {
+          return resolve({ data: rows, error: null });
+        }
+        return resolve({ data: [], error: null });
       },
     };
     return b;
@@ -55,7 +89,7 @@ function makeDb(rows: Row[], calls: Calls) {
   return { from, rpc } as unknown as SupabaseClient;
 }
 
-const emptyCalls = (): Calls => ({ updates: [], rpcs: [] });
+const emptyCalls = (): Calls => ({ updates: [], inserts: [], rpcs: [] });
 
 beforeEach(() => {
   vi.mocked(isDeliverableUrl).mockResolvedValue(true);
@@ -63,9 +97,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe('retryDelaySeconds', () => {
+  it('crece 1, 5, 15 y 60 min y devuelve null al agotar los intentos', () => {
+    expect(retryDelaySeconds(1)).toBe(60);
+    expect(retryDelaySeconds(2)).toBe(300);
+    expect(retryDelaySeconds(3)).toBe(900);
+    expect(retryDelaySeconds(4)).toBe(3600);
+    expect(retryDelaySeconds(5)).toBeNull();
+    expect(retryDelaySeconds(5, MAX_DELIVERY_ATTEMPTS)).toBeNull();
+  });
+});
+
 describe('dispatchWebhookEvent', () => {
-  it('signs + POSTs (no redirect follow) and resets failure_count on success', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 } as Response);
+  it('registra la entrega, firma + POST (sin redirigir) y la marca exitosa', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200 } as Response);
     vi.stubGlobal('fetch', fetchMock);
     const calls = emptyCalls();
 
@@ -84,12 +131,38 @@ describe('dispatchWebhookEvent', () => {
     expect(opts.headers['X-Wacrm-Signature']).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
     // Payload carries a dedupe id.
     expect(JSON.parse(opts.body).id).toMatch(/[0-9a-f-]{36}/);
-    expect(calls.updates[0]).toMatchObject({ id: 'a', payload: { failure_count: 0 } });
+
+    expect(calls.inserts).toHaveLength(1);
+    expect(calls.inserts[0]).toMatchObject({
+      account_id: 'acct-1',
+      endpoint_id: 'a',
+      event: 'message.received',
+      status: 'pending',
+    });
+
+    const deliveryUpdate = calls.updates.find(
+      (u) => u.table === 'webhook_deliveries'
+    );
+    expect(deliveryUpdate?.payload).toMatchObject({
+      status: 'success',
+      attempt_count: 1,
+      last_status_code: 200,
+    });
+    const endpointUpdate = calls.updates.find(
+      (u) => u.table === 'webhook_endpoints'
+    );
+    expect(endpointUpdate).toMatchObject({
+      id: 'a',
+      payload: { failure_count: 0 },
+    });
     expect(calls.rpcs).toHaveLength(0);
   });
 
-  it('records an atomic failure (RPC) when the endpoint errors', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 } as Response));
+  it('en error HTTP deja la entrega en reintento y registra el fallo atómico', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 500 } as Response)
+    );
     const calls = emptyCalls();
 
     await dispatchWebhookEvent(
@@ -103,10 +176,21 @@ describe('dispatchWebhookEvent', () => {
       name: 'record_webhook_failure',
       args: { endpoint_id: 'b', max_failures: MAX_CONSECUTIVE_FAILURES },
     });
-    expect(calls.updates).toHaveLength(0);
+    const deliveryUpdate = calls.updates.find(
+      (u) => u.table === 'webhook_deliveries'
+    );
+    expect(deliveryUpdate?.payload).toMatchObject({
+      status: 'pending',
+      attempt_count: 1,
+      last_status_code: 500,
+    });
+    expect(deliveryUpdate?.payload.next_attempt_at).toEqual(expect.any(String));
+    expect(
+      calls.updates.find((u) => u.table === 'webhook_endpoints')
+    ).toBeUndefined();
   });
 
-  it('blocks a non-public target (SSRF guard) without fetching', async () => {
+  it('bloquea un destino no público (SSRF) sin hacer fetch y marca la entrega fallida', async () => {
     vi.mocked(isDeliverableUrl).mockResolvedValue(false);
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -121,15 +205,86 @@ describe('dispatchWebhookEvent', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(calls.rpcs[0].name).toBe('record_webhook_failure');
+    expect(
+      calls.updates.find((u) => u.table === 'webhook_deliveries')?.payload
+    ).toMatchObject({ status: 'failed', next_attempt_at: null });
   });
 
-  it('does nothing when no endpoints are subscribed', async () => {
+  it('no hace nada si no hay endpoints suscritos', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const calls = emptyCalls();
-    await dispatchWebhookEvent(makeDb([], calls), 'acct-1', 'message.received', {});
+    await dispatchWebhookEvent(
+      makeDb([], calls),
+      'acct-1',
+      'message.received',
+      {}
+    );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(calls.rpcs).toHaveLength(0);
     expect(calls.updates).toHaveLength(0);
+    expect(calls.inserts).toHaveLength(0);
+  });
+});
+
+describe('attemptWebhookDelivery', () => {
+  it('marca la entrega como fallida definitiva al agotar los intentos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 503 } as Response)
+    );
+    const calls = emptyCalls();
+    const db = makeDb([{ id: 'e', url: 'https://e.test/hook', secret: 's' }], calls);
+
+    const result = await attemptWebhookDelivery(
+      db,
+      {
+        id: 'delivery-9',
+        account_id: 'acct-1',
+        endpoint_id: 'e',
+        endpoint_url: 'https://e.test/hook',
+        event: 'message.received',
+        payload: { id: 'evt-1', event: 'message.received', data: {} },
+        status: 'pending',
+        attempt_count: MAX_DELIVERY_ATTEMPTS - 1,
+        max_attempts: MAX_DELIVERY_ATTEMPTS,
+      },
+      { id: 'e', url: 'https://e.test/hook', secret: 's', is_active: true }
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe('failed');
+    expect(result.attempt_count).toBe(MAX_DELIVERY_ATTEMPTS);
+    expect(result.next_attempt_at).toBeNull();
+    expect(
+      calls.updates.find((u) => u.table === 'webhook_deliveries')?.payload
+    ).toMatchObject({ status: 'failed', attempt_count: MAX_DELIVERY_ATTEMPTS });
+  });
+
+  it('da la entrega por fallida si el endpoint está desactivado', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const calls = emptyCalls();
+    const db = makeDb([], calls);
+
+    const result = await attemptWebhookDelivery(
+      db,
+      {
+        id: 'delivery-10',
+        account_id: 'acct-1',
+        endpoint_id: 'e',
+        endpoint_url: 'https://e.test/hook',
+        event: 'message.received',
+        payload: { id: 'evt-1' },
+        status: 'pending',
+        attempt_count: 0,
+        max_attempts: MAX_DELIVERY_ATTEMPTS,
+      },
+      { id: 'e', url: 'https://e.test/hook', secret: 's', is_active: false }
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: 'failed', ok: false });
+    expect(result.error).toContain('desactivado');
   });
 });

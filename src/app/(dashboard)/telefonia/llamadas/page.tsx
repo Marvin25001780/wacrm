@@ -101,7 +101,11 @@ function counterpartNumber(call: HistoryCall): string {
 
 export default function CallHistoryPage() {
   const { accountRole, loading: authLoading } = useAuth();
-  const canView = accountRole === 'owner' || accountRole === 'admin' || accountRole === 'agent';
+  const canView =
+    accountRole === 'owner' ||
+    accountRole === 'admin' ||
+    accountRole === 'supervisor' ||
+    accountRole === 'agent';
 
   const [filters, setFilters] = useState<HistoryFilters>(() =>
     parseHistoryFilters(new URLSearchParams())

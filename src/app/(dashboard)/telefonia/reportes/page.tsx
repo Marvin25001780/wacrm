@@ -70,6 +70,7 @@ const RANGES = [7, 30, 90] as const;
 const roleText: Record<string, string> = {
   owner: 'Dueño',
   admin: 'Admin',
+  supervisor: 'Supervisor',
   agent: 'Agente',
   viewer: 'Espectador',
 };
@@ -92,7 +93,7 @@ function dayLabel(key: string): string {
 
 export default function TelephonyReportsPage() {
   const { accountRole, loading: authLoading } = useAuth();
-  const canView = accountRole === 'admin' || accountRole === 'owner';
+  const canView = accountRole === 'admin' || accountRole === 'owner' || accountRole === 'supervisor';
 
   const [days, setDays] = useState<number>(7);
   const [report, setReport] = useState<ReportResponse | null>(null);
@@ -195,7 +196,7 @@ export default function TelephonyReportsPage() {
           Reportes de telefonía
         </h2>
         <div className="border-border text-muted-foreground rounded-xl border p-6 text-sm">
-          Solo dueños y administradores pueden ver los reportes de la
+          Solo dueños, administradores y supervisores pueden ver los reportes de la
           operación.
         </div>
       </div>

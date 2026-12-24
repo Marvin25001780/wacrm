@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { checkCronAuth } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import {
   localDateInZone,
@@ -26,16 +27,14 @@ import { getSiteBaseUrl } from "@/lib/collections/payment-links";
  * instancias se solapen, una cuota no recibe el mismo aviso dos veces.
  */
 export async function GET(request: Request) {
-  const expected = process.env.COLLECTION_REMINDER_CRON_SECRET;
-  if (!expected) {
-    return NextResponse.json(
-      { error: "cron not configured" },
-      { status: 503 },
-    );
-  }
-  if (request.headers.get("x-cron-secret") !== expected) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  // Acepta `x-cron-secret` o `Authorization: Bearer ...`. Usa el secreto
+  // dedicado si existe; si no, cae al secreto compartido de crons para
+  // que el cron opere sin variables de entorno adicionales.
+  const expected =
+    process.env.COLLECTION_REMINDER_CRON_SECRET ||
+    process.env.AUTOMATION_CRON_SECRET;
+  const denied = checkCronAuth(request, expected);
+  if (denied) return denied;
 
   const db = supabaseAdmin();
   // Sin request no hay host: el cron depende de NEXT_PUBLIC_SITE_URL.

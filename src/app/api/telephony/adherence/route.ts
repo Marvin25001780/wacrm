@@ -28,7 +28,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export async function GET(request: Request) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('supervisor');
     const url = new URL(request.url);
     const now = Date.now();
 

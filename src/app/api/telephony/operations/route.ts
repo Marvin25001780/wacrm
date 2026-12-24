@@ -91,7 +91,7 @@ interface StatusLogRow {
  */
 export async function GET() {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('supervisor');
     const now = Date.now();
 
     const loaded = await loadTelephonyConfig(ctx.supabase, ctx.accountId);

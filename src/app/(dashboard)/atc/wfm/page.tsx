@@ -170,7 +170,7 @@ const ROLE_LABEL: Record<string, string> = {
 export default function AtcWfmPage() {
   const supabase = createClient();
   const { accountId, accountRole, loading: authLoading } = useAuth();
-  const canView = accountRole === 'admin' || accountRole === 'owner';
+  const canView = accountRole === 'admin' || accountRole === 'owner' || accountRole === 'supervisor';
 
   const [roster, setRoster] = useState<TelephonyRosterMember[]>([]);
   const [presence, setPresence] = useState<PresenceRow[]>([]);
@@ -411,8 +411,8 @@ export default function AtcWfmPage() {
       <div className="space-y-5 p-4 md:p-6">
         <h1 className="text-xl font-semibold tracking-tight">WFM de ATC</h1>
         <div className="border-border text-muted-foreground rounded-xl border p-6 text-sm">
-          Solo dueños y administradores pueden ver la cobertura y los turnos del
-          equipo.
+          Solo dueños, administradores y supervisores pueden ver la cobertura y los
+          turnos del equipo.
         </div>
       </div>
     );

@@ -187,7 +187,7 @@ const callEventText: Record<string, string> = {
 };
 
 export default function TelefoniaPage() {
-  const { isAdmin, accountRole } = useAuth();
+  const { isAdmin, accountRole, canSupervise: canSuperviseRole } = useAuth();
   const {
     status,
     loading: statusLoading,
@@ -238,7 +238,8 @@ export default function TelefoniaPage() {
   const [form, setForm] = useState<ConfigForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
-  const canSupervise = Boolean(isAdmin || accountRole === 'owner');
+  const canSupervise =
+    canSuperviseRole || isAdmin || accountRole === 'owner';
 
   const loadCalls = useCallback(async (silent = false) => {
     if (!silent) setCallsLoading(true);
