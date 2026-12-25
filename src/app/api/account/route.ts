@@ -2,7 +2,8 @@
 // /api/account
 //
 //   GET   — current caller's account + role. Any member.
-//   PATCH — rename the account.                  Admin+.
+//   PATCH — rename the account and/or change its subdomain slug.
+//           Admin+.
 //
 // Why both verbs share a route file
 //   They speak about the same singular resource (the caller's
@@ -23,6 +24,10 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
+import {
+  isValidAccountSlug,
+  normalizeAccountSlug,
+} from "@/lib/tenancy/subdomains";
 
 export async function GET() {
   try {
@@ -53,29 +58,64 @@ export async function PATCH(request: Request) {
     if (!limit.success) return rateLimitResponse(limit);
 
     const body = (await request.json().catch(() => null)) as
-      | { name?: unknown }
+      | { name?: unknown; slug?: unknown }
       | null;
-    const rawName = body?.name;
 
-    if (typeof rawName !== "string") {
+    const hasName = body?.name !== undefined;
+    const hasSlug = body?.slug !== undefined;
+    if (!hasName && !hasSlug) {
       return NextResponse.json(
-        { error: "'name' must be a string" },
+        { error: "Debe enviar 'name' o 'slug'" },
         { status: 400 },
       );
     }
 
-    const name = rawName.trim();
-    if (name.length === 0) {
-      return NextResponse.json(
-        { error: "Account name cannot be empty" },
-        { status: 400 },
-      );
+    const update: { name?: string; slug?: string } = {};
+
+    if (hasName) {
+      const rawName = body?.name;
+      if (typeof rawName !== "string") {
+        return NextResponse.json(
+          { error: "'name' must be a string" },
+          { status: 400 },
+        );
+      }
+
+      const name = rawName.trim();
+      if (name.length === 0) {
+        return NextResponse.json(
+          { error: "Account name cannot be empty" },
+          { status: 400 },
+        );
+      }
+      if (name.length > MAX_NAME_LEN) {
+        return NextResponse.json(
+          { error: `Account name must be ${MAX_NAME_LEN} characters or fewer` },
+          { status: 400 },
+        );
+      }
+      update.name = name;
     }
-    if (name.length > MAX_NAME_LEN) {
-      return NextResponse.json(
-        { error: `Account name must be ${MAX_NAME_LEN} characters or fewer` },
-        { status: 400 },
-      );
+
+    if (hasSlug) {
+      const rawSlug = body?.slug;
+      if (typeof rawSlug !== "string") {
+        return NextResponse.json(
+          { error: "'slug' must be a string" },
+          { status: 400 },
+        );
+      }
+      const slug = normalizeAccountSlug(rawSlug);
+      if (!isValidAccountSlug(slug)) {
+        return NextResponse.json(
+          {
+            error:
+              "El subdominio debe tener entre 2 y 32 caracteres, usar solo minúsculas, números y guiones, y no puede estar reservado.",
+          },
+          { status: 400 },
+        );
+      }
+      update.slug = slug;
     }
 
     // RLS allows this UPDATE because accounts_update requires
@@ -83,12 +123,33 @@ export async function PATCH(request: Request) {
     // guaranteed the caller is admin+.
     const { data, error } = await ctx.supabase
       .from("accounts")
-      .update({ name })
+      .update(update)
       .eq("id", ctx.accountId)
-      .select("id, name")
+      .select(hasSlug ? "id, name, slug" : "id, name")
       .single();
 
     if (error) {
+      if (error.code === "42703") {
+        return NextResponse.json(
+          {
+            error:
+              "La migración de subdominios (165) todavía no está aplicada.",
+          },
+          { status: 503 },
+        );
+      }
+      if (error.code === "23505") {
+        return NextResponse.json(
+          { error: "Ese subdominio ya está en uso. Elija otro." },
+          { status: 409 },
+        );
+      }
+      if (error.code === "23514") {
+        return NextResponse.json(
+          { error: "El subdominio no es válido o está reservado." },
+          { status: 400 },
+        );
+      }
       console.error("[PATCH /api/account] update error:", error);
       return NextResponse.json(
         { error: "Failed to update account" },

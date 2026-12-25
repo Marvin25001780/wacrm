@@ -89,8 +89,8 @@ export interface AccountContext {
   accountId: string;
   /** Caller's role within their account. */
   role: AccountRole;
-  /** Lightweight account meta — id + name. */
-  account: { id: string; name: string };
+  /** Lightweight account meta — id + name + slug. */
+  account: { id: string; name: string; slug: string | null };
 }
 
 /**
@@ -149,11 +149,29 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   // and takes down the entire account context (issue #294). A lookup by
   // id needs no relationship inference and is gated by the same accounts
   // RLS, so it stays robust against cache staleness and older schemas.
-  const { data: account, error: accountErr } = await supabase
-    .from("accounts")
-    .select("id, name")
-    .eq("id", data.account_id)
-    .maybeSingle();
+  // La columna `slug` llega con la migración 165. Si el código se
+  // despliega antes de aplicarla, PostgREST responde 42703 y caemos
+  // al select clásico para no tumbar el contexto de la cuenta.
+  let account: { id: string; name: string; slug?: string | null } | null = null;
+  let accountErr: { code?: string; message?: string } | null = null;
+  {
+    const res = await supabase
+      .from("accounts")
+      .select("id, name, slug")
+      .eq("id", data.account_id)
+      .maybeSingle();
+    account = res.data;
+    accountErr = res.error;
+  }
+  if (accountErr && accountErr.code === "42703") {
+    const res = await supabase
+      .from("accounts")
+      .select("id, name")
+      .eq("id", data.account_id)
+      .maybeSingle();
+    account = res.data;
+    accountErr = res.error;
+  }
 
   if (accountErr) {
     console.error("[getCurrentAccount] account fetch error:", accountErr);
@@ -171,7 +189,11 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     profileId: data.id as string,
     accountId: data.account_id,
     role: data.account_role,
-    account: { id: account.id, name: account.name },
+    account: {
+      id: account.id,
+      name: account.name,
+      slug: account.slug ?? null,
+    },
   };
 }
 

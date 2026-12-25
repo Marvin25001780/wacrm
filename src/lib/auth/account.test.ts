@@ -173,4 +173,56 @@ describe("getCurrentAccount", () => {
       "Profile is not linked to an account",
     );
   });
+
+  it("cae a id, name si la migración 165 (slug) aún no está aplicada", async () => {
+    const accountQueries: string[] = [];
+    const client = {
+      auth: {
+        getUser: () =>
+          Promise.resolve({ data: { user: { id: "user-1" } }, error: null }),
+      },
+      from: (table: string) => {
+        if (table === "profiles") {
+          const profiles = {
+            select: () => profiles,
+            eq: () => profiles,
+            maybeSingle: () =>
+              Promise.resolve({
+                data: { account_id: "acct-1", account_role: "admin" },
+                error: null,
+              }),
+          };
+          return profiles;
+        }
+        let cols = "";
+        const accounts = {
+          select: (columns: string) => {
+            cols = columns;
+            accountQueries.push(columns);
+            return accounts;
+          },
+          eq: () => accounts,
+          maybeSingle: () =>
+            Promise.resolve(
+              cols.includes("slug")
+                ? {
+                    data: null,
+                    error: {
+                      code: "42703",
+                      message: "column accounts.slug does not exist",
+                    },
+                  }
+                : { data: { id: "acct-1", name: "Acme" }, error: null },
+            ),
+        };
+        return accounts;
+      },
+    };
+    createClient.mockReturnValue(client);
+
+    const ctx = await getCurrentAccount();
+
+    expect(ctx.account).toEqual({ id: "acct-1", name: "Acme", slug: null });
+    expect(accountQueries).toEqual(["id, name, slug", "id, name"]);
+  });
 });

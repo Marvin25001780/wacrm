@@ -55,6 +55,8 @@ export interface Profile {
 export interface Account {
   id: string;
   name: string;
+  /** Subdominio único del negocio (migración 165). */
+  slug?: string | null;
   /** auth.users.id of the immutable owner. */
   owner_user_id: string;
   /** 068 — Lead sources declared in the welcome wizard. */
@@ -111,6 +113,8 @@ export interface AccountMember {
 export interface WorkspaceMembership {
   account_id: string;
   name: string;
+  /** Subdominio del negocio (null si la migración 165 aún no se aplicó). */
+  slug: string | null;
   role: AccountRole;
   is_active: boolean;
 }

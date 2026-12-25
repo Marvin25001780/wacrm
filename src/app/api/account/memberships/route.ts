@@ -38,6 +38,7 @@ interface MembershipRow {
 interface AccountRow {
   id: string;
   name: string;
+  slug?: string | null;
 }
 
 export async function GET() {
@@ -68,25 +69,42 @@ export async function GET() {
     // memberships above — RLS is the second safety net, not the
     // mechanism.
     const accountIds = rows.map((row) => row.account_id);
-    let names = new Map<string, string>();
+    let accountsById = new Map<string, AccountRow>();
     if (accountIds.length > 0) {
-      const { data: accounts, error: accountErr } = await ctx.supabase
-        .from("accounts")
-        .select("id, name")
-        .in("id", accountIds);
+      // `slug` llega con la migración 165; si aún no está aplicada,
+      // PostgREST responde 42703 y reintentamos sin la columna.
+      let accountsData: AccountRow[] | null = null;
+      let accountsError: { code?: string; message?: string } | null = null;
+      {
+        const res = await ctx.supabase
+          .from("accounts")
+          .select("id, name, slug")
+          .in("id", accountIds);
+        if (res.error?.code === "42703") {
+          const fallback = await ctx.supabase
+            .from("accounts")
+            .select("id, name")
+            .in("id", accountIds);
+          accountsData = (fallback.data ?? null) as AccountRow[] | null;
+          accountsError = fallback.error;
+        } else {
+          accountsData = (res.data ?? null) as AccountRow[] | null;
+          accountsError = res.error;
+        }
+      }
 
-      if (accountErr) {
+      if (accountsError) {
         console.error(
           "[GET /api/account/memberships] account fetch error:",
-          accountErr,
+          accountsError,
         );
         return NextResponse.json(
           { error: "Failed to load workspaces" },
           { status: 500 },
         );
       }
-      names = new Map(
-        ((accounts ?? []) as AccountRow[]).map((a) => [a.id, a.name]),
+      accountsById = new Map(
+        (accountsData ?? []).map((a) => [a.id, a]),
       );
     }
 
@@ -95,12 +113,16 @@ export async function GET() {
       // impossible, but skip rather than crash if a future migration
       // broadens the enum without updating TS.
       .filter((row) => isAccountRole(row.role))
-      .map((row) => ({
-        account_id: row.account_id,
-        name: names.get(row.account_id) ?? "—",
-        role: row.role as AccountRole,
-        is_active: row.account_id === ctx.accountId,
-      }))
+      .map((row) => {
+        const acc = accountsById.get(row.account_id);
+        return {
+          account_id: row.account_id,
+          name: acc?.name ?? "—",
+          slug: acc?.slug ?? null,
+          role: row.role as AccountRole,
+          is_active: row.account_id === ctx.accountId,
+        };
+      })
       .sort((a, b) => {
         // Active first, then alphabetical — the switcher's own row
         // should never move under the cursor.

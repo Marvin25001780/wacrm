@@ -44,6 +44,13 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { MODULE_CATALOG, allModuleKeys } from "@/lib/modules";
 import { canDeleteAccount } from "@/lib/auth/roles";
+import {
+  buildTenantHost,
+  extractTenantSlug,
+  getRootDomain,
+  isValidAccountSlug,
+  normalizeAccountSlug,
+} from "@/lib/tenancy/subdomains";
 import type { WorkspaceMembership } from "@/types";
 import { cn } from "@/lib/utils";
 import { RoleChip } from "@/components/layout/role-chip";
@@ -107,8 +114,10 @@ export function WorkspaceSwitcher() {
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<NameDialogMode | null>(null);
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
   const [modules, setModules] = useState<string[]>(allModuleKeys());
   const [saving, setSaving] = useState(false);
+  const rootDomain = getRootDomain();
   // Eliminar negocio (111). Confirmación por nombre exacto: el borrado
   // arrastra contactos, conversaciones, POS y finanzas sin vuelta atrás.
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -121,7 +130,9 @@ export function WorkspaceSwitcher() {
   // list left over from a previous sign-in reads as "still loading"
   // (see `list` below) instead of flashing someone else's workspaces
   // — and we avoid a state reset inside the effect.
-  const load = useCallback(async (userId: string) => {
+  // Devuelve la lista sin tocar el estado; así el efecto puede pedirla
+  // sin llamar a un setState de forma síncrona.
+  const fetchList = useCallback(async (): Promise<WorkspaceMembership[]> => {
     try {
       const res = await fetch("/api/account/memberships", {
         cache: "no-store",
@@ -130,22 +141,36 @@ export function WorkspaceSwitcher() {
       const payload = (await res.json()) as {
         workspaces?: WorkspaceMembership[];
       };
-      setWorkspaces({ userId, list: payload.workspaces ?? [] });
+      return payload.workspaces ?? [];
     } catch (err) {
       console.error("[WorkspaceSwitcher] load error:", err);
       // An empty list renders as nothing rather than a spinner that
       // never resolves.
-      setWorkspaces({ userId, list: [] });
+      return [];
     }
   }, []);
+
+  const load = useCallback(
+    async (userId: string) => {
+      const next = await fetchList();
+      setWorkspaces({ userId, list: next });
+    },
+    [fetchList],
+  );
 
   // Re-fetch when the user changes (sign-in). Not keyed on
   // `account.id`: a switch reloads the page, so the stale list never
   // survives to be seen.
   useEffect(() => {
     if (!user) return;
-    void load(user.id);
-  }, [user, load]);
+    let cancelled = false;
+    void fetchList().then((next) => {
+      if (!cancelled) setWorkspaces({ userId: user.id, list: next });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, fetchList]);
 
   // `null` while loading (or while the list belongs to another user).
   const list =
@@ -204,19 +229,35 @@ export function WorkspaceSwitcher() {
   async function submitName() {
     if (!dialogMode || !user) return;
 
+    const isCreate = dialogMode === "create";
     const isModules = dialogMode === "modules";
+    const isRename = dialogMode === "rename";
     const trimmed = name.trim();
     if (!isModules && !trimmed) return;
 
-    if (modules.length === 0) {
+    if ((isCreate || isModules) && modules.length === 0) {
       toast.error("Selecciona al menos un módulo.");
       return;
     }
 
+    const normalizedSlug = normalizeAccountSlug(slug);
+    const storedSlug = normalizeAccountSlug(active?.slug ?? "");
+
+    if (isRename) {
+      if (storedSlug && !normalizedSlug) {
+        toast.error("El subdominio no puede estar vacío.");
+        return;
+      }
+      if (normalizedSlug && !isValidAccountSlug(normalizedSlug)) {
+        toast.error(
+          "El subdominio debe tener entre 2 y 32 caracteres y usar solo minúsculas, números y guiones.",
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     try {
-      const isCreate = dialogMode === "create";
-
       let url = "/api/account";
       let method: "POST" | "PATCH" = "PATCH";
       let payload: Record<string, unknown> = { name: trimmed };
@@ -228,6 +269,8 @@ export function WorkspaceSwitcher() {
       } else if (isModules) {
         url = "/api/account/modules";
         payload = { modules };
+      } else if (isRename && normalizedSlug && normalizedSlug !== storedSlug) {
+        payload.slug = normalizedSlug;
       }
 
       const res = await fetch(url, {
@@ -268,9 +311,25 @@ export function WorkspaceSwitcher() {
         return;
       }
 
+      // Si cambió el subdominio estando dentro del subdominio anterior,
+      // esa dirección ya no resuelve: saltamos a la nueva.
+      if (
+        isRename &&
+        typeof payload.slug === "string" &&
+        extractTenantSlug(window.location.host, rootDomain) !== null
+      ) {
+        toast.success("Negocio actualizado");
+        const next = `${window.location.protocol}//${buildTenantHost(
+          payload.slug,
+          rootDomain,
+        )}${LANDING_PATH}`;
+        window.location.replace(next);
+        return;
+      }
+
       // Rename needs no reload: it changes one string, and nothing
       // cached is keyed on it.
-      toast.success("Negocio renombrado");
+      toast.success(isRename ? "Negocio actualizado" : "Negocio renombrado");
       setDialogMode(null);
       await Promise.all([refreshProfile(), load(user.id)]);
     } catch (err) {
@@ -406,11 +465,12 @@ export function WorkspaceSwitcher() {
               <DropdownMenuItem
                 onClick={() => {
                   setName(displayName);
+                  setSlug(active?.slug ?? "");
                   setDialogMode("rename");
                 }}
               >
                 <Pencil />
-                Renombrar este negocio
+                Editar negocio
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
@@ -470,14 +530,14 @@ export function WorkspaceSwitcher() {
                 ? "Crear negocio"
                 : dialogMode === "modules"
                   ? "Módulos del negocio"
-                  : "Renombrar negocio"}
+                  : "Editar negocio"}
             </DialogTitle>
             <DialogDescription>
               {dialogMode === "create"
                 ? "Tendrás el rol de Dueño en el negocio nuevo y pasarás a trabajar en él. Elige qué secciones verá su equipo."
                 : dialogMode === "modules"
                   ? "Marca las secciones disponibles. El equipo de este negocio solo verá las que dejes activas."
-                  : `El nombre es visible para todo el equipo de este ${WORKSPACE_LABEL}.`}
+                  : `Cambia el nombre visible para el equipo o la dirección web del ${WORKSPACE_LABEL}.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -504,6 +564,32 @@ export function WorkspaceSwitcher() {
             </div>
           ) : null}
 
+          {dialogMode === "rename" ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="workspace-slug">Dirección web (subdominio)</Label>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="shrink-0">https://</span>
+                <Input
+                  id="workspace-slug"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value.toLowerCase())}
+                  maxLength={32}
+                  placeholder="mi-negocio"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="border-border bg-card text-foreground"
+                />
+                <span className="shrink-0">.{rootDomain}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Solo minúsculas, números y guiones (2 a 32 caracteres). Si lo
+                cambia, la dirección anterior deja de funcionar.
+              </p>
+            </div>
+          ) : null}
+
+          {dialogMode !== "rename" ? (
           <div className="flex flex-col gap-2">
             <Label>Módulos habilitados</Label>
             <div className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-border bg-card p-2">
@@ -535,6 +621,7 @@ export function WorkspaceSwitcher() {
               {modules.length} de {MODULE_CATALOG.length} seleccionados
             </p>
           </div>
+          ) : null}
 
           <DialogFooter>
             <Button
@@ -548,7 +635,7 @@ export function WorkspaceSwitcher() {
               onClick={() => void submitName()}
               disabled={
                 saving ||
-                modules.length === 0 ||
+                (dialogMode !== "rename" && modules.length === 0) ||
                 (dialogMode !== "modules" && name.trim().length === 0)
               }
             >
