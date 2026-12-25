@@ -34,6 +34,7 @@ const candidate: ReminderCandidate = {
   business_name: "Comercial Andina",
   whatsapp_sent: false,
   email_sent: false,
+  sms_sent: false,
 };
 
 describe("reminderKindFor", () => {
@@ -119,6 +120,19 @@ describe("renderReminderText", () => {
     expect(renderReminderText("Paga aquí: {{enlace}}", candidate)).toBe(
       "Paga aquí: {{enlace}}",
     );
+  });
+
+  it("renderiza el SMS con los mismos datos reales de la cuota", () => {
+    const sms = renderReminderText(
+      "Hola {{deudor}}: cuota {{cuota}} de {{negocio}} por {{monto}} vence {{vencimiento}}. {{estado}}",
+      candidate,
+    );
+    expect(sms).toContain("Hola María Pérez");
+    expect(sms).toContain("cuota 4");
+    expect(sms).toContain("Comercial Andina");
+    expect(sms).toContain("125,50");
+    expect(sms).toContain("10/03/2026");
+    expect(sms).toContain("Faltan 3 días para el vencimiento.");
   });
 });
 
@@ -225,6 +239,23 @@ describe("normalizeReminderSettings", () => {
     expect(settings.send_hour).toBe(9);
     expect(settings.enabled).toBe(false);
     expect(settings.email_body).toContain("{{deudor}}");
+    expect(settings.sms_enabled).toBe(false);
+    expect(settings.sms_text).toContain("{{deudor}}");
+    expect(settings.sms_text).toContain("{{vencimiento}}");
+  });
+
+  it("normaliza el texto SMS y lo limita a 1000 caracteres", () => {
+    const settings = normalizeReminderSettings({
+      account_id: "acc",
+      sms_enabled: true,
+      sms_text: "x".repeat(1200),
+    });
+    expect(settings.sms_enabled).toBe(true);
+    expect(settings.sms_text).toHaveLength(1000);
+    expect(
+      normalizeReminderSettings({ account_id: "acc", sms_text: "   " })
+        .sms_text,
+    ).toContain("{{deudor}}");
   });
 
   it("limita los rangos y redondea", () => {

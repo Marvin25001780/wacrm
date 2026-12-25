@@ -36,6 +36,11 @@ import { paymentLinkUrl } from "./payment-links-shared";
 import { resolveConversationByPhone } from "@/lib/whatsapp/resolve-conversation";
 import { sendMessageToConversation } from "@/lib/whatsapp/send-message";
 import { loadMailflareConfig, sendEmail } from "@/lib/email/mailflare";
+import { resolveAuditUserId } from "@/lib/api/v1/contacts";
+import { loadSmsConfig } from "@/lib/sms/config";
+import { sendSms } from "@/lib/sms/provider";
+import { extractGatewayMessageId, recordOutboundSms } from "@/lib/sms/persist";
+import { toSmsE164 } from "@/lib/sms/phone";
 
 // Los tipos y helpers puros se reexportan para que las rutas tengan un
 // único punto de importación (`@/lib/collections/reminders`).
@@ -51,6 +56,8 @@ export interface ReminderConfig {
   persisted: boolean;
   /** true = la migración 134 todavía no está aplicada en esta base. */
   migrationPending: boolean;
+  /** true = falta la migración 164 (columnas y canal SMS). */
+  smsMigrationPending: boolean;
   timezone: string;
 }
 
@@ -81,10 +88,22 @@ export async function loadReminderConfig(
     );
   }
 
+  const stored = settingsRes.data as
+    | (Partial<ReminderSettings> & { account_id: string })
+    | null;
+  const smsMigrationPending = Boolean(
+    stored &&
+      (!("sms_enabled" in stored) || !("sms_text" in stored)),
+  );
+  const settings = stored
+    ? { ...defaultReminderSettings(accountId), ...stored }
+    : defaultReminderSettings(accountId);
+
   return {
-    settings: settingsRes.data ?? defaultReminderSettings(accountId),
-    persisted: Boolean(settingsRes.data),
+    settings,
+    persisted: Boolean(stored),
     migrationPending,
+    smsMigrationPending,
     timezone: safeTimezone(timezoneRes.data?.timezone),
   };
 }
@@ -155,6 +174,7 @@ export async function runCollectionReminders(
     balance: Number(row.balance) || 0,
     days_delta: Number(row.days_delta) || 0,
     installment_number: Number(row.installment_number) || 0,
+    sms_sent: Boolean(row.sms_sent),
   }));
 
   // Plantilla aprobada (una sola lectura para toda la corrida).
@@ -184,13 +204,19 @@ export async function runCollectionReminders(
     ? await loadMailflareConfig(supabase, accountId).catch(() => null)
     : null;
 
+  // SMS (solo si el canal está activo y hay un gateway configurado).
+  const smsConfig = settings.sms_enabled
+    ? await loadSmsConfig(supabase, accountId).catch(() => null)
+    : null;
+
   const tasks: ReminderTask[] = [];
   for (const candidate of candidates) {
     const wantsWhatsapp =
       settings.whatsapp_enabled && !candidate.whatsapp_sent;
     const wantsEmail = settings.email_enabled && !candidate.email_sent;
+    const wantsSms = settings.sms_enabled && !candidate.sms_sent;
 
-    if (!wantsWhatsapp && !wantsEmail) {
+    if (!wantsWhatsapp && !wantsEmail && !wantsSms) {
       items.push({
         installment_id: candidate.installment_id,
         debtor_name: candidate.debtor_name,
@@ -201,6 +227,42 @@ export async function runCollectionReminders(
       });
       note("ya enviado");
       continue;
+    }
+
+    if (wantsSms) {
+      if (!candidate.phone) {
+        items.push({
+          installment_id: candidate.installment_id,
+          debtor_name: candidate.debtor_name,
+          kind: candidate.kind,
+          channel: "sms",
+          status: "skipped",
+          reason: "El deudor no tiene teléfono.",
+        });
+        note("sms: sin teléfono");
+      } else if (!toSmsE164(candidate.phone)) {
+        items.push({
+          installment_id: candidate.installment_id,
+          debtor_name: candidate.debtor_name,
+          kind: candidate.kind,
+          channel: "sms",
+          status: "skipped",
+          reason: "El teléfono del deudor no es válido para SMS.",
+        });
+        note("sms: teléfono inválido");
+      } else if (!smsConfig) {
+        items.push({
+          installment_id: candidate.installment_id,
+          debtor_name: candidate.debtor_name,
+          kind: candidate.kind,
+          channel: "sms",
+          status: "skipped",
+          reason: "SMS no está configurado en Configuración de SMS.",
+        });
+        note("sms: no configurado");
+      } else {
+        tasks.push({ candidate, channel: "sms" });
+      }
     }
 
     if (wantsWhatsapp) {
@@ -365,6 +427,51 @@ export async function runCollectionReminders(
           status: "sent",
           external_id: sent.whatsappMessageId,
         });
+      } else if (channel === "sms") {
+        const to = toSmsE164(candidate.phone);
+        if (!to) {
+          throw new Error("El teléfono del deudor no es válido para SMS.");
+        }
+        const body = renderReminderText(
+          settings.sms_text,
+          candidate,
+          paymentUrl,
+        );
+        const sent = await sendSms(smsConfig!, to, body);
+        if (!sent.ok) {
+          throw new Error(`Gateway SMS: ${sent.error}`);
+        }
+        const gatewayId = extractGatewayMessageId(sent.data);
+        try {
+          const senderId = await resolveAuditUserId(supabase, accountId);
+          await recordOutboundSms(
+            supabase,
+            accountId,
+            senderId,
+            to,
+            body,
+            gatewayId,
+          );
+        } catch (persistErr) {
+          // El SMS ya salió: la bitácora no debe marcarlo como fallido.
+          console.error(
+            "[recordatorios] no se pudo guardar el SMS en el hilo:",
+            persistErr instanceof Error ? persistErr.message : persistErr,
+          );
+        }
+
+        await finish(supabase, accountId, candidate, "sms", {
+          status: "sent",
+          externalId: gatewayId,
+        });
+        items.push({
+          installment_id: candidate.installment_id,
+          debtor_name: candidate.debtor_name,
+          kind: candidate.kind,
+          channel,
+          status: "sent",
+          external_id: gatewayId,
+        });
       } else {
         const subject = renderReminderText(
           settings.email_subject,
@@ -428,6 +535,9 @@ function taskNeedsPaymentLink(
   if (task.channel === "whatsapp") {
     return template ? templateNeedsPaymentLink(template.body_text) : false;
   }
+  if (task.channel === "sms") {
+    return textNeedsPaymentLink(settings.sms_text);
+  }
   return (
     textNeedsPaymentLink(settings.email_subject) ||
     textNeedsPaymentLink(settings.email_body)
@@ -453,6 +563,8 @@ function previewItem(
       : parsed.error;
   } else if (channel === "email") {
     preview = renderReminderText(settings.email_body, candidate, paymentUrl);
+  } else if (channel === "sms") {
+    preview = renderReminderText(settings.sms_text, candidate, paymentUrl);
   }
   return {
     installment_id: candidate.installment_id,

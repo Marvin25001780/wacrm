@@ -88,6 +88,7 @@ export async function GET(request: Request) {
       balance: Number(row.balance) || 0,
       days_delta: Number(row.days_delta) || 0,
       installment_number: Number(row.installment_number) || 0,
+      sms_sent: Boolean(row.sms_sent),
     }));
 
     // Plantilla aprobada para renderizar la vista previa real.
@@ -117,6 +118,7 @@ export async function GET(request: Request) {
       counts[candidate.kind] += 1;
       if (candidate.whatsapp_sent) counts.whatsapp_sent += 1;
       if (candidate.email_sent) counts.email_sent += 1;
+      if (candidate.sms_sent) counts.sms_sent += 1;
     }
 
     const samples = await buildSamples(
@@ -151,6 +153,7 @@ function emptyCounts() {
     after_due: 0,
     whatsapp_sent: 0,
     email_sent: 0,
+    sms_sent: 0,
   };
 }
 
@@ -171,6 +174,8 @@ async function buildSamples(
     whatsapp_error: string | null;
     email_subject: string;
     email_body: string;
+    sms: string | null;
+    sms_error: string | null;
     payment_link: string | null;
     payment_link_error: string | null;
   }> = [];
@@ -185,10 +190,11 @@ async function buildSamples(
     const needsEmailLink =
       textNeedsPaymentLink(settings.email_subject) ||
       textNeedsPaymentLink(settings.email_body);
+    const needsSmsLink = textNeedsPaymentLink(settings.sms_text);
 
     let paymentLink: string | null = null;
     let paymentLinkError: string | null = null;
-    if ((needsWhatsappLink || needsEmailLink) && baseUrl) {
+    if ((needsWhatsappLink || needsEmailLink || needsSmsLink) && baseUrl) {
       try {
         const link = await ensurePaymentLink(supabase, candidate.debtor_id);
         paymentLink = paymentLinkUrl(baseUrl, link.token);
@@ -196,7 +202,7 @@ async function buildSamples(
         paymentLinkError =
           err instanceof Error ? err.message : "No se pudo crear el enlace.";
       }
-    } else if (needsWhatsappLink || needsEmailLink) {
+    } else if (needsWhatsappLink || needsEmailLink || needsSmsLink) {
       paymentLinkError =
         "Falta NEXT_PUBLIC_SITE_URL para armar el enlace de pago.";
     }
@@ -229,6 +235,11 @@ async function buildSamples(
         candidate,
         paymentLink,
       ),
+      sms: renderReminderText(settings.sms_text, candidate, paymentLink),
+      sms_error:
+        needsSmsLink && !paymentLink
+          ? paymentLinkError ?? "Falta el enlace de pago para el SMS."
+          : null,
       payment_link: paymentLink,
       payment_link_error: paymentLinkError,
     });

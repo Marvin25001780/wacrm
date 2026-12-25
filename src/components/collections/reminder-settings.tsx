@@ -23,6 +23,7 @@ import {
   Play,
   Save,
   Send,
+  Smartphone,
 } from "lucide-react";
 
 import { Panel } from "@/components/metrics/panel";
@@ -36,6 +37,7 @@ import { useCan } from "@/hooks/use-can";
 import { formatDate, formatUsd } from "@/lib/collections/format";
 import {
   EMAIL_PLACEHOLDERS,
+  SMS_PLACEHOLDERS,
   WHATSAPP_VARIABLE_HELP,
   reminderKindLabel,
   type ReminderCandidate,
@@ -54,10 +56,12 @@ interface ApiPayload {
   settings: ReminderSettings;
   persisted: boolean;
   migration_pending: boolean;
+  sms_migration_pending?: boolean;
   timezone: string;
   templates: TemplateOption[];
   templates_error: string | null;
   email_configured: boolean | null;
+  sms_configured: boolean | null;
 }
 
 interface PreviewCounts {
@@ -67,6 +71,7 @@ interface PreviewCounts {
   after_due: number;
   whatsapp_sent: number;
   email_sent: number;
+  sms_sent: number;
 }
 
 interface PreviewSample {
@@ -77,6 +82,8 @@ interface PreviewSample {
   whatsapp_error: string | null;
   email_subject: string;
   email_body: string;
+  sms: string | null;
+  sms_error: string | null;
   payment_link: string | null;
   payment_link_error: string | null;
 }
@@ -225,6 +232,11 @@ export function ReminderSettingsPanel() {
     update({ email_body: `${draft.email_body}${draft.email_body.endsWith("\n") ? "" : " "}${token}` });
   }
 
+  function insertSmsPlaceholder(token: string) {
+    if (!draft) return;
+    update({ sms_text: `${draft.sms_text}${draft.sms_text.endsWith(" ") ? "" : " "}${token}` });
+  }
+
   if (loading) {
     return (
       <Panel title="Recordatorios de pago" subtitle="Cargando reglas…">
@@ -292,6 +304,15 @@ export function ReminderSettingsPanel() {
           recarga esta página.
         </div>
       ) : null}
+      {data.sms_migration_pending ? (
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
+          Falta aplicar la migración 164 (canal SMS). Ejecuta{" "}
+          <span className="font-mono">
+            PROD_UPDATE_164_sms_reminder_channel.sql
+          </span>{" "}
+          en Supabase y recarga esta página antes de guardar.
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="space-y-2">
@@ -357,7 +378,7 @@ export function ReminderSettingsPanel() {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
         <div className="rounded-lg border border-border bg-muted/40 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -469,6 +490,63 @@ export function ReminderSettingsPanel() {
             {data.email_configured === false ? (
               <p className="text-xs text-warning">
                 El correo todavía no está habilitado en Ajustes → Correo.
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-border bg-muted/40 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+                <Smartphone className="h-4 w-4 text-primary" />
+                SMS
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Sale por el gateway conectado en Configuración de SMS.
+              </p>
+            </div>
+            <Switch
+              checked={draft.sms_enabled}
+              onCheckedChange={(checked) =>
+                update({ sms_enabled: Boolean(checked) })
+              }
+              disabled={!canEdit || Boolean(data.sms_migration_pending)}
+              aria-label="Canal SMS"
+            />
+          </div>
+
+          <div className="mt-3 space-y-2">
+            <Label className="text-muted-foreground">Texto del SMS</Label>
+            <Textarea
+              rows={5}
+              value={draft.sms_text}
+              maxLength={1000}
+              onChange={(event) => update({ sms_text: event.target.value })}
+              disabled={!canEdit || Boolean(data.sms_migration_pending)}
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {SMS_PLACEHOLDERS.map((placeholder) => (
+                <button
+                  key={placeholder.token}
+                  type="button"
+                  onClick={() => insertSmsPlaceholder(placeholder.token)}
+                  disabled={!canEdit || Boolean(data.sms_migration_pending)}
+                  className="rounded-md border border-border bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-50"
+                  title={placeholder.label}
+                >
+                  {placeholder.token}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {draft.sms_text.length}/1000 caracteres. Un SMS se cobra por tramos
+              de 160 caracteres (70 si incluye caracteres fuera del alfabeto
+              GSM); el enlace de pago {"{{enlace}}"} es opcional.
+            </p>
+            {data.sms_configured === false ? (
+              <p className="text-xs text-warning">
+                SMS todavía no está configurado en Configuración de SMS.
               </p>
             ) : null}
           </div>
@@ -606,6 +684,11 @@ export function ReminderSettingsPanel() {
                                   Correo{candidate.email_sent ? " ✓" : ""}
                                 </span>
                               ) : null}
+                              {candidate.phone ? (
+                                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
+                                  SMS{candidate.sms_sent ? " ✓" : ""}
+                                </span>
+                              ) : null}
                               {!candidate.phone && !candidate.email ? (
                                 <span className="text-[10px] text-warning">
                                   Sin contacto
@@ -649,6 +732,14 @@ export function ReminderSettingsPanel() {
                       </p>
                       <pre className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap break-words text-[11px] text-muted-foreground">
                         {sample.email_body}
+                      </pre>
+                      <p className="mt-2 text-[11px] font-medium text-primary">
+                        SMS
+                      </p>
+                      <pre className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap break-words text-[11px] text-muted-foreground">
+                        {sample.sms ??
+                          sample.sms_error ??
+                          "Sin texto de SMS."}
                       </pre>
                       {sample.payment_link ? (
                         <p className="mt-2 break-all text-[11px] text-primary">

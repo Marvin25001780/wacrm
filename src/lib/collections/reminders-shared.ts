@@ -13,16 +13,18 @@ import { formatDate, formatUsd } from "./format";
 // ------------------------------------------------------------
 
 export type ReminderKind = "before_due" | "on_due" | "after_due";
-export type ReminderChannel = "whatsapp" | "email";
+export type ReminderChannel = "whatsapp" | "email" | "sms";
 
 export interface ReminderSettings {
   account_id: string;
   enabled: boolean;
   whatsapp_enabled: boolean;
   email_enabled: boolean;
+  sms_enabled: boolean;
   whatsapp_template: string | null;
   email_subject: string;
   email_body: string;
+  sms_text: string;
   days_before: number;
   days_after: number;
   send_hour: number;
@@ -50,6 +52,7 @@ export interface ReminderCandidate {
   business_name: string;
   whatsapp_sent: boolean;
   email_sent: boolean;
+  sms_sent: boolean;
 }
 
 export type ReminderItemStatus = "preview" | "sent" | "failed" | "skipped";
@@ -96,6 +99,9 @@ export const DEFAULT_EMAIL_BODY = [
   "{{negocio}}",
 ].join("\n");
 
+export const DEFAULT_SMS_TEXT =
+  "Hola {{deudor}}, le recordamos su cuota {{cuota}} de {{negocio}} por {{monto}} que vence el {{vencimiento}}. {{estado}}";
+
 export const EMAIL_PLACEHOLDERS = [
   { token: "{{deudor}}", label: "Nombre del deudor" },
   { token: "{{negocio}}", label: "Nombre del negocio" },
@@ -105,6 +111,9 @@ export const EMAIL_PLACEHOLDERS = [
   { token: "{{estado}}", label: "Faltan / vence hoy / mora" },
   { token: "{{enlace}}", label: "Enlace de pago del deudor" },
 ] as const;
+
+/** El SMS usa los mismos marcadores que el correo. */
+export const SMS_PLACEHOLDERS = EMAIL_PLACEHOLDERS;
 
 /**
  * Orden oficial de las variables de la plantilla de WhatsApp:
@@ -120,9 +129,11 @@ export function defaultReminderSettings(accountId: string): ReminderSettings {
     enabled: false,
     whatsapp_enabled: true,
     email_enabled: false,
+    sms_enabled: false,
     whatsapp_template: null,
     email_subject: DEFAULT_EMAIL_SUBJECT,
     email_body: DEFAULT_EMAIL_BODY,
+    sms_text: DEFAULT_SMS_TEXT,
     days_before: 3,
     days_after: 5,
     send_hour: 9,
@@ -385,6 +396,7 @@ export function normalizeReminderSettings(
     input.whatsapp_enabled ?? base.whatsapp_enabled,
   );
   const emailEnabled = Boolean(input.email_enabled ?? base.email_enabled);
+  const smsEnabled = Boolean(input.sms_enabled ?? base.sms_enabled);
 
   const template =
     typeof input.whatsapp_template === "string"
@@ -397,6 +409,7 @@ export function normalizeReminderSettings(
     // No se puede activar un canal sin su configuración mínima.
     whatsapp_enabled: whatsappEnabled,
     email_enabled: emailEnabled,
+    sms_enabled: smsEnabled,
     whatsapp_template: template ? template.slice(0, 120) : null,
     email_subject: textOr(
       input.email_subject,
@@ -407,6 +420,11 @@ export function normalizeReminderSettings(
       input.email_body,
       base.email_body || DEFAULT_EMAIL_BODY,
       8000,
+    ),
+    sms_text: textOr(
+      input.sms_text,
+      base.sms_text || DEFAULT_SMS_TEXT,
+      1000,
     ),
     days_before: clampInt(input.days_before, 0, 30, base.days_before),
     days_after: clampInt(input.days_after, 1, 60, base.days_after),

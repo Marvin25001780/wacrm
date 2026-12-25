@@ -10,6 +10,7 @@ import {
   loadReminderConfig,
   normalizeReminderSettings,
 } from "@/lib/collections/reminders";
+import { loadSmsConfig } from "@/lib/sms/config";
 
 /**
  * GET /api/cobranza/recordatorios
@@ -25,7 +26,7 @@ export async function GET() {
     const config = await loadReminderConfig(ctx.supabase, ctx.accountId);
     const isAdmin = ctx.role === "admin" || ctx.role === "owner";
 
-    const [templatesRes, emailRes] = await Promise.all([
+    const [templatesRes, emailRes, smsConfig] = await Promise.all([
       ctx.supabase
         .from("message_templates")
         .select("id, name, language, body_text, category, status")
@@ -39,17 +40,22 @@ export async function GET() {
             .eq("account_id", ctx.accountId)
             .maybeSingle<{ enabled: boolean }>()
         : Promise.resolve({ data: null, error: null }),
+      isAdmin
+        ? loadSmsConfig(ctx.supabase, ctx.accountId).catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     return NextResponse.json({
       settings: config.settings,
       persisted: config.persisted,
       migration_pending: config.migrationPending,
+      sms_migration_pending: config.smsMigrationPending,
       timezone: config.timezone,
       templates: templatesRes.error ? [] : (templatesRes.data ?? []),
       templates_error: templatesRes.error?.message ?? null,
       /** null = el rol no puede consultarlo; true/false si es admin. */
       email_configured: emailRes.data ? Boolean(emailRes.data.enabled) : null,
+      sms_configured: isAdmin ? Boolean(smsConfig) : null,
     });
   } catch (err) {
     return toErrorResponse(err);
@@ -84,11 +90,36 @@ export async function POST(request: Request) {
     );
 
     if (settings.enabled) {
-      if (!settings.whatsapp_enabled && !settings.email_enabled) {
+      if (
+        !settings.whatsapp_enabled &&
+        !settings.email_enabled &&
+        !settings.sms_enabled
+      ) {
         return NextResponse.json(
-          { error: "Activa al menos un canal: WhatsApp o correo." },
+          { error: "Activa al menos un canal: WhatsApp, correo o SMS." },
           { status: 400 },
         );
+      }
+
+      if (settings.sms_enabled) {
+        if (!settings.sms_text.trim()) {
+          return NextResponse.json(
+            { error: "Escribe el texto del recordatorio por SMS." },
+            { status: 400 },
+          );
+        }
+        const smsConfig = await loadSmsConfig(ctx.supabase, ctx.accountId).catch(
+          () => null,
+        );
+        if (!smsConfig) {
+          return NextResponse.json(
+            {
+              error:
+                "SMS no está configurado. Conéctalo en Configuración de SMS antes de encender este canal.",
+            },
+            { status: 400 },
+          );
+        }
       }
 
       if (settings.whatsapp_enabled) {
@@ -143,9 +174,11 @@ export async function POST(request: Request) {
           enabled: settings.enabled,
           whatsapp_enabled: settings.whatsapp_enabled,
           email_enabled: settings.email_enabled,
+          sms_enabled: settings.sms_enabled,
           whatsapp_template: settings.whatsapp_template,
           email_subject: settings.email_subject,
           email_body: settings.email_body,
+          sms_text: settings.sms_text,
           days_before: settings.days_before,
           days_after: settings.days_after,
           send_hour: settings.send_hour,
@@ -162,6 +195,19 @@ export async function POST(request: Request) {
           {
             error:
               "Falta aplicar la migración 134. Ejecuta PROD_UPDATE_134.sql en Supabase.",
+          },
+          { status: 409 },
+        );
+      }
+      const missingSmsColumn =
+        error.code === "42703" ||
+        error.code === "PGRST204" ||
+        /sms_(enabled|text)/i.test(error.message ?? "");
+      if (missingSmsColumn) {
+        return NextResponse.json(
+          {
+            error:
+              "Falta aplicar la migración 164 (canal SMS). Ejecuta PROD_UPDATE_164_sms_reminder_channel.sql en Supabase.",
           },
           { status: 409 },
         );
