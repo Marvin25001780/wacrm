@@ -529,8 +529,9 @@ export function ListingDialog({
         </label>
 
         <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-          La aprobación de Admin es una segunda llave que la tienda no puede
-          cambiar: actualmente está{" "}
+          La publicación en el catálogo público es automática cuando el
+          producto está activo, tiene precio y stock disponible. Admin puede
+          retirarla como moderación; actualmente está{" "}
           <strong>
             {listing.is_published_admin ? "aprobada" : "pendiente"}
           </strong>

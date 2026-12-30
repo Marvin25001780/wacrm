@@ -303,7 +303,9 @@ export default function MarketplacePage() {
     }
     setMessage(
       next
-        ? `"${listing.name}" quedó publicada por la tienda. Falta la aprobación de Admin para verse al público.`
+        ? listing.is_published_admin
+          ? `"${listing.name}" quedó visible en el marketplace.`
+          : `"${listing.name}" quedó publicada por la tienda, pero Admin retiró su aprobación.`
         : `"${listing.name}" quedó oculta en el marketplace.`,
     );
     await load();
@@ -373,8 +375,9 @@ export default function MarketplacePage() {
           Privacidad Drostig: la tienda solo ve piezas, cantidades, su monto
           base (sin el 4% del marketplace) y el PIN 1. Nexus no comparte con la
           tienda el nombre, teléfono o dirección del cliente final, el precio
-          final ni la factura del marketplace. La publicación pública exige
-          doble llave: tienda activa + aprobación de Admin.
+          final ni la factura del marketplace. Los repuestos activos de tu
+          inventario se publican automáticamente en el catálogo público;
+          puedes ocultarlos aquí y Admin puede retirarlos como moderación.
         </p>
       </div>
 
@@ -442,7 +445,8 @@ export default function MarketplacePage() {
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-slate-500">
-                Importa tu catálogo para crear la tienda y sus listings.
+                Carga productos en tu inventario o importa tu plantilla para
+                crear la tienda y sus listings.
               </span>
               <PosButton
                 variant="outline"
@@ -682,8 +686,8 @@ export default function MarketplacePage() {
           </header>
           {listings.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-slate-400">
-              Aún no hay repuestos cargados. Importa la plantilla Drostig desde
-              Catálogo.
+              Aún no hay repuestos cargados. Los productos que cargues o
+              importes en Catálogo (inventario) aparecen aquí automáticamente.
             </div>
           ) : (
             <div className="overflow-x-auto">
