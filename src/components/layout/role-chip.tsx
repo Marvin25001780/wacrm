@@ -14,7 +14,7 @@
 // designer wants to recolour "agent" rows, this is the one diff.
 // ============================================================
 
-import { Crown, Shield, ShieldCheck, User, UserCog, type LucideIcon } from "lucide-react";
+import { Crown, Shield, ShieldCheck, Store, User, UserCog, type LucideIcon } from "lucide-react";
 
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -51,6 +51,12 @@ export const ROLE_CHIP: Record<
     label: "Espectador",
     // Muted slate: read-only role; visually quieter than agent.
     className: "border-border bg-card text-muted-foreground",
+  },
+  seller: {
+    icon: Store,
+    label: "Vendedor",
+    // Teal: solo POS/marketplace (Drostig); no accede al CRM.
+    className: "border-teal-500/40 bg-teal-500/10 text-teal-600 dark:text-teal-400",
   },
 };
 

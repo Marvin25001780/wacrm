@@ -47,6 +47,7 @@ describe("isValidAccountSlug", () => {
     expect(isValidAccountSlug("api")).toBe(false);
     expect(isValidAccountSlug("cliente")).toBe(false);
     expect(isValidAccountSlug("soporte")).toBe(false);
+    expect(isValidAccountSlug("drostig")).toBe(false);
   });
 
   it("normaliza espacios y mayúsculas", () => {

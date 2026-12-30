@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -19,7 +20,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePosRate } from "@/components/pos/rate-context";
 import { usePosShift } from "@/components/pos/shift-context";
 import { DailyCloseDialog } from "@/components/pos/daily-close-dialog";
-import { PosButton, PosPageHeader } from "@/components/pos/pos-shell";
+import { PosButton } from "@/components/pos/pos-shell";
 import { createClient } from "@/lib/supabase/client";
 import {
   PAYMENT_METHODS,
@@ -71,9 +72,10 @@ const METHOD_COLOR: Record<string, string> = {
 };
 
 export default function PosHomePage() {
-  const { accountId, account, user } = useAuth();
+  const { accountId, account, user, isSeller } = useAuth();
   const { rate } = usePosRate();
   const { shift, missing: shiftMissing } = usePosShift();
+  const router = useRouter();
 
   const [today, setToday] = useState<SaleRow[]>([]);
   const [yesterday, setYesterday] = useState<SaleRow[]>([]);
@@ -90,6 +92,11 @@ export default function PosHomePage() {
 
   const load = useCallback(async () => {
     if (!accountId) return;
+    // El vendedor de Drostig no ve el panel de ventas (costos/cierres).
+    if (isSeller) {
+      setLoading(false);
+      return;
+    }
     const supabase = createClient();
     setLoading(true);
 
@@ -173,11 +180,15 @@ export default function PosHomePage() {
     }
 
     setLoading(false);
-  }, [accountId]);
+  }, [accountId, isSeller]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (isSeller) router.replace("/pos/vender");
+  }, [isSeller, router]);
 
   const stats = useMemo(
     () => withReturns(metrics(today), returnsToday),
@@ -256,6 +267,8 @@ export default function PosHomePage() {
     day: "numeric",
     month: "long",
   }).format(new Date());
+
+  if (isSeller) return null;
 
   return (
     <div className="space-y-5">

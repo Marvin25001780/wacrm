@@ -327,6 +327,9 @@ export function navItemsForRole(
   role: AccountRole,
   enabledModules?: readonly string[] | null,
 ): NavItem[] {
+  // El vendedor de Drostig (seller) no pertenece al CRM: su único
+  // destino es el POS/marketplace (`/pos/vender`). Sin navegación CRM.
+  if (role === "seller") return [];
   if (role === "viewer")
     return filterNavItems(navItems, "viewer", enabledModules);
   return filterNavItems(navItems, role, enabledModules);
@@ -339,6 +342,7 @@ export function bottomNavItemsForRole(
   role: AccountRole,
   enabledModules?: readonly string[] | null,
 ): NavItem[] {
+  if (role === "seller") return [];
   if (role === "viewer")
     return filterNavItems(bottomNavItems, "viewer", enabledModules);
   return filterNavItems(bottomNavItems, role, enabledModules);

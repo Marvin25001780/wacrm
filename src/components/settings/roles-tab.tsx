@@ -34,7 +34,14 @@ interface MemberRow {
 }
 
 // Orden de columnas: de mayor a menor privilegio.
-const COLUMN_ORDER: AccountRole[] = ['owner', 'admin', 'supervisor', 'agent', 'viewer'];
+const COLUMN_ORDER: AccountRole[] = [
+  'owner',
+  'admin',
+  'supervisor',
+  'agent',
+  'seller',
+  'viewer',
+];
 
 const CAPABILITIES: {
   label: string;
@@ -76,6 +83,11 @@ const CAPABILITIES: {
     hint: 'Borrar el espacio de trabajo por completo.',
     has: (role) => role === 'owner',
   },
+  {
+    label: 'Vender en el POS de mostrador',
+    hint: 'El vendedor solo accede al POS de mostrador, sin clientes, costos ni CRM.',
+    has: (role) => role !== 'viewer',
+  },
 ];
 
 function CapabilityMark({ enabled }: { enabled: boolean }) {
@@ -112,6 +124,7 @@ export function RolesTab() {
         admin: 0,
         supervisor: 0,
         agent: 0,
+        seller: 0,
         viewer: 0,
       };
       for (const m of data.members) {
@@ -137,7 +150,7 @@ export function RolesTab() {
         description="Los roles definen lo que cada persona puede hacer. Son fijos: para cambiar el rol de alguien, edítalo en «Equipo y permisos»."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         {COLUMN_ORDER.map((role) => {
           const meta = ROLE_META[role];
           const Icon = meta.icon;

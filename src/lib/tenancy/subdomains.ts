@@ -49,6 +49,8 @@ export const RESERVED_ACCOUNT_SLUGS: readonly string[] = [
   "crm",
   "nexus",
   "nexusbpo",
+  // Marketplace Drostig (Fase 1): PWA pública en drostig.<dominio>.
+  "drostig",
 ] as const;
 
 const ACCOUNT_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/;

@@ -144,7 +144,7 @@ export async function GET() {
     const liveCallsMissing = liveCalls.missing;
 
     const agents: SupervisionAgentInput[] = roster
-      .filter((member) => member.role !== 'viewer')
+      .filter((member) => member.role !== 'viewer' && member.role !== 'seller')
       .map((member) => {
         const presenceRow = presenceByUser.get(member.user_id);
         const stored = presenceRow?.status;

@@ -77,7 +77,7 @@ export async function GET() {
     );
 
     const targets: TelephonyTransferTarget[] = roster
-      .filter((member) => member.role !== 'viewer')
+      .filter((member) => member.role !== 'viewer' && member.role !== 'seller')
       .map((member) => {
         const presence = presenceByUser.get(member.user_id);
         const agentStatus =

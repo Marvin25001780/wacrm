@@ -40,7 +40,9 @@ type OverrideMap = Partial<Record<PosCapability, boolean>>;
 const ROLE_LABEL: Record<string, string> = {
   owner: "Dueño",
   admin: "Administrador",
+  supervisor: "Supervisor",
   agent: "Agente",
+  seller: "Vendedor",
   viewer: "Visor",
 };
 

@@ -202,7 +202,11 @@ export default function DebtorDetailPage() {
     const nameMap: Record<string, string> = {};
     for (const option of options) nameMap[option.user_id] = option.name;
     setMembers(nameMap);
-    setAssignable(options.filter((option) => option.role !== "viewer"));
+    setAssignable(
+      options.filter(
+        (option) => option.role !== "viewer" && option.role !== "seller",
+      ),
+    );
 
     const assigneeRow = Array.isArray(assigneeRes.data)
       ? assigneeRes.data[0]

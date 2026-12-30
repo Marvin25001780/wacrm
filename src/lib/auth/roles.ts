@@ -15,10 +15,17 @@
 // changes a one-file diff.
 // ============================================================
 
-export type AccountRole = "owner" | "admin" | "supervisor" | "agent" | "viewer";
+export type AccountRole =
+  | "seller"
+  | "owner"
+  | "admin"
+  | "supervisor"
+  | "agent"
+  | "viewer";
 
 /** Ordered list of every valid role, lowest privilege first. */
 export const ACCOUNT_ROLES: readonly AccountRole[] = [
+  "seller",
   "viewer",
   "agent",
   "supervisor",
@@ -33,6 +40,15 @@ export const ACCOUNT_ROLES: readonly AccountRole[] = [
  * `supervisor` sits between agent and admin: it inherits operational
  * capabilities (rank >= agent) but none of the administrative ones
  * (rank >= admin).
+ *
+ * `seller` (Drostig, migración 170) is intentionally rank 0, below
+ * `viewer`: it is a POS/marketplace-only role and must NOT satisfy any
+ * CRM capability or `hasMinRole(role, "viewer")`. The SQL helper
+ * `is_account_member` (160) still has no CASE branch for `seller` (it
+ * resolves to NULL → not a member), which is exactly what keeps a
+ * seller out of every CRM table guarded by that helper. POS access is
+ * resolved separately by `pos_is_member`/`pos_can_for` (migration 171).
+ * Keep this divergence intentional if either side changes.
  */
 export function roleRank(role: AccountRole): number {
   switch (role) {
@@ -46,6 +62,8 @@ export function roleRank(role: AccountRole): number {
       return 2;
     case "viewer":
       return 1;
+    case "seller":
+      return 0;
   }
 }
 
@@ -100,7 +118,8 @@ export function canRenameWorkspaceMember(args: {
   return (
     targetRole === "agent" ||
     targetRole === "supervisor" ||
-    targetRole === "viewer"
+    targetRole === "viewer" ||
+    targetRole === "seller"
   );
 }
 

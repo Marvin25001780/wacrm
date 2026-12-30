@@ -284,7 +284,7 @@ export default function OperacionEnVivoPage() {
     }
 
     for (const agent of agents) {
-      if (agent.role === 'viewer') continue;
+      if (agent.role === 'viewer' || agent.role === 'seller') continue;
       if (isLongStatus({ status: agent.agent_status, seconds: agent.status_seconds })) {
         const inBreak = agent.agent_status === 'break';
         list.push({
@@ -342,14 +342,15 @@ export default function OperacionEnVivoPage() {
     );
   }
 
+  const isCrmAgent = (role: string) => role !== 'viewer' && role !== 'seller';
   const availableCount = agents.filter(
     (agent) =>
-      agent.role !== 'viewer' &&
+      isCrmAgent(agent.role) &&
       agent.presence !== 'offline' &&
       agent.agent_status === 'available'
   ).length;
   const onlineCount = agents.filter(
-    (agent) => agent.role !== 'viewer' && agent.presence !== 'offline'
+    (agent) => isCrmAgent(agent.role) && agent.presence !== 'offline'
   ).length;
   const expiredCount = queue.filter((item) => item.sla === 'expired').length;
   const longestWait = longestWaitSeconds(queue.map((item) => item.wait_seconds));

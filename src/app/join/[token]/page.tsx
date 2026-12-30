@@ -60,7 +60,7 @@ import {
 interface PeekOk {
   ok: true;
   account_name: string;
-  role: 'admin' | 'supervisor' | 'agent' | 'viewer';
+  role: 'admin' | 'supervisor' | 'agent' | 'seller' | 'viewer';
   expires_at: string;
 }
 interface PeekFail {
@@ -73,6 +73,7 @@ const ROLE_LABEL: Record<PeekOk['role'], string> = {
   admin: 'Administrador',
   supervisor: 'Supervisor',
   agent: 'Agente',
+  seller: 'Vendedor (POS de mostrador)',
   viewer: 'Visualizador',
 };
 

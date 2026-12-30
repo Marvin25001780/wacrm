@@ -38,7 +38,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/use-auth';
 
-type InviteRole = 'admin' | 'supervisor' | 'agent' | 'viewer';
+type InviteRole = 'admin' | 'supervisor' | 'agent' | 'seller' | 'viewer';
 
 interface InviteMemberDialogProps {
   open: boolean;
@@ -61,6 +61,8 @@ const ROLE_DESCRIPTIONS: Record<InviteRole, string> = {
     'Supervisa la operación: bandeja, ATC, reasignación, colas, reglas, motivos de cierre, métricas y adherencia. Sin acceso a miembros, canales ni configuración de IA.',
   agent:
     'Puede usar la bandeja de entrada, contactos, campañas, automatizaciones y flujos. Sin acceso a configuración ni miembros.',
+  seller:
+    'Solo POS de mostrador (Drostig): vende sin ver costos, clientes, crédito ni el CRM.',
   viewer: 'Acceso de solo lectura a todas las páginas. No puede enviar ni editar nada.',
 };
 
@@ -288,6 +290,7 @@ export function InviteMemberDialog({
                     <SelectItem value="admin">Admin</SelectItem>
                     <SelectItem value="supervisor">Supervisor</SelectItem>
                     <SelectItem value="agent">Agent</SelectItem>
+                    <SelectItem value="seller">Vendedor</SelectItem>
                     <SelectItem value="viewer">Viewer</SelectItem>
                   </SelectContent>
                 </Select>

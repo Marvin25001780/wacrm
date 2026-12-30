@@ -39,13 +39,21 @@ export function notifyShiftChanged() {
 }
 
 export function PosShiftProvider({ children }: { children: ReactNode }) {
-  const { accountId, user } = useAuth();
+  const { accountId, user, isSeller } = useAuth();
   const [shift, setShift] = useState<OpenShift | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!accountId) return;
+    // Drostig: el vendedor (seller) no participa en turnos/caja y no
+    // tiene RLS sobre `pos_shifts`. No consultamos: caja "no existe".
+    if (isSeller) {
+      setMissing(true);
+      setShift(null);
+      setLoading(false);
+      return;
+    }
     const supabase = createClient();
     const first = await supabase
       .from("pos_shifts")
@@ -84,7 +92,7 @@ export function PosShiftProvider({ children }: { children: ReactNode }) {
       setShift((fallback.data as OpenShift | null) ?? null);
     }
     setLoading(false);
-  }, [accountId, user?.id]);
+  }, [accountId, user?.id, isSeller]);
 
   useEffect(() => {
     void refresh();

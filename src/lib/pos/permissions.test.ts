@@ -35,6 +35,23 @@ describe("permisos del POS", () => {
     expect(defaultPermission("viewer", "manage_shifts")).toBe(false);
   });
 
+  it("el vendedor (seller) solo vende en el POS de mostrador", () => {
+    expect(defaultPermission("seller", "sell")).toBe(true);
+    for (const capability of POS_CAPABILITY_KEYS) {
+      if (capability === "sell") continue;
+      expect(defaultPermission("seller", capability)).toBe(false);
+    }
+  });
+
+  it("solo dueño y administrador gestionan el marketplace por defecto", () => {
+    expect(defaultPermission("owner", "manage_marketplace")).toBe(true);
+    expect(defaultPermission("admin", "manage_marketplace")).toBe(true);
+    expect(defaultPermission("supervisor", "manage_marketplace")).toBe(false);
+    expect(defaultPermission("agent", "manage_marketplace")).toBe(false);
+    expect(defaultPermission("viewer", "manage_marketplace")).toBe(false);
+    expect(defaultPermission("seller", "manage_marketplace")).toBe(false);
+  });
+
   it("un override concede o quita una capacidad sin cambiar el rol", () => {
     const granted = resolvePermissions("agent", { view_audit: true });
     expect(granted.view_audit).toBe(true);

@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Settings,
   ShoppingCart,
+  Store,
   Tags,
   Users,
   Wallet,
@@ -105,6 +106,12 @@ const NAV: NavGroup[] = [
     capability: "manage_inventory",
   },
   {
+    href: "/pos/marketplace",
+    label: "Marketplace",
+    icon: Store,
+    capability: "manage_marketplace",
+  },
+  {
     href: "/pos/contactos",
     label: "Contactos",
     icon: Users,
@@ -136,6 +143,7 @@ const ROUTE_CAPABILITIES: { prefix: string; capability: PosCapability }[] = [
   { prefix: "/pos/facturacion", capability: "issue_invoices" },
   { prefix: "/pos/catalogo", capability: "manage_catalog" },
   { prefix: "/pos/inventario", capability: "manage_inventory" },
+  { prefix: "/pos/marketplace", capability: "manage_marketplace" },
   { prefix: "/pos/contactos", capability: "manage_customers" },
   { prefix: "/pos/finanzas", capability: "manage_finance" },
   { prefix: "/pos/informes", capability: "view_reports" },
@@ -156,7 +164,7 @@ export function PosShell({ children }: { children: ReactNode }) {
 }
 
 function PosFrame({ children }: { children: ReactNode }) {
-  const { user, loading, account, enabledModules, signOut } = useAuth();
+  const { user, loading, account, enabledModules, signOut, isSeller } = useAuth();
   const { can } = usePosPermissions();
   const { rate, refresh } = usePosRate();
   const [rateOpen, setRateOpen] = useState(false);
@@ -172,17 +180,25 @@ function PosFrame({ children }: { children: ReactNode }) {
   }, [loading, user, router]);
 
   // El POS respeta los módulos del negocio: si se desactiva, no se
-  // puede entrar ni por URL directa.
+  // puede entrar ni por URL directa. El vendedor de Drostig no tiene
+  // destino en el CRM (no se le redirige a /inbox): ver bloqueo abajo.
   useEffect(() => {
-    if (!loading && user && !isModuleEnabled(enabledModules, "pos")) {
+    if (!loading && user && !isSeller && !isModuleEnabled(enabledModules, "pos")) {
       router.replace("/inbox");
     }
-  }, [loading, user, enabledModules, router]);
+  }, [loading, user, isSeller, enabledModules, router]);
 
   // Cada pantalla exige su capacidad. La navegación ya oculta los
   // enlaces, pero esto cubre la entrada por URL directa.
+  // El vendedor de Drostig (seller) solo puede estar en `/pos/vender`.
   useEffect(() => {
     if (loading) return;
+    if (isSeller) {
+      if (!pathname.startsWith("/pos/vender")) {
+        router.replace("/pos/vender");
+      }
+      return;
+    }
     const rule = ROUTE_CAPABILITIES.find(
       (item) =>
         pathname === item.prefix || pathname.startsWith(`${item.prefix}/`),
@@ -190,7 +206,7 @@ function PosFrame({ children }: { children: ReactNode }) {
     if (rule && !can(rule.capability)) {
       router.replace("/pos");
     }
-  }, [loading, pathname, can, router]);
+  }, [loading, isSeller, pathname, can, router]);
 
   if (loading) {
     return (
@@ -200,6 +216,21 @@ function PosFrame({ children }: { children: ReactNode }) {
     );
   }
   if (!user) return null;
+
+  if (isSeller && !isModuleEnabled(enabledModules, "pos")) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f6fb] px-4">
+        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center">
+          <p className="text-sm font-bold text-slate-800">
+            El POS no está habilitado para este negocio.
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Solicite al administrador que active el módulo de POS.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f5f6fb] text-slate-800">
@@ -227,23 +258,26 @@ function PosFrame({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="ml-auto flex items-center gap-2">
-            <ShiftChip />
+            {!isSeller ? <ShiftChip /> : null}
             <RateChip
               open={rateOpen}
               onOpenChange={setRateOpen}
+              canEdit={!isSeller && can("manage_settings")}
               onOpenSettings={() => {
                 setRateOpen(false);
                 setSettingsSection("moneda");
                 setSettingsOpen(true);
               }}
             />
-            <Link
-              href="/inbox"
-              className="hidden items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 sm:flex"
-            >
-              <CircleHelp className="h-3.5 w-3.5" />
-              Ir al CRM
-            </Link>
+            {!isSeller ? (
+              <Link
+                href="/inbox"
+                className="hidden items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 sm:flex"
+              >
+                <CircleHelp className="h-3.5 w-3.5" />
+                Ir al CRM
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => void signOut()}
@@ -301,13 +335,15 @@ function PosFrame({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1">{children}</main>
       </div>
 
-      <PosSettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        currentRate={rate}
-        onRateSaved={() => void refresh()}
-        initialSection={settingsSection}
-      />
+      {!isSeller ? (
+        <PosSettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          currentRate={rate}
+          onRateSaved={() => void refresh()}
+          initialSection={settingsSection}
+        />
+      ) : null}
     </div>
   );
 }
@@ -322,6 +358,7 @@ function Sidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const { isSeller } = useAuth();
   const { can } = usePosPermissions();
   const [openSales, setOpenSales] = useState(
     pathname.startsWith("/pos/vender") || pathname.startsWith("/pos/ventas"),
@@ -330,9 +367,13 @@ function Sidebar({
   const visibleNav = useMemo(
     () =>
       NAV.map((item) => {
+        // Drostig: el vendedor solo ve «Vender» (sin Inicio ni Historial).
+        if (isSeller && item.href === "/pos") return null;
         if (item.children) {
           const children = item.children.filter(
-            (child) => !child.capability || can(child.capability),
+            (child) =>
+              (!child.capability || can(child.capability)) &&
+              !(isSeller && child.href === "/pos/ventas"),
           );
           if (item.capability && !can(item.capability)) return null;
           if (children.length === 0) return null;
@@ -341,7 +382,7 @@ function Sidebar({
         if (item.capability && !can(item.capability)) return null;
         return item;
       }).filter((item): item is NavGroup => item !== null),
-    [can],
+    [can, isSeller],
   );
 
   return (
@@ -439,23 +480,27 @@ function Sidebar({
           })}
         </nav>
 
-        <div className="mt-3">
-          <ShiftCard onNavigate={onNavigate} />
-        </div>
+        {!isSeller ? (
+          <>
+            <div className="mt-3">
+              <ShiftCard onNavigate={onNavigate} />
+            </div>
 
-        <div className="mt-2 border-t border-slate-100 pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              onOpenSettings();
-              onNavigate?.();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
-          >
-            <Settings className="h-4 w-4" />
-            Ajustes
-          </button>
-        </div>
+            <div className="mt-2 border-t border-slate-100 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSettings();
+                  onNavigate?.();
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              >
+                <Settings className="h-4 w-4" />
+                Ajustes
+              </button>
+            </div>
+          </>
+        ) : null}
       </div>
     </aside>
   );
@@ -543,10 +588,12 @@ function RateChip({
   open,
   onOpenChange,
   onOpenSettings,
+  canEdit,
 }: {
   open: boolean;
   onOpenChange: (value: boolean) => void;
   onOpenSettings: () => void;
+  canEdit: boolean;
 }) {
   const { rate, source, updatedAt, loading, fetchBcv } = usePosRate();
   const [usd, setUsd] = useState("");
@@ -663,28 +710,30 @@ function RateChip({
             <p className="mt-2 text-[11px] text-red-600">{error}</p>
           ) : null}
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <button
-              type="button"
-              onClick={() => void update()}
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#3f3fd8] hover:underline disabled:opacity-60"
-            >
-              {busy ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <RefreshCw className="h-3 w-3" />
-              )}
-              Actualizar BCV
-            </button>
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="text-[11px] font-semibold text-slate-500 hover:text-[#3f3fd8]"
-            >
-              Cambiar tasa en Ajustes →
-            </button>
-          </div>
+          {canEdit ? (
+            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => void update()}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#3f3fd8] hover:underline disabled:opacity-60"
+              >
+                {busy ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3 w-3" />
+                )}
+                Actualizar BCV
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="text-[11px] font-semibold text-slate-500 hover:text-[#3f3fd8]"
+              >
+                Cambiar tasa en Ajustes →
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

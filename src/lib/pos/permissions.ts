@@ -26,7 +26,8 @@ export type PosCapability =
   | "manage_settings"
   | "manage_users"
   | "view_audit"
-  | "manage_credit_limits";
+  | "manage_credit_limits"
+  | "manage_marketplace";
 
 export type PosCapabilityGroup = "Ventas" | "Operación" | "Control";
 
@@ -140,6 +141,13 @@ export const POS_CAPABILITIES: readonly PosCapabilityInfo[] = [
     description: "Asignar o cambiar el límite de crédito de un cliente.",
     group: "Control",
   },
+  {
+    key: "manage_marketplace",
+    label: "Gestionar marketplace",
+    description:
+      "Publicar el catálogo en Drostig, importar productos y atender reservas.",
+    group: "Control",
+  },
 ] as const;
 
 export const POS_CAPABILITY_KEYS: readonly PosCapability[] =
@@ -187,6 +195,10 @@ export const POS_DEFAULT_PERMISSIONS: Record<
     "manage_shifts",
   ],
   viewer: ["view_reports"],
+  // Drostig: el vendedor de tienda solo cobra en el POS de mostrador.
+  // No hereda catálogo, inventario, finanzas, clientes, crédito,
+  // descuentos, turnos ni CRM (migración 171).
+  seller: ["sell"],
 };
 
 export function defaultPermission(

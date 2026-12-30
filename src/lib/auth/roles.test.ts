@@ -16,11 +16,12 @@ import {
 } from "./roles";
 
 describe("roleRank", () => {
-  it("orders owner > admin > supervisor > agent > viewer", () => {
+  it("orders owner > admin > supervisor > agent > viewer > seller", () => {
     expect(roleRank("owner")).toBeGreaterThan(roleRank("admin"));
     expect(roleRank("admin")).toBeGreaterThan(roleRank("supervisor"));
     expect(roleRank("supervisor")).toBeGreaterThan(roleRank("agent"));
     expect(roleRank("agent")).toBeGreaterThan(roleRank("viewer"));
+    expect(roleRank("viewer")).toBeGreaterThan(roleRank("seller"));
   });
 
   it("matches the SQL helper's numeric mapping", () => {
@@ -32,6 +33,9 @@ describe("roleRank", () => {
     expect(roleRank("supervisor")).toBe(3);
     expect(roleRank("agent")).toBe(2);
     expect(roleRank("viewer")).toBe(1);
+    // `seller` is deliberately absent from the SQL CASE (NULL → not a
+    // CRM member). Rank 0 keeps every CRM predicate false in TS too.
+    expect(roleRank("seller")).toBe(0);
   });
 });
 
@@ -76,6 +80,12 @@ describe("hasMinRole", () => {
     ["viewer", "supervisor", false],
     ["viewer", "agent", false],
     ["viewer", "viewer", true],
+    ["seller", "owner", false],
+    ["seller", "admin", false],
+    ["seller", "supervisor", false],
+    ["seller", "agent", false],
+    ["seller", "viewer", false],
+    ["seller", "seller", true],
   ])("%s vs min %s → %s", (role, min, expected) => {
     expect(hasMinRole(role, min)).toBe(expected);
   });
@@ -146,7 +156,16 @@ describe("capability predicates", () => {
       ).toBe(true);
     }
 
-    // Un admin solo toca agentes, supervisores y espectadores.
+    // Un admin también puede renombrar vendedores (seller) de Drostig.
+    expect(
+      canRenameWorkspaceMember({
+        actorRole: "admin",
+        targetRole: "seller",
+        isSelf: false,
+      }),
+    ).toBe(true);
+
+    // Un admin solo toca agentes, supervisores, vendedores y espectadores.
     expect(
       canRenameWorkspaceMember({
         actorRole: "admin",
@@ -183,8 +202,8 @@ describe("capability predicates", () => {
       }),
     ).toBe(false);
 
-    // Agentes y espectadores no renombran a nadie más.
-    for (const actorRole of ["agent", "viewer"] as AccountRole[]) {
+    // Agentes, espectadores y vendedores no renombran a nadie más.
+    for (const actorRole of ["agent", "viewer", "seller"] as AccountRole[]) {
       expect(
         canRenameWorkspaceMember({
           actorRole,
@@ -203,12 +222,22 @@ describe("capability predicates", () => {
     expect(canSendMessages("viewer")).toBe(false);
   });
 
+  it("seller does not inherit any CRM capability", () => {
+    expect(canManageMembers("seller")).toBe(false);
+    expect(canSupervise("seller")).toBe(false);
+    expect(canEditSettings("seller")).toBe(false);
+    expect(canSendMessages("seller")).toBe(false);
+    expect(canDeleteAccount("seller")).toBe(false);
+    expect(canTransferOwnership("seller")).toBe(false);
+  });
+
   it("canViewOnly: viewer only", () => {
     expect(canViewOnly("owner")).toBe(false);
     expect(canViewOnly("admin")).toBe(false);
     expect(canViewOnly("supervisor")).toBe(false);
     expect(canViewOnly("agent")).toBe(false);
     expect(canViewOnly("viewer")).toBe(true);
+    expect(canViewOnly("seller")).toBe(false);
   });
 
   it("canDeleteAccount: owner only", () => {

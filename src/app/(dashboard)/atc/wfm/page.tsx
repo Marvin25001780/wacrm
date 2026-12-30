@@ -261,7 +261,11 @@ export default function AtcWfmPage() {
           (counts[row.assigned_agent_id] ?? 0) + 1;
       }
 
-      setRoster((rosterData ?? []).filter((row) => row.role !== 'viewer'));
+      setRoster(
+        (rosterData ?? []).filter(
+          (row) => row.role !== 'viewer' && row.role !== 'seller',
+        ),
+      );
       setPresence(presenceData);
       setOpenChats(counts);
       setNow(at);

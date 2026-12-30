@@ -67,6 +67,15 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    // Drostig: el rol `seller` solo existe para el POS/marketplace.
+    // Nunca entra al CRM (ni bandeja, ni contactos, ni settings).
+    if (!loading && user && accountRole === "seller") {
+      if (!pathname || !pathname.startsWith("/pos")) {
+        router.replace("/pos/vender");
+      }
+      return;
+    }
+
     // Role-based route guard: agents cannot access admin-only sections.
     // Viewers browse everywhere in read-only mode; individual pages gate
     // their own write actions. Settings sub-sections are handled inside
@@ -103,6 +112,21 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return null;
+
+  // El vendedor de Drostig no ve la shell del CRM: se le redirige al
+  // POS (`/pos/vender`) y, mientras ocurre, solo mostramos un spinner.
+  if (accountRole === "seller") {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
+            <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+          <p className="text-sm text-muted-foreground">Abriendo el POS…</p>
+        </div>
+      </div>
+    );
+  }
 
   // Wizard de bienvenida: LARGO mientras el perfil no tenga sello
   // (068) y, si ya lo tiene, CORTO para el negocio sin sellar (069).

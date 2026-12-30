@@ -2,6 +2,7 @@ import {
   Crown,
   Shield,
   ShieldCheck,
+  Store,
   UserCog,
   UserIcon,
   type LucideIcon,
@@ -54,5 +55,12 @@ export const ROLE_META: Record<
     // Outline-only so it stays quieter than the filled Agent chip in
     // both modes — bg-card would blend into a card surface in light mode.
     className: 'border-border bg-transparent text-muted-foreground',
+  },
+  seller: {
+    icon: Store,
+    label: 'Vendedor',
+    variant: 'ok',
+    // Teal: rol solo POS/marketplace, sin acceso al CRM.
+    className: 'border-teal-500/40 bg-teal-500/10 text-teal-600 dark:text-teal-400',
   },
 };

@@ -41,7 +41,10 @@ export function todayCaracas(): string {
  * - El usuario puede forzar la actualización o fijar una manual.
  */
 export function PosRateProvider({ children }: { children: ReactNode }) {
-  const { accountId } = useAuth();
+  // `canEditSettings` es admin+ (dueño/admin). Los demás roles POS
+  // (agentes, supervisores, seller de Drostig) solo LEEN la tasa: no
+  // pueden hacer upsert en `exchange_rates` ni refrescar el BCV.
+  const { accountId, canEditSettings } = useAuth();
   const [rate, setRate] = useState(0);
   const [source, setSource] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -49,6 +52,9 @@ export function PosRateProvider({ children }: { children: ReactNode }) {
 
   const fetchBcv = useCallback(async (): Promise<string | null> => {
     if (!accountId) return "Sin negocio activo";
+    if (!canEditSettings) {
+      return "No tiene permiso para actualizar la tasa de cambio";
+    }
 
     try {
       const res = await fetch("/api/pos/rate", { cache: "no-store" });
@@ -89,7 +95,7 @@ export function PosRateProvider({ children }: { children: ReactNode }) {
     } catch {
       return "No se pudo conectar con el BCV";
     }
-  }, [accountId]);
+  }, [accountId, canEditSettings]);
 
   const load = useCallback(async () => {
     if (!accountId) return;
@@ -111,7 +117,9 @@ export function PosRateProvider({ children }: { children: ReactNode }) {
       setUpdatedAt(
         typeof latest.created_at === "string" ? latest.created_at : null,
       );
-    } else {
+    } else if (canEditSettings) {
+      // `pos_settings` solo es legible con manage_settings; los demás
+      // roles dependen de `exchange_rates` (política de lectura POS).
       const { data: settings } = await supabase
         .from("pos_settings")
         .select("default_rate")
@@ -123,15 +131,20 @@ export function PosRateProvider({ children }: { children: ReactNode }) {
         setRate(value);
         setSource(null);
       }
+    } else {
+      setRate(0);
+      setSource(null);
+      setUpdatedAt(null);
     }
 
     setLoading(false);
 
-    // Tasa de un día anterior: se intenta actualizar sola.
-    if (latest?.rate_date !== todayCaracas()) {
+    // Tasa de un día anterior: solo un rol con manage_settings puede
+    // actualizarla (requiere escribir en exchange_rates).
+    if (canEditSettings && latest?.rate_date !== todayCaracas()) {
       await fetchBcv();
     }
-  }, [accountId, fetchBcv]);
+  }, [accountId, canEditSettings, fetchBcv]);
 
   useEffect(() => {
     void load();
@@ -140,6 +153,9 @@ export function PosRateProvider({ children }: { children: ReactNode }) {
   const saveRate = useCallback(
     async (value: number) => {
       if (!accountId) return "Sin negocio activo";
+      if (!canEditSettings) {
+        return "No tiene permiso para modificar la tasa de cambio";
+      }
       if (!Number.isFinite(value) || value <= 0) {
         return "La tasa debe ser mayor que cero";
       }
@@ -162,7 +178,7 @@ export function PosRateProvider({ children }: { children: ReactNode }) {
       setUpdatedAt(new Date().toISOString());
       return null;
     },
-    [accountId],
+    [accountId, canEditSettings],
   );
 
   return (

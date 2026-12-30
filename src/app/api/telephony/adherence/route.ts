@@ -80,7 +80,9 @@ export async function GET(request: Request) {
       shiftsMissing || events.missing || calls.missing;
 
     const computed = computeAdherenceReport(
-      roster.filter((member) => member.role !== 'viewer').map((m) => m.user_id),
+      roster
+        .filter((member) => member.role !== 'viewer' && member.role !== 'seller')
+        .map((m) => m.user_id),
       {
         windowStart: from,
         windowEnd: to,

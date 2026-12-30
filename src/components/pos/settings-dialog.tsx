@@ -84,7 +84,9 @@ const FIELDS: { key: string; label: string }[] = [
 const ROLE_LABEL: Record<string, string> = {
   owner: "Dueño",
   admin: "Administrador",
+  supervisor: "Supervisor",
   agent: "Agente",
+  seller: "Vendedor",
   viewer: "Visor",
 };
 
@@ -106,6 +108,12 @@ const ROLE_CARDS: { role: string; label: string; description: string }[] = [
     label: "Agente",
     description:
       "Vende y atiende conversaciones. Sin acceso a costos ni configuración.",
+  },
+  {
+    role: "seller",
+    label: "Vendedor",
+    description:
+      "Solo vende en el POS de mostrador. Sin acceso a clientes, costos, reportes ni al CRM.",
   },
   {
     role: "viewer",

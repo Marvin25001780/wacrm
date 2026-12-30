@@ -148,7 +148,7 @@ function withGlobalDiscount(lines: Line[], amount: number): Line[] {
 }
 
 export default function VenderPage() {
-  const { accountId } = useAuth();
+  const { accountId, isSeller } = useAuth();
   const { can } = usePosPermissions();
   const { rate } = usePosRate();
   const {
@@ -156,6 +156,11 @@ export default function VenderPage() {
     loading: shiftLoading,
     missing: shiftMissing,
   } = usePosShift();
+  // Gates de interfaz (el backend vuelve a validar cada uno).
+  const canApplyDiscount = can("apply_discount");
+  const canManageCustomers = can("manage_customers");
+  const canSellCredit = can("sell_credit");
+  const showCustomerPicker = canManageCustomers || canSellCredit;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [accounts, setAccounts] = useState<
@@ -205,6 +210,79 @@ export default function VenderPage() {
     if (!accountId) return;
     const supabase = createClient();
     setLoading(true);
+    setError(null);
+
+    // Drostig: el vendedor (seller) no tiene RLS sobre las tablas del
+    // POS ni puede ver costos. Todo el catálogo seguro llega por RPC.
+    if (isSeller) {
+      const { data, error: bootError } = await supabase.rpc(
+        "pos_seller_bootstrap",
+      );
+      if (bootError || !data) {
+        setProducts([]);
+        setAccounts([]);
+        setCustomers([]);
+        setSurchargeOptions([]);
+        setPriceLists([]);
+        setPrices([]);
+        setSaleChannels([]);
+        setCreditDebt({});
+        setError(
+          bootError?.message ??
+            "No se pudo cargar el catálogo del POS. Intente nuevamente.",
+        );
+        setLoading(false);
+        return;
+      }
+
+      const boot = data as {
+        products?: Array<Omit<Product, "cost_usd">>;
+        accounts?: { id: string; name: string; currency: "USD" | "VES" }[];
+        customers?: Customer[];
+        surcharges?: SurchargeRow[];
+        price_lists?: PriceListRow[];
+        product_prices?: ProductPriceRow[];
+        sale_channels?: SaleChannelRow[];
+      };
+
+      setProducts(
+        (boot.products ?? []).map((product) => ({
+          ...product,
+          cost_usd: 0,
+        })),
+      );
+      setAccounts(boot.accounts ?? []);
+      setCustomers(boot.customers ?? []);
+      setSurchargeOptions(boot.surcharges ?? []);
+      setCreditDebt({});
+
+      const lists = boot.price_lists ?? [];
+      setPriceListsReady(lists.length > 0);
+      setPriceLists(lists);
+      setPriceListId(
+        (current) =>
+          current ||
+          lists.find((list) => list.is_default)?.id ||
+          lists[0]?.id ||
+          "",
+      );
+      setPrices(lists.length > 0 ? boot.product_prices ?? [] : []);
+
+      const channels = boot.sale_channels ?? [];
+      setSaleChannelsReady(channels.length > 0);
+      setSaleChannels(channels);
+      setSaleChannelId(
+        (current) =>
+          current ||
+          channels.find((channel) => channel.is_default)?.id ||
+          channels[0]?.id ||
+          "",
+      );
+
+      setLoading(false);
+      return;
+    }
+
     const [
       productsRes,
       accountsRes,
@@ -337,7 +415,7 @@ export default function VenderPage() {
     }
 
     setLoading(false);
-  }, [accountId]);
+  }, [accountId, isSeller]);
 
   useEffect(() => {
     void load();
@@ -582,6 +660,10 @@ export default function VenderPage() {
   }
 
   async function applyDiscountCode() {
+    if (!canApplyDiscount) {
+      setDiscountError("Tu usuario no tiene permiso para aplicar descuentos.");
+      return;
+    }
     const code = discountCode.trim().toUpperCase();
     if (!code) return;
     if (!accountId) return;
@@ -672,6 +754,12 @@ export default function VenderPage() {
 
     const leavesBalance = remaining > 0.005;
 
+    if (leavesBalance && !canSellCredit) {
+      setError(
+        `El pago no cubre el total. Faltan ${formatUsd(remaining)}; completa el cobro en efectivo o con otro método.`,
+      );
+      return;
+    }
     if (leavesBalance && !creditMode) {
       setError(
         `El pago no cubre el total. Faltan ${formatUsd(remaining)}; activa “Dejar saldo a crédito” si el cliente paga después.`,
@@ -680,10 +768,6 @@ export default function VenderPage() {
     }
     if (leavesBalance && !customerId) {
       setError("Elige un cliente para dejar saldo a crédito.");
-      return;
-    }
-    if (leavesBalance && !can("sell_credit")) {
-      setError("Tu usuario no tiene permiso para vender a crédito.");
       return;
     }
     if (leavesBalance && creditBlocked) {
@@ -734,26 +818,30 @@ export default function VenderPage() {
           reference: payment.reference.trim() || null,
           pos_account_id: payment.accountId || null,
         })),
-      p_pos_customer_id: customerId || null,
+      p_pos_customer_id: showCustomerPicker ? customerId || null : null,
       p_notes: null,
       p_rate: rate,
     };
 
-    // Se envían solo cuando existen: así la venta normal sigue
-    // funcionando aunque la migración 090 aún no esté aplicada.
-    if (appliedDiscount) salePayload.p_discount_code = appliedDiscount.code;
-    if (selectedSurcharges.length > 0) {
+    // Se envían solo cuando existen y el rol puede aplicarlos: así la
+    // venta normal sigue funcionando aunque la migración 090 no esté.
+    if (canApplyDiscount && appliedDiscount) {
+      salePayload.p_discount_code = appliedDiscount.code;
+    }
+    if (canApplyDiscount && selectedSurcharges.length > 0) {
       salePayload.p_surcharges = selectedSurcharges;
     }
 
     // pos_sale_checkout envuelve al motor de ventas y añade el
     // cliente del POS + el límite de crédito. Si la migración 106
     // todavía no está aplicada, se conserva la venta con la RPC
-    // anterior para no bloquear la caja.
+    // anterior para no bloquear la caja. El rol seller (Drostig) no
+    // usa el fallback legacy.
     let usedLegacy = false;
     let checkout = await supabase.rpc("pos_sale_checkout", salePayload);
 
     if (
+      !isSeller &&
       checkout.error &&
       /could not find the function|does not exist|schema cache/i.test(
         checkout.error.message,
@@ -799,25 +887,54 @@ export default function VenderPage() {
         "La venta se guardó, pero el límite de crédito no se validó: aplica la migración 106 en Supabase.";
     }
 
+    // Metadatos de la venta vía RPC (funciona también para seller, que
+    // no tiene UPDATE directo sobre `pos_sales`).
+    const attachPayload: Record<string, unknown> = {
+      p_sale_id: result.sale_id,
+    };
     if (priceListsReady && channel) {
-      await supabase
-        .from("pos_sales")
-        .update({ price_list_id: channel.id })
-        .eq("id", result.sale_id);
+      attachPayload.p_price_list_id = channel.id;
     }
-
     if (saleChannelsReady && saleChannelId) {
-      await supabase
-        .from("pos_sales")
-        .update({ sale_channel_id: saleChannelId })
-        .eq("id", result.sale_id);
+      attachPayload.p_sale_channel_id = saleChannelId;
     }
-
     if (change.usd > 0 || change.bs > 0) {
-      await supabase
-        .from("pos_sales")
-        .update({ change_usd: change.usd, change_bs: change.bs })
-        .eq("id", result.sale_id);
+      attachPayload.p_change_usd = change.usd;
+      attachPayload.p_change_bs = change.bs;
+    }
+    if (Object.keys(attachPayload).length > 1) {
+      const { error: attachError } = await supabase.rpc(
+        "pos_sale_attach_meta",
+        attachPayload,
+      );
+      if (attachError) {
+        const missingRpc = /could not find the function|does not exist|schema cache/i.test(
+          attachError.message,
+        );
+        if (!isSeller && missingRpc) {
+          // Compatibilidad con bases sin la migración 171.
+          if (priceListsReady && channel) {
+            await supabase
+              .from("pos_sales")
+              .update({ price_list_id: channel.id })
+              .eq("id", result.sale_id);
+          }
+          if (saleChannelsReady && saleChannelId) {
+            await supabase
+              .from("pos_sales")
+              .update({ sale_channel_id: saleChannelId })
+              .eq("id", result.sale_id);
+          }
+          if (change.usd > 0 || change.bs > 0) {
+            await supabase
+              .from("pos_sales")
+              .update({ change_usd: change.usd, change_bs: change.bs })
+              .eq("id", result.sale_id);
+          }
+        } else if (!linkError) {
+          linkError = `La venta se registró, pero no se pudieron guardar sus datos adicionales (${attachError.message}).`;
+        }
+      }
     }
 
     setSuccess({
@@ -883,6 +1000,10 @@ export default function VenderPage() {
   }
 
   async function createCustomer() {
+    if (!canManageCustomers) {
+      setError("Tu usuario no tiene permiso para crear clientes.");
+      return;
+    }
     const name = customerQuery.trim();
     if (!name || !accountId || creatingCustomer) return;
     setCreatingCustomer(true);
@@ -930,9 +1051,11 @@ export default function VenderPage() {
         searchRef.current?.focus();
         searchRef.current?.select();
       } else if (event.key === "F3") {
-        event.preventDefault();
-        discountRef.current?.focus();
-        discountRef.current?.select();
+        if (canApplyDiscount && discountRef.current) {
+          event.preventDefault();
+          discountRef.current.focus();
+          discountRef.current.select();
+        }
       } else if (event.key === "F4") {
         event.preventDefault();
         if (cart.length > 0) void actionsRef.current.cobrar();
@@ -951,7 +1074,7 @@ export default function VenderPage() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [cart.length, customerOpen, search]);
+  }, [cart.length, customerOpen, search, canApplyDiscount]);
 
   if (!can("sell")) {
     return (
@@ -979,7 +1102,7 @@ export default function VenderPage() {
         title="Vender"
         subtitle="Cobra rápido y divide el pago entre métodos."
         actions={
-          openShift ? (
+          !isSeller && openShift ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Turno #{openShift.number}
@@ -988,7 +1111,7 @@ export default function VenderPage() {
         }
       />
 
-      {!shiftMissing && !shiftLoading && !openShift ? (
+      {!isSeller && !shiftMissing && !shiftLoading && !openShift ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
           <p>
             <strong>No hay un turno abierto.</strong> La venta se registra,
@@ -1018,17 +1141,19 @@ export default function VenderPage() {
                 : ""}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setReceiptSaleId(success.saleId);
-              setReceiptOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
-          >
-            <Receipt className="h-3.5 w-3.5" />
-            Ver recibo
-          </button>
+          {!isSeller ? (
+            <button
+              type="button"
+              onClick={() => {
+                setReceiptSaleId(success.saleId);
+                setReceiptOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+            >
+              <Receipt className="h-3.5 w-3.5" />
+              Ver recibo
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -1187,6 +1312,7 @@ export default function VenderPage() {
               ) : null}
             </div>
 
+            {showCustomerPicker ? (
             <div className="border-b border-slate-100 px-4 py-2">
               <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
                 <span className="shrink-0">Cliente</span>
@@ -1312,6 +1438,7 @@ export default function VenderPage() {
                 </p>
               ) : null}
             </div>
+            ) : null}
 
             {cart.length === 0 ? (
               <div className="px-4 py-10 text-center">
@@ -1377,6 +1504,7 @@ export default function VenderPage() {
             )}
           </section>
 
+          {canApplyDiscount ? (
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <Percent className="h-3.5 w-3.5" />
@@ -1482,6 +1610,7 @@ export default function VenderPage() {
               </div>
             ) : null}
           </section>
+          ) : null}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <dl className="space-y-1.5 text-sm">
@@ -1679,9 +1808,10 @@ export default function VenderPage() {
                 <p className="text-[11px] font-semibold text-amber-600">
                   Falta por cubrir: {formatUsd(remaining)}
                 </p>
+                {canSellCredit ? (
                 <label
                   className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                    creditInsufficient || !can("sell_credit")
+                    creditInsufficient
                       ? "border-slate-200 bg-slate-50 text-slate-500"
                       : "border-amber-200 bg-amber-50 text-amber-800"
                   }`}
@@ -1690,23 +1820,22 @@ export default function VenderPage() {
                     type="checkbox"
                     checked={creditMode}
                     onChange={(event) => setCreditMode(event.target.checked)}
-                    disabled={!can("sell_credit") || creditInsufficient}
+                    disabled={creditInsufficient}
                     className="mt-0.5 h-3.5 w-3.5 accent-[#4338d8] disabled:cursor-not-allowed"
                   />
                   <span>
                     <strong>Dejar saldo a crédito</strong>
                     {!customerId
                       ? " · elige un cliente primero"
-                      : !can("sell_credit")
-                        ? " · tu usuario no tiene permiso"
-                        : creditInsufficient
-                          ? ` · sin crédito disponible (${formatUsd(
-                              selectedAvailable ?? 0,
-                            )})`
-                          : ` · ${selectedCustomer?.name ?? "cliente"}`}
+                      : creditInsufficient
+                        ? ` · sin crédito disponible (${formatUsd(
+                            selectedAvailable ?? 0,
+                          )})`
+                        : ` · ${selectedCustomer?.name ?? "cliente"}`}
                   </span>
                 </label>
-                {creditInsufficient ? (
+                ) : null}
+                {canSellCredit && creditInsufficient ? (
                   <p className="text-[10px] leading-snug text-slate-400">
                     El límite del cliente es{" "}
                     {formatUsd(selectedLimit ?? 0)} y ya debe{" "}
@@ -1739,11 +1868,13 @@ export default function VenderPage() {
         </aside>
       </div>
 
-      <SaleReceiptDialog
-        saleId={receiptSaleId}
-        open={receiptOpen}
-        onOpenChange={setReceiptOpen}
-      />
+      {!isSeller ? (
+        <SaleReceiptDialog
+          saleId={receiptSaleId}
+          open={receiptOpen}
+          onOpenChange={setReceiptOpen}
+        />
+      ) : null}
     </div>
   );
 }

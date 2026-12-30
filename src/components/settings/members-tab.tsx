@@ -98,7 +98,7 @@ interface Member {
 
 interface Invitation {
   id: string;
-  role: 'admin' | 'supervisor' | 'agent' | 'viewer';
+  role: 'admin' | 'supervisor' | 'agent' | 'seller' | 'viewer';
   label: string | null;
   created_at: string;
   expires_at: string;
@@ -114,6 +114,11 @@ const EDITABLE_ROLES: { value: AccountRole; label: string; hint: string }[] = [
     hint: 'Supervisar la operación; sin administrar miembros ni configuración',
   },
   { value: 'agent', label: 'Agente', hint: 'Usar funciones; sin configuración' },
+  {
+    value: 'seller',
+    label: 'Vendedor',
+    hint: 'Solo POS de mostrador (Drostig); sin acceso al CRM',
+  },
   { value: 'viewer', label: 'Espectador', hint: 'Solo lectura en toda la app' },
 ];
 
