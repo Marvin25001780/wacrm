@@ -4,6 +4,7 @@ import {
   DEFAULT_ROOT_DOMAIN,
   buildTenantHost,
   extractTenantSlug,
+  isDrostigHost,
   isPublicTenantPath,
   isValidAccountSlug,
   normalizeAccountSlug,
@@ -104,6 +105,23 @@ describe("buildTenantHost", () => {
     expect(buildTenantHost("empresa", "cliente.nexusbpo.space")).toBe(
       "empresa.cliente.nexusbpo.space",
     );
+  });
+});
+
+describe("isDrostigHost", () => {
+  it("reconoce el subdominio publico de Drostig", () => {
+    expect(isDrostigHost("drostig.nexusbpo.space", "nexusbpo.space")).toBe(true);
+    expect(isDrostigHost("DROSTIG.nexusbpo.space:443", "nexusbpo.space")).toBe(true);
+    expect(isDrostigHost("drostig.localhost:3000", "localhost")).toBe(true);
+  });
+
+  it("rechaza dominio raiz, www, negocios y hosts ajenos", () => {
+    expect(isDrostigHost("nexusbpo.space", "nexusbpo.space")).toBe(false);
+    expect(isDrostigHost("www.nexusbpo.space", "nexusbpo.space")).toBe(false);
+    expect(isDrostigHost("centro-1.nexusbpo.space", "nexusbpo.space")).toBe(false);
+    expect(isDrostigHost("drostig.otro.com", "nexusbpo.space")).toBe(false);
+    expect(isDrostigHost("a.drostig.nexusbpo.space", "nexusbpo.space")).toBe(false);
+    expect(isDrostigHost(null, "nexusbpo.space")).toBe(false);
   });
 });
 

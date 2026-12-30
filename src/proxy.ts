@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 import {
   extractTenantSlug,
+  isDrostigHost,
   isPublicTenantPath,
 } from '@/lib/tenancy/subdomains'
 
@@ -51,6 +52,28 @@ function tenantErrorResponse(status: number, message: string, isApi: boolean) {
 }
 
 export async function proxy(request: NextRequest) {
+  const earlyPathname = request.nextUrl.pathname
+  const earlyHost = request.headers.get('host') ?? request.nextUrl.host
+
+  // Drostig (marketplace publico): drostig.<dominio-base> sirve la PWA
+  // publica bajo /drostig/*. No es un negocio del CRM y no requiere
+  // sesion; se reescribe la URL sin cambiar el host visible.
+  if (isDrostigHost(earlyHost)) {
+    const isAsset =
+      earlyPathname.startsWith('/_next/') ||
+      earlyPathname.startsWith('/api/') ||
+      /\.[a-z0-9]+$/i.test(earlyPathname)
+    if (!isAsset && !earlyPathname.startsWith('/drostig')) {
+      const url = request.nextUrl.clone()
+      url.pathname =
+        earlyPathname === '/' ? '/drostig' : `/drostig${earlyPathname}`
+      return NextResponse.rewrite(url)
+    }
+    if (isAsset) {
+      return NextResponse.next({ request })
+    }
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

@@ -124,6 +124,23 @@ export function extractTenantSlug(
 }
 
 /**
+ * `drostig.<dominio-base>` es el host público del marketplace
+ * (PWA de clientes). No es un negocio del CRM: el proxy lo reescribe
+ * a las rutas `/drostig/*` en lugar de resolver membresía.
+ */
+export function isDrostigHost(
+  host: string | null | undefined,
+  rootDomain?: string,
+): boolean {
+  if (!host) return false;
+  const hostname = hostnameOnly(host);
+  if (!hostname) return false;
+  const root = normalizeRootDomain(rootDomain ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN)
+    .replace(/^www\./, "");
+  return hostname === `drostig.${root}`;
+}
+
+/**
  * Rutas públicas que siguen funcionando en un subdominio aunque el
  * visitante no sea miembro del negocio (portal del deudor, webchat,
  * enlaces de pago y webhooks de canales).

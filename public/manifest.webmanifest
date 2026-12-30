@@ -1,0 +1,26 @@
+{
+  "name": "Drostig — Repuestos de moto en Caracas",
+  "short_name": "Drostig",
+  "description": "Busca repuestos de moto por marca, modelo y año en tiendas de Caracas.",
+  "lang": "es-VE",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f0e8",
+  "theme_color": "#15191b",
+  "icons": [
+    {
+      "src": "/drostig-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/drostig-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
