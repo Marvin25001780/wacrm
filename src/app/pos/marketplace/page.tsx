@@ -16,13 +16,19 @@ import {
   Loader2,
   Lock,
   Package,
+  Pencil,
   RefreshCw,
+  Settings2,
   Store,
   XCircle,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
 import { PosButton, PosPageHeader } from "@/components/pos/pos-shell";
+import {
+  ListingDialog,
+  StoreSettingsDialog,
+} from "@/components/pos/marketplace/marketplace-dialogs";
 import { createClient } from "@/lib/supabase/client";
 import { formatUsd, toNumber } from "@/lib/pos/money";
 
@@ -174,6 +180,9 @@ export default function MarketplacePage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [listingBusyId, setListingBusyId] = useState<string | null>(null);
+  const [storeDialogOpen, setStoreDialogOpen] = useState(false);
+  const [editingListing, setEditingListing] = useState<ListingRow | null>(null);
   const [tab, setTab] = useState<"reservas" | "catalogo">("reservas");
   const [now, setNow] = useState(() => Date.now());
   const requestSeq = useRef(0);
@@ -272,6 +281,33 @@ export default function MarketplacePage() {
     );
     await load();
     setBusyId(null);
+  }
+
+  async function toggleStorePublication(listing: ListingRow) {
+    if (listingBusyId) return;
+    const next = !listing.is_published_store;
+    setListingBusyId(listing.id);
+    setError(null);
+    setMessage(null);
+    const supabase = createClient();
+    const { error: updateError } = await supabase
+      .from("mkt_listings")
+      .update({ is_published_store: next })
+      .eq("id", listing.id)
+      .select("id")
+      .single();
+    if (updateError) {
+      setError(updateError.message);
+      setListingBusyId(null);
+      return;
+    }
+    setMessage(
+      next
+        ? `"${listing.name}" quedó publicada por la tienda. Falta la aprobación de Admin para verse al público.`
+        : `"${listing.name}" quedó oculta en el marketplace.`,
+    );
+    await load();
+    setListingBusyId(null);
   }
 
   const reservations = useMemo(() => data?.reservations ?? [], [data]);
@@ -395,11 +431,27 @@ export default function MarketplacePage() {
               >
                 {data.store.is_active ? "Tienda activa" : "Tienda inactiva"}
               </span>
+              <PosButton
+                variant="outline"
+                onClick={() => setStoreDialogOpen(true)}
+              >
+                <Settings2 className="h-4 w-4" />
+                Configurar tienda
+              </PosButton>
             </div>
           ) : (
-            <span className="text-xs text-slate-500">
-              Importa tu catálogo para crear la tienda y sus listings.
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-500">
+                Importa tu catálogo para crear la tienda y sus listings.
+              </span>
+              <PosButton
+                variant="outline"
+                onClick={() => setStoreDialogOpen(true)}
+              >
+                <Settings2 className="h-4 w-4" />
+                Crear tienda
+              </PosButton>
+            </div>
           )}
         </div>
         {!data?.store ? (
@@ -645,6 +697,7 @@ export default function MarketplacePage() {
                     <th className="px-4 py-2 text-right">Cliente (+4%)</th>
                     <th className="px-4 py-2 text-right">Stock</th>
                     <th className="px-4 py-2">Publicación</th>
+                    <th className="px-4 py-2 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -715,6 +768,35 @@ export default function MarketplacePage() {
                             </span>
                           </div>
                         </td>
+                        <td className="px-4 py-2">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void toggleStorePublication(listing)
+                              }
+                              disabled={
+                                listingBusyId === listing.id ||
+                                Boolean(listingBusyId)
+                              }
+                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              {listingBusyId === listing.id
+                                ? "Guardando…"
+                                : listing.is_published_store
+                                  ? "Ocultar"
+                                  : "Publicar"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingListing(listing)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              Editar
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -724,6 +806,30 @@ export default function MarketplacePage() {
           )}
         </section>
       )}
+
+      {storeDialogOpen ? (
+        <StoreSettingsDialog
+          accountId={accountId}
+          onClose={() => setStoreDialogOpen(false)}
+          onSaved={() => {
+            setStoreDialogOpen(false);
+            setMessage("Datos de la tienda guardados.");
+            void load();
+          }}
+        />
+      ) : null}
+
+      {editingListing ? (
+        <ListingDialog
+          listing={editingListing}
+          onClose={() => setEditingListing(null)}
+          onSaved={() => {
+            setEditingListing(null);
+            setMessage("Repuesto actualizado.");
+            void load();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
