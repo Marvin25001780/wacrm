@@ -619,7 +619,12 @@ function CallDetail({
       {call.recording_url ? (
         <div className="space-y-1.5">
           <p className="text-muted-foreground text-xs font-medium">Grabación</p>
-          <audio controls src={call.recording_url} className="w-full" />
+          <audio
+            controls
+            preload="none"
+            src={`/api/telephony/calls/${call.id}/recording`}
+            className="w-full"
+          />
         </div>
       ) : null}
 

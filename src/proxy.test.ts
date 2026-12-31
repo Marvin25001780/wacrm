@@ -319,3 +319,48 @@ describe("proxy — subdominios por negocio", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy - bloqueo de páginas del CRM sin sesión", () => {
+  it("redirige a /login cualquier módulo del CRM o admin sin sesión", async () => {
+    mockUser = null;
+    const rutas = [
+      "/dashboard",
+      "/atc",
+      "/cobranza",
+      "/soporte",
+      "/telefonia",
+      "/pos",
+      "/pos/ventas",
+      "/drostig-admin",
+      "/metrics",
+      "/audit",
+    ];
+    for (const ruta of rutas) {
+      const res = await proxy(new NextRequest(`https://nexusbpo.space${ruta}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toContain("/login");
+    }
+  });
+
+  it("deja pasar las páginas públicas y archivos estáticos sin sesión", async () => {
+    mockUser = null;
+    const publicas = [
+      "/",
+      "/login",
+      "/signup",
+      "/portal/abc",
+      "/pagar/abc",
+      "/webchat/tok",
+      "/chatear",
+      "/drostig",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/manifest.webmanifest",
+    ];
+    for (const ruta of publicas) {
+      const res = await proxy(new NextRequest(`https://nexusbpo.space${ruta}`));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    }
+  });
+});

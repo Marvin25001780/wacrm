@@ -18,6 +18,7 @@ import {
 } from '@/lib/ai/transcribe';
 import { loadExternalIntegrations } from '@/lib/integrations/external';
 import { pushCallToVoiceSummary } from '@/lib/integrations/voicesummary';
+import { resolveRecordingAccessUrl } from '@/lib/telephony/recording-url';
 import type { CallSession } from '@/types';
 
 const MAX_RECORDING_BYTES = 24 * 1024 * 1024;
@@ -84,9 +85,22 @@ export async function transcribeCallRecording(
     .update({ transcript_status: 'processing' })
     .eq('id', call.id);
 
+  // El bucket `recordings` es privado: se firma una URL temporal con
+  // service_role para que el servidor pueda descargar el audio.
+  const recordingAccess = await resolveRecordingAccessUrl(
+    supabaseAdmin(),
+    call.recording_url,
+    600
+  );
+  if (!recordingAccess.url) {
+    const message = `No se pudo acceder a la grabación: ${recordingAccess.error ?? 'ubicación inválida'}.`;
+    await markFailed(db, call, message);
+    return { error: message, status: 502 };
+  }
+
   let res: Response;
   try {
-    res = await fetch(call.recording_url, {
+    res = await fetch(recordingAccess.url, {
       signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
     });
   } catch {
@@ -187,6 +201,15 @@ async function pushToVoiceSummary(call: CallSession): Promise<void> {
     const config = await loadExternalIntegrations(admin, call.account_id);
     if (!config?.voicesummary.enabled || !config.voicesummary.url) return;
 
+    // VoiceSummary descarga el audio desde fuera: se le entrega una URL
+    // firmada de vida larga (la grabación ya no es pública).
+    const audio = await resolveRecordingAccessUrl(
+      admin,
+      call.recording_url,
+      7 * 24 * 60 * 60
+    );
+    if (!audio.url) return;
+
     let contactName: string | null = null;
     if (call.contact_id) {
       const { data } = await admin
@@ -212,7 +235,7 @@ async function pushToVoiceSummary(call: CallSession): Promise<void> {
       {
         id: call.id,
         transcript: call.transcript,
-        recordingUrl: call.recording_url,
+        recordingUrl: audio.url,
         startedAt: call.started_at,
         contactName,
         direction: call.direction,

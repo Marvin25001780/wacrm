@@ -1588,11 +1588,11 @@ export default function TelefoniaPage() {
                 <audio
                   controls
                   preload="none"
-                  src={transcriptCall.recording_url}
+                  src={`/api/telephony/calls/${transcriptCall.id}/recording`}
                   className="w-full"
                 />
                 <a
-                  href={transcriptCall.recording_url}
+                  href={`/api/telephony/calls/${transcriptCall.id}/recording`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-primary text-[11px] hover:underline"

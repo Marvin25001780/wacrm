@@ -7,6 +7,7 @@ import {
   loadExternalIntegrations,
 } from '@/lib/integrations/external';
 import { pushCallToVoiceSummary } from '@/lib/integrations/voicesummary';
+import { resolveRecordingAccessUrl } from '@/lib/telephony/recording-url';
 import type { CallSession } from '@/types';
 
 export const runtime = 'nodejs';
@@ -49,10 +50,22 @@ export async function POST(request: Request) {
       return bad('La llamada no tiene grabación; VoiceSummary exige el audio.', 409);
     }
 
-    const config = await loadExternalIntegrations(supabaseAdmin(), ctx.accountId);
+    const admin = supabaseAdmin();
+    const config = await loadExternalIntegrations(admin, ctx.accountId);
     if (!config) return bad('Falta aplicar la migración 132 (integraciones externas).', 409);
     if (!config.voicesummary.enabled || !config.voicesummary.url) {
       return bad('VoiceSummary no está configurado o está desactivado.', 409);
+    }
+
+    // El bucket de grabaciones es privado: VoiceSummary necesita una
+    // URL firmada temporal para descargar el audio.
+    const audio = await resolveRecordingAccessUrl(
+      admin,
+      call.recording_url,
+      7 * 24 * 60 * 60
+    );
+    if (!audio.url) {
+      return bad('No se pudo preparar la grabación para enviarla.', 502);
     }
 
     let contactName: string | null = null;
@@ -80,7 +93,7 @@ export async function POST(request: Request) {
       {
         id: call.id,
         transcript: call.transcript,
-        recordingUrl: call.recording_url,
+        recordingUrl: audio.url,
         startedAt: call.started_at,
         contactName,
         direction: call.direction,

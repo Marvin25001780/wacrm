@@ -16,6 +16,41 @@ interface TenantAccountRow {
   is_active: boolean
 }
 
+// Páginas accesibles sin sesión. Todo lo demás (incluidos los módulos
+// del CRM y /pos, /drostig-admin) exige usuario autenticado en el proxy.
+// Las rutas /api/* no se redirigen aquí: cada endpoint valida sesión o
+// secreto por su cuenta (webhooks, portal, pagar, webchat).
+const PUBLIC_PAGE_PREFIXES = [
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/join',
+  '/portal',
+  '/pagar',
+  '/webchat',
+  '/chatear',
+  '/drostig',
+  '/cumplimiento',
+  '/dpa',
+  '/eliminacion-de-datos',
+  '/estado-del-sistema',
+  '/politicas',
+  '/privacidad',
+  '/seguridad',
+  '/terminos',
+] as const
+
+function isPublicPage(pathname: string): boolean {
+  if (pathname === '/') return true
+  if (pathname.startsWith('/api/')) return true
+  // Archivos estáticos de /public (manifest, txt de verificación, etc.).
+  const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1)
+  if (lastSegment.includes('.')) return true
+  return PUBLIC_PAGE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+}
+
 function errorPage(title: string, message: string): string {
   const safeTitle = title.replace(/[<>&]/g, '')
   const safeMessage = message.replace(/[<>&]/g, '')
@@ -258,11 +293,14 @@ export async function proxy(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 
-  // Protected pages - redirect to login if not authenticated
-  const protectedPaths = ['/dashboard', '/inbox', '/email', '/sms', '/contacts', '/pipelines', '/broadcasts', '/automations', '/settings', '/calendar']
-  if (!user && protectedPaths.some(path => pathname.startsWith(path))) {
+  // Protected pages - redirect to login if not authenticated.
+  // Se protege todo lo que no sea una página pública explícita: así
+  // cualquier módulo nuevo del CRM (atc, cobranza, soporte, telefonía,
+  // pos, drostig-admin, etc.) nace cerrado sin tocar esta lista.
+  if (!user && !isPublicPage(pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    url.search = ''
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 

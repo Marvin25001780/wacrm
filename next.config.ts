@@ -3,12 +3,11 @@ import type { NextConfig } from "next";
 /**
  * Baseline security headers applied to every response.
  *
- * CSP ships as `Content-Security-Policy-Report-Only` so the browser
- * surfaces violations in the console without blocking anything — once
- * we have confidence nothing legit trips it (two deploys, a pass on
- * every route), flip the key to `Content-Security-Policy` to enforce.
+ * CSP is enforced. Las rutas del widget público (`/webchat/*`,
+ * `/chatear`) reciben la misma política con `frame-ancestors *` para
+ * poder incrustarse; el resto del CRM usa `frame-ancestors 'none'`.
  *
- * The rest of the headers are straight blocks, safe to enforce today:
+ * El resto de los headers son bloqueos directos:
  *   - HSTS: only meaningful on HTTPS (no-op on http://localhost).
  *   - X-Content-Type-Options / Referrer-Policy: baseline OWASP
  *     hardening, no behavioural cost.
@@ -20,6 +19,41 @@ import type { NextConfig } from "next";
  *     deny them. A supply-chain compromise or a forgotten plugin
  *     can't silently opt back in.
  */
+const CSP_DIRECTIVES = [
+  "default-src 'self'",
+  // Next.js needs 'unsafe-inline' for its inline hydration script
+  // and 'unsafe-eval' in dev + some production optimisations.
+  // Nonce-based CSP is a later project.
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://connect.facebook.net",
+  "worker-src 'self' blob:",
+  // Tailwind + inline style attributes on lots of components.
+  "style-src 'self' 'unsafe-inline'",
+  // Avatares en buckets públicos, contacto (URLs https pegadas desde
+  // la UI), OG images y data URLs.
+  "img-src 'self' data: blob: https:",
+  // Previews de audio/video (blob: de MediaRecorder) y grabaciones
+  // servidas por URL firmada de Supabase o CDN externo heredado.
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  // Supabase REST + realtime (WSS), LiveKit (voz), Facebook SDK y
+  // cualquier integración externa configurable por el negocio
+  // (OpenReplay, etc.). El script-src sigue siendo el control fuerte.
+  "connect-src 'self' https: wss: ws://localhost:* http://localhost:*",
+  // Popup de Facebook Login / Embedded Signup.
+  "frame-src 'self' https://www.facebook.com https://web.facebook.com https://connect.facebook.net",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "manifest-src 'self'",
+];
+
+function buildCsp(frameAncestors: string): string {
+  return [...CSP_DIRECTIVES, `frame-ancestors ${frameAncestors}`].join("; ");
+}
+
+const CSP_SELF = buildCsp("'none'");
+const CSP_EMBEDDABLE = buildCsp("*");
+
 const SECURITY_HEADERS = [
   {
     key: "Strict-Transport-Security",
@@ -34,36 +68,6 @@ const SECURITY_HEADERS = [
     // the camera / geolocation / etc.
     key: "Permissions-Policy",
     value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
-  },
-  {
-    key: "Content-Security-Policy-Report-Only",
-    value: [
-      "default-src 'self'",
-      // Next.js needs 'unsafe-inline' for its inline hydration script
-      // and 'unsafe-eval' in dev + some production optimisations.
-      // Nonce-based CSP is a later project.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://connect.facebook.net",
-      // Tailwind + inline style attributes on lots of components.
-      "style-src 'self' 'unsafe-inline'",
-      // Supabase public-bucket avatars, contact avatars (arbitrary
-      // https URLs paste-able from the UI), OG images, data URLs for
-      // tiny inline assets.
-      "img-src 'self' data: blob: https:",
-      // Outbound media previews (blob: from MediaRecorder + file picker)
-      // and Supabase public-bucket audio/video the inbox renders.
-      "media-src 'self' blob: https://*.supabase.co",
-      "font-src 'self' data:",
-      // Supabase REST + realtime (WSS). All Meta API calls happen
-      // server-side, so graph.facebook.com does not belong here — except
-      // the Facebook JS SDK used by WhatsApp Embedded Signup, which runs
-      // in the browser and talks to graph.facebook.com.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://graph.facebook.com https://*.facebook.com",
-      // Popup de Facebook Login / Embedded Signup.
-      "frame-src 'self' https://www.facebook.com https://web.facebook.com https://connect.facebook.net",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join("; "),
   },
 ] as const;
 
@@ -136,15 +140,20 @@ const nextConfig: NextConfig = {
         headers: [{ key: "X-Frame-Options", value: "DENY" }],
       },
       {
+        // CSP estricta para todo lo que no sea el widget incrustable.
+        source: "/:path((?!webchat|chatear).*)",
+        headers: [{ key: "Content-Security-Policy", value: CSP_SELF }],
+      },
+      {
         source: "/webchat/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors *" },
+          { key: "Content-Security-Policy", value: CSP_EMBEDDABLE },
         ],
       },
       {
         source: "/chatear",
         headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors *" },
+          { key: "Content-Security-Policy", value: CSP_EMBEDDABLE },
         ],
       },
       {
