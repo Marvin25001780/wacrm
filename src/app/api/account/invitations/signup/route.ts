@@ -19,7 +19,8 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 
 import { hashInviteToken } from "@/lib/auth/invitations";
 import { createClient } from "@/lib/supabase/server";
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 const RATE_LIMIT_KEY_PREFIX = "inviteSignup";
 
@@ -49,9 +50,9 @@ export async function POST(request: Request) {
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     "unknown";
-  const limit = checkRateLimit(
+  const limit = await checkDistributedRateLimit(
     `${RATE_LIMIT_KEY_PREFIX}:${clientIp}`,
-    RATE_LIMITS.invitationPeek, // 30/min per IP — same shape as peek.
+    RATE_LIMITS.invitationPeek, // 30/min per IP - same shape as peek.
   );
   if (!limit.success) return rateLimitResponse(limit);
 

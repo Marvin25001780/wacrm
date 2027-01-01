@@ -2,11 +2,8 @@ import { NextResponse } from "next/server";
 
 import { channelsAdmin } from "@/lib/channels/admin-client";
 import { ensureLeadForContactRow } from "@/lib/leads/ensure-lead";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 export const runtime = "nodejs";
 
@@ -48,7 +45,7 @@ export async function POST(request: Request) {
     const forwarded = request.headers.get("x-forwarded-for") ?? "";
     const ip = forwarded.split(",")[0]?.trim() || "unknown";
 
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `public-lead:${ip}`,
       RATE_LIMITS.invitationPeek,
     );

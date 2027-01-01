@@ -37,6 +37,9 @@ yarn-error.log*
 !.env.local.example
 !.env.example
 
+# SQL aplicado manualmente en producción (Supabase SQL Editor): nunca versionar
+PROD_UPDATE_*.sql
+
 # vercel
 .vercel
 

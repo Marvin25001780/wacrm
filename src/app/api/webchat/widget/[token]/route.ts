@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { webchatAdmin } from '@/lib/webchat/admin-client';
+import { rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/rate-limit-distributed';
 import type { WebchatPublicConfig } from '@/types';
 
 // ============================================================
@@ -13,10 +15,22 @@ import type { WebchatPublicConfig } from '@/types';
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function clientIp(request: Request): string {
+  const xff = request.headers.get('x-forwarded-for');
+  if (xff) return xff.split(',')[0].trim();
+  return request.headers.get('x-real-ip') ?? 'unknown';
+}
+
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ token: string }> },
 ) {
+  const limit = await checkDistributedRateLimit(
+    `webchat-config:${clientIp(request)}`,
+    RATE_LIMITS.publicWidgetConfig,
+  );
+  if (!limit.success) return rateLimitResponse(limit);
+
   const { token } = await context.params;
   if (!UUID_RE.test(token)) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });

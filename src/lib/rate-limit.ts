@@ -175,6 +175,10 @@ export const RATE_LIMITS = {
   /** QA automática de llamadas, per account. */
   callAiEvaluationAccount: { limit: 15, windowMs: 60_000 },
 
+  /** Configuración pública del widget de webchat, per IP. El widget
+   *  se carga en sitios externos; 120/min cubre recargas y varios
+   *  visitantes tras la misma IP sin permitir enumerar tokens. */
+  publicWidgetConfig: { limit: 120, windowMs: 60_000 },
   /** Enlace público de pago, per IP. Cada apertura es una lectura; 60/min
    *  cubre a un deudor que recarga y comparte el enlace sin abrir la
    *  puerta a enumerar tokens (el token es aleatorio de 122 bits). */

@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { webchatAdmin } from '@/lib/webchat/admin-client';
-import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { rateLimitResponse } from '@/lib/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/rate-limit-distributed';
 import {
   findWebchatConversationBySession,
   ingestWebchatInbound,
@@ -76,12 +77,12 @@ export async function GET(
 
   // Polling del widget (~cada 3 s): presupuesto generoso por sesión,
   // más un tope por IP para que sesiones inventadas no barran la tabla.
-  const limit = checkRateLimit(`webchat-poll:${session}`, {
+  const limit = await checkDistributedRateLimit(`webchat-poll:${session}`, {
     limit: 120,
     windowMs: 60_000,
   });
   if (!limit.success) return rateLimitResponse(limit);
-  const ipLimit = checkRateLimit(`webchat-poll-ip:${clientIp(request)}`, {
+  const ipLimit = await checkDistributedRateLimit(`webchat-poll-ip:${clientIp(request)}`, {
     limit: 600,
     windowMs: 60_000,
   });
@@ -157,12 +158,12 @@ export async function POST(
   }
   const session = sessionRaw;
 
-  const ipLimit = checkRateLimit(`webchat-msg-ip:${clientIp(request)}`, {
+  const ipLimit = await checkDistributedRateLimit(`webchat-msg-ip:${clientIp(request)}`, {
     limit: 60,
     windowMs: 60_000,
   });
   if (!ipLimit.success) return rateLimitResponse(ipLimit);
-  const sessionLimit = checkRateLimit(`webchat-msg:${session}`, {
+  const sessionLimit = await checkDistributedRateLimit(`webchat-msg:${session}`, {
     limit: 20,
     windowMs: 60_000,
   });

@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { referenceError } from "@/lib/collections/payment-links-shared";
 import { publicAnonClient } from "@/lib/supabase/public";
 
@@ -42,7 +39,7 @@ export async function POST(
 ) {
   const forwarded = request.headers.get("x-forwarded-for") ?? "";
   const ip = forwarded.split(",")[0]?.trim() || "unknown";
-  const limited = checkRateLimit(
+  const limited = await checkDistributedRateLimit(
     `pagar-comprobante:${ip}`,
     RATE_LIMITS.publicPaymentReceipt,
   );

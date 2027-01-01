@@ -1,7 +1,8 @@
 import { NextResponse, after } from 'next/server';
 import { webchatAdmin } from '@/lib/webchat/admin-client';
 import { validateWebchatSubmission } from '@/lib/webchat/validation';
-import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
+import { rateLimitResponse } from '@/lib/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/rate-limit-distributed';
 import {
   createWebchatConversation,
   findOrCreateWebchatContact,
@@ -43,7 +44,7 @@ export async function POST(
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  const limit = checkRateLimit(
+  const limit = await checkDistributedRateLimit(
     `webchat-submit:${clientIp(request)}`,
     { limit: 10, windowMs: 60_000 },
   );
