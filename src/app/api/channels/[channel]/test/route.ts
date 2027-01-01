@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { isChannelType } from '@/lib/channels/config'
 import { fetchPageProfile, fetchPageSubscriptions } from '@/lib/channels/meta'
@@ -22,7 +23,7 @@ export async function POST(
     }
 
     const ctx = await requireRole('admin')
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `channels-test:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     )

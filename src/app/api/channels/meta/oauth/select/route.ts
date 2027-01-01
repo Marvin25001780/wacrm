@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { subscribePageToApp } from '@/lib/channels/meta'
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 /**
  * POST /api/channels/meta/oauth/select
@@ -18,7 +19,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole('admin')
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `channels-meta-select:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     )

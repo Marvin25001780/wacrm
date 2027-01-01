@@ -19,11 +19,8 @@ import {
   getCurrentAccount,
   toErrorResponse,
 } from "@/lib/auth/account";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import {
   isValidAccountSlug,
   normalizeAccountSlug,
@@ -51,7 +48,7 @@ export async function PATCH(request: Request) {
     // abuse (script run in a loop) and a compromised admin session
     // spamming renames. Each admin endpoint keys its own bucket so
     // one route doesn't starve another.
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `admin:rename:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

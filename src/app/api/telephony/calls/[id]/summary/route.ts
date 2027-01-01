@@ -4,7 +4,8 @@ import { loadAiConfig } from '@/lib/ai/config';
 import { generateReply } from '@/lib/ai/generate';
 import { AiError } from '@/lib/ai/types';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { formatCallDuration } from '@/lib/telephony/calls';
 import { formatPhoneDisplay } from '@/lib/telephony/phone';
 import {
@@ -31,12 +32,12 @@ export async function POST(
     const ctx = await requireRole('agent');
     const { id } = await context.params;
 
-    const userLimit = checkRateLimit(
+    const userLimit = await checkDistributedRateLimit(
       `call-summary:${ctx.userId}`,
       RATE_LIMITS.callSummary
     );
     if (!userLimit.success) return rateLimitResponse(userLimit);
-    const accountLimit = checkRateLimit(
+    const accountLimit = await checkDistributedRateLimit(
       `call-summary-acct:${ctx.accountId}`,
       RATE_LIMITS.callSummaryAccount
     );

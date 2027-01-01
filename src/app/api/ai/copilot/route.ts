@@ -7,7 +7,8 @@ import { buildConversationContext } from "@/lib/ai/context";
 import { parseCopilotAnalysis, COPILOT_SYSTEM_PROMPT } from "@/lib/ai/copilot";
 import { generateReply } from "@/lib/ai/generate";
 import { AiError } from "@/lib/ai/types";
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 /**
  * POST /api/ai/copilot  (agent+)
@@ -22,9 +23,9 @@ export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole("agent");
 
-    const userLimit = checkRateLimit(`ai-copilot:${userId}`, RATE_LIMITS.aiDraft);
+    const userLimit = await checkDistributedRateLimit(`ai-copilot:${userId}`, RATE_LIMITS.aiDraft);
     if (!userLimit.success) return rateLimitResponse(userLimit);
-    const accountLimit = checkRateLimit(
+    const accountLimit = await checkDistributedRateLimit(
       `ai-copilot-acct:${accountId}`,
       RATE_LIMITS.aiDraftAccount,
     );

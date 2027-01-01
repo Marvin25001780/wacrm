@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { loadSmsConfig } from '@/lib/sms/config'
 import { sendSms } from '@/lib/sms/provider'
 import { recordOutboundSms, extractGatewayMessageId } from '@/lib/sms/persist'
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
 
-    const limit = checkRateLimit(`sms-send:${userId}`, RATE_LIMITS.smsSend)
+    const limit = await checkDistributedRateLimit(`sms-send:${userId}`, RATE_LIMITS.smsSend)
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json().catch(() => null)

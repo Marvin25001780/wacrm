@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server'
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 const STATUS_VALUES = ['pending', 'resolved', 'ignored'] as const
 
@@ -84,7 +81,7 @@ export async function PATCH(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
 
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `ai-unanswered:${userId}`,
       RATE_LIMITS.adminAction,
     )

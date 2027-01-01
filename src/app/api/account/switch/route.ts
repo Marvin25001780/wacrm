@@ -27,11 +27,8 @@ import { NextResponse } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,7 +55,7 @@ export async function POST(request: Request) {
     // Switching is cheap but it mutates the caller's tenancy, so it
     // shares the admin-action bucket: a loop of switches would thrash
     // every cached query in that browser session.
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `account:switch:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

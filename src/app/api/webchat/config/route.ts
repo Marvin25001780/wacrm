@@ -4,7 +4,8 @@ import {
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account';
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import type { WebchatPosition } from '@/types';
 
 // ============================================================
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin');
 
-    const limit = checkRateLimit(`webchat-config:${userId}`, RATE_LIMITS.adminAction);
+    const limit = await checkDistributedRateLimit(`webchat-config:${userId}`, RATE_LIMITS.adminAction);
     if (!limit.success) return rateLimitResponse(limit);
 
     const body = await request.json().catch(() => null);

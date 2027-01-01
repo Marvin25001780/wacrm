@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server'
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 
 /**
@@ -27,7 +24,7 @@ export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
 
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `ai-diagnostic-reply:${userId}`,
       RATE_LIMITS.adminAction,
     )

@@ -26,11 +26,8 @@ import { NextResponse } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 function rpcErrorToResponse(err: PostgrestError): NextResponse {
   // La migración 111 no está aplicada: mejor decirlo que devolver 500.
@@ -63,7 +60,7 @@ export async function DELETE(
   try {
     const ctx = await getCurrentAccount();
 
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `account:deleteWorkspace:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   evoInstanceName,
@@ -23,7 +24,7 @@ function str(v: unknown): string {
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole('admin')
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `channels-evo-status:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     )

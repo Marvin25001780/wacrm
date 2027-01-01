@@ -2,11 +2,8 @@ import { NextResponse } from "next/server";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { normalizeVoidReason } from "@/lib/collections/corrections";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 function migrationPending() {
   return NextResponse.json(
@@ -33,7 +30,7 @@ export async function POST(
   try {
     const ctx = await requireRole("admin");
 
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `payment-void:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

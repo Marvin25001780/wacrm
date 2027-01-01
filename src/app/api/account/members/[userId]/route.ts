@@ -31,11 +31,8 @@ import {
   canManageMembers,
   isAccountRole,
 } from "@/lib/auth/roles";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { MAX_SKILLS, normalizeSkillList } from "@/lib/telephony/skills";
 
 /** Mismo tope que el CHECK de la 110. */
@@ -187,7 +184,7 @@ export async function PATCH(
     let savedSkills: string[] | undefined;
 
     if (nextDisplayName !== undefined) {
-      const limit = checkRateLimit(
+      const limit = await checkDistributedRateLimit(
         `member:displayName:${ctx.userId}`,
         RATE_LIMITS.adminAction,
       );
@@ -206,7 +203,7 @@ export async function PATCH(
     }
 
     if (nextRole) {
-      const limit = checkRateLimit(
+      const limit = await checkDistributedRateLimit(
         `admin:memberRole:${ctx.userId}`,
         RATE_LIMITS.adminAction,
       );
@@ -221,7 +218,7 @@ export async function PATCH(
     }
 
     if (nextSkills) {
-      const limit = checkRateLimit(
+      const limit = await checkDistributedRateLimit(
         `member:agentSkills:${ctx.userId}`,
         RATE_LIMITS.adminAction,
       );
@@ -261,7 +258,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Insufficient role" }, { status: 403 });
     }
 
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `admin:memberRemove:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

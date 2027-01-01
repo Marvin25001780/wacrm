@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 /**
  * POST /api/cobranza/comprobantes/[id]/review
@@ -22,7 +19,7 @@ export async function POST(
   try {
     const ctx = await requireRole("admin");
 
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `comprobante-review:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

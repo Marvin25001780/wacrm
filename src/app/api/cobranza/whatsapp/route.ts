@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from '@/lib/rate-limit';
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import {
   SendMessageError,
   sendMessageToConversation,
@@ -115,7 +112,7 @@ export async function POST(request: Request) {
   try {
     const ctx = await requireRole('agent');
 
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `cobranza-wa:${ctx.userId}`,
       RATE_LIMITS.send
     );

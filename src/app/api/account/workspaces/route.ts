@@ -21,11 +21,8 @@ import type { PostgrestError } from "@supabase/supabase-js";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { allModuleKeys, normalizeModules } from "@/lib/modules";
-import {
-  checkRateLimit,
-  rateLimitResponse,
-  RATE_LIMITS,
-} from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 
 // Matches the account-rename limit in `/api/account` — the same
 // string is stored in the same column, so the two must agree.
@@ -55,7 +52,7 @@ export async function POST(request: Request) {
     // Creating workspaces is a rare, structural action. Reuse the
     // admin-action bucket keyed per user so a stuck retry loop can't
     // fill the account list.
-    const limit = checkRateLimit(
+    const limit = await checkDistributedRateLimit(
       `account:createWorkspace:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );

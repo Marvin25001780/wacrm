@@ -4,7 +4,8 @@ import { loadAiConfig } from '@/lib/ai/config';
 import { generateReply } from '@/lib/ai/generate';
 import { AiError } from '@/lib/ai/types';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import {
   AI_QA_SYSTEM_PROMPT,
   buildAiQaContent,
@@ -64,12 +65,12 @@ export async function POST(
     const ctx = await requireRole('admin');
     const { id } = await context.params;
 
-    const userLimit = checkRateLimit(
+    const userLimit = await checkDistributedRateLimit(
       `call-ai-eval:${ctx.userId}`,
       RATE_LIMITS.callAiEvaluation
     );
     if (!userLimit.success) return rateLimitResponse(userLimit);
-    const accountLimit = checkRateLimit(
+    const accountLimit = await checkDistributedRateLimit(
       `call-ai-eval-acct:${ctx.accountId}`,
       RATE_LIMITS.callAiEvaluationAccount
     );

@@ -6,7 +6,8 @@ import {
   requireRole,
   toErrorResponse,
 } from "@/lib/auth/account";
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import { loadMailflareConfig, sendEmail } from "@/lib/email/mailflare";
 import {
   isValidEmail,
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole("agent");
 
-    const limit = checkRateLimit(`email-send:${userId}`, RATE_LIMITS.send);
+    const limit = await checkDistributedRateLimit(`email-send:${userId}`, RATE_LIMITS.send);
     if (!limit.success) return rateLimitResponse(limit);
 
     const mailConfig = await loadMailflareConfig(supabase, accountId);

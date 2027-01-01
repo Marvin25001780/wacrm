@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
+import { checkDistributedRateLimit } from "@/lib/rate-limit-distributed";
 import {
   isChannelType,
   mergeChannelConfig,
@@ -26,7 +27,7 @@ export async function PUT(
 
     const ctx = await requireRole('admin')
 
-    const limited = checkRateLimit(
+    const limited = await checkDistributedRateLimit(
       `channels:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     )
