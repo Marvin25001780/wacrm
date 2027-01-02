@@ -36,7 +36,7 @@ export const ROLE_CHIP: Record<
   },
   supervisor: {
     icon: ShieldCheck,
-    label: "Supervisor",
+    label: "Super",
     // Sky: supervisa la operación diaria sin administrar la cuenta.
     className: "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400",
   },

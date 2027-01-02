@@ -85,6 +85,8 @@ export interface Account {
  */
 export interface AccountMember {
   user_id: string;
+  /** `profiles.id` del miembro (necesario para team_members.profile_id). */
+  profile_id?: string | null;
   /** Nombre efectivo en ESTE negocio (alias → perfil → correo). */
   full_name: string;
   /**

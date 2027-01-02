@@ -110,15 +110,10 @@ const EDITABLE_ROLES: { value: AccountRole; label: string; hint: string }[] = [
   { value: 'admin', label: 'Admin', hint: 'Gestionar miembros y todo lo demás' },
   {
     value: 'supervisor',
-    label: 'Supervisor',
+    label: 'Super',
     hint: 'Supervisar la operación; sin administrar miembros ni configuración',
   },
   { value: 'agent', label: 'Agente', hint: 'Usar funciones; sin configuración' },
-  {
-    value: 'seller',
-    label: 'Vendedor',
-    hint: 'Solo POS de mostrador (Drostig); sin acceso al CRM',
-  },
   { value: 'viewer', label: 'Espectador', hint: 'Solo lectura en toda la app' },
 ];
 
@@ -236,7 +231,11 @@ export function MembersTab() {
         toast.error(payload.error || 'Error al actualizar el rol');
         return;
       }
-      toast.success(`${member.full_name || 'miembro'} actualizado a ${nextRole}`);
+      const nextLabel =
+        EDITABLE_ROLES.find((r) => r.value === nextRole)?.label ?? nextRole;
+      toast.success(
+        `${member.full_name || 'miembro'} actualizado a ${nextLabel}`,
+      );
     } catch (err) {
       // Same revert on network failure.
       setMembers((prev) =>

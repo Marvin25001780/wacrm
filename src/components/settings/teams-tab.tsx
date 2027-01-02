@@ -90,6 +90,16 @@ interface AgentProfile {
   full_name: string | null;
   email: string | null;
   avatar_url: string | null;
+  role?: string;
+}
+
+interface RosterMember {
+  user_id: string;
+  profile_id?: string | null;
+  full_name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  role?: string;
 }
 
 interface FormState {
@@ -140,7 +150,7 @@ export function TeamsTab() {
     async (account: string) => {
       setLoading(true);
       try {
-        const [teamRes, memberRes, agentRes] = await Promise.all([
+        const [teamRes, memberRes, rosterRes] = await Promise.all([
           supabase
             .from('teams')
             .select('id, name, description, color')
@@ -150,19 +160,29 @@ export function TeamsTab() {
             .from('team_members')
             .select('id, team_id, profile_id')
             .eq('account_id', account),
-          supabase
-            .from('profiles')
-            .select('id, full_name, email, avatar_url')
-            .eq('account_id', account),
+          fetch('/api/account/members', { cache: 'no-store' }),
         ]);
 
         if (teamRes.error) throw teamRes.error;
         if (memberRes.error) throw memberRes.error;
-        if (agentRes.error) throw agentRes.error;
+        if (!rosterRes.ok) throw new Error(`members HTTP ${rosterRes.status}`);
+
+        const roster = (await rosterRes.json()) as {
+          members?: RosterMember[];
+        };
+        const agents: AgentProfile[] = (roster.members ?? [])
+          .filter((m) => Boolean(m.profile_id))
+          .map((m) => ({
+            id: m.profile_id as string,
+            full_name: m.full_name ?? null,
+            email: m.email ?? null,
+            avatar_url: m.avatar_url ?? null,
+            role: m.role,
+          }));
 
         setTeams((teamRes.data ?? []) as Team[]);
         setMembers((memberRes.data ?? []) as TeamMember[]);
-        setAgents((agentRes.data ?? []) as AgentProfile[]);
+        setAgents(agents);
       } catch (err) {
         console.error('[TeamsTab] load error:', err);
         toast.error('Error al cargar los equipos');
@@ -355,7 +375,9 @@ export function TeamsTab() {
           {teams.map((team) => {
             const rows = membersByTeam.get(team.id) ?? [];
             const memberIds = new Set(rows.map((m) => m.profile_id));
-            const available = agents.filter((a) => !memberIds.has(a.id));
+            const available = agents.filter(
+              (a) => !memberIds.has(a.id) && a.role !== 'seller'
+            );
             const isBusy = busyTeam === team.id;
             const accent = team.color ?? fallbackAccent(team.id);
 

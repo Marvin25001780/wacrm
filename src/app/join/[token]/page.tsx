@@ -70,11 +70,11 @@ interface PeekFail {
 type PeekResult = PeekOk | PeekFail;
 
 const ROLE_LABEL: Record<PeekOk['role'], string> = {
-  admin: 'Administrador',
-  supervisor: 'Supervisor',
+  admin: 'Admin',
+  supervisor: 'Super',
   agent: 'Agente',
   seller: 'Vendedor (POS de mostrador)',
-  viewer: 'Visualizador',
+  viewer: 'Espectador',
 };
 
 const FAIL_COPY: Record<PeekFail['reason'], { title: string; body: string }> = {

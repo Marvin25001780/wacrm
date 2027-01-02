@@ -38,7 +38,7 @@ export const ROLE_META: Record<
   },
   supervisor: {
     icon: ShieldCheck,
-    label: 'Supervisor',
+    label: 'Super',
     variant: 'ok',
     className: 'border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400',
   },

@@ -1,19 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { navTrailFor } from "@/lib/nav";
 import { isModuleEnabled } from "@/lib/modules";
 import { useTelephony } from "@/components/telephony/telephony-provider";
-import {
-  LogOut,
-  Menu,
-  Phone,
-  PhoneCall,
-  Settings as SettingsIcon,
-  User,
-} from "lucide-react";
+import { Building2, LogOut, Menu, Phone, PhoneCall } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -28,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ModeToggle } from "@/components/layout/mode-toggle";
 import { CommandMenu } from "@/components/layout/command-menu";
+import { RoleChip } from "@/components/layout/role-chip";
 
 // El título se deriva de la misma lista que pinta la barra lateral
 // (`@/lib/nav`), así no puede volver a quedarse atrás como cuando
@@ -43,7 +36,8 @@ interface HeaderProps {
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const pathname = usePathname();
-  const { profile, displayName, signOut, accountRole, enabledModules } = useAuth();
+  const { profile, displayName, signOut, accountRole, account, enabledModules } =
+    useAuth();
   const { open, setOpen, status, phase, elapsedLabel, incomingCall } =
     useTelephony();
   const trail = navTrailFor(pathname);
@@ -151,37 +145,23 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           sideOffset={6}
           className="min-w-56 bg-popover text-popover-foreground ring-border"
         >
-          <div className="px-2 py-1.5">
-            <p className="truncate text-sm font-medium text-foreground">
-              {displayName || "Usuario"}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {profile?.email ?? ""}
-            </p>
+          <div className="space-y-1.5 px-2 py-2">
+            <div>
+              <p className="truncate text-sm font-medium text-foreground">
+                {displayName || "Usuario"}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {profile?.email ?? ""}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 border-t border-border pt-1.5 text-xs text-muted-foreground">
+              <Building2 className="size-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 truncate" title={account?.name ?? ""}>
+                {account?.name ?? "Negocio"}
+              </span>
+              {accountRole ? <RoleChip role={accountRole} /> : null}
+            </div>
           </div>
-          <DropdownMenuSeparator className="bg-border" />
-          <DropdownMenuItem
-            render={
-              <Link
-                href="/settings?tab=profile"
-                className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
-              />
-            }
-          >
-            <User className="size-4" />
-            Perfil
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            render={
-              <Link
-                href="/settings?tab=whatsapp"
-                className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
-              />
-            }
-          >
-            <SettingsIcon className="size-4" />
-            Configuración
-          </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-border" />
           <DropdownMenuItem
             onClick={() => void signOut()}

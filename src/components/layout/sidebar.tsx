@@ -14,16 +14,15 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
+  Building2,
   ChevronDown,
   ExternalLink,
   LogOut,
   PanelLeft,
   PanelLeftClose,
-  Settings,
-  User,
   X,
 } from "lucide-react";
-import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
+import { RoleChip } from "@/components/layout/role-chip";
 import {
   Avatar,
   AvatarFallback,
@@ -354,6 +353,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     displayName,
     profileLoading,
     accountRole,
+    account,
     enabledModules,
     signOut,
   } = useAuth();
@@ -569,12 +569,20 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* User section */}
         <div className="shrink-0 border-t border-sidebar-border p-3">
-          {/* Workspace switcher — names the account the user is
-              acting in, and moves them between the accounts they
-              belong to (066_account_members.sql). Rendered only when
-              expanded: the collapsed rail is 4rem wide and has no
-              room for a name. */}
-          {!collapsed ? <WorkspaceSwitcher /> : null}
+          {/* Cuenta activa de solo lectura: nombre del negocio y rol.
+              No hay selector de otros negocios ni usuarios desde aquí. */}
+          {!collapsed ? (
+            <div className="mb-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground">
+              <Building2 className="size-3.5 shrink-0" />
+              <span
+                className="min-w-0 flex-1 truncate font-medium text-foreground"
+                title={account?.name ?? ""}
+              >
+                {account?.name ?? "Negocio"}
+              </span>
+              {accountRole ? <RoleChip role={accountRole} /> : null}
+            </div>
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
@@ -641,30 +649,26 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               sideOffset={6}
               className="min-w-56 bg-popover text-popover-foreground ring-border"
             >
-              <DropdownMenuItem
-                render={
-                  <Link
-                    href="/settings?tab=profile"
-                    onClick={onClose}
-                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
-                  />
-                }
-              >
-                <User className="size-4" />
-                Perfil
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                render={
-                  <Link
-                    href="/settings?tab=whatsapp"
-                    onClick={onClose}
-                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
-                  />
-                }
-              >
-                <Settings className="size-4" />
-                Configuración
-              </DropdownMenuItem>
+              <div className="space-y-1.5 px-2 py-2">
+                <div>
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {displayName || "Usuario"}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {profile?.email ?? ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 border-t border-border pt-1.5 text-xs text-muted-foreground">
+                  <Building2 className="size-3.5 shrink-0" />
+                  <span
+                    className="min-w-0 flex-1 truncate"
+                    title={account?.name ?? ""}
+                  >
+                    {account?.name ?? "Negocio"}
+                  </span>
+                  {accountRole ? <RoleChip role={accountRole} /> : null}
+                </div>
+              </div>
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuItem
                 onClick={() => void signOut()}

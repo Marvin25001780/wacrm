@@ -25,6 +25,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
 import { canManageMembers, isAccountRole } from "@/lib/auth/roles";
@@ -103,6 +104,48 @@ export async function GET() {
 
     const canSeeEmails = canManageMembers(ctx.role);
 
+    // Resolve `profiles.id` for every roster user. The profiles RLS
+    // policy only exposes rows whose ACTIVE account is the caller's,
+    // so a teammate active in another workspace is invisible to a
+    // plain client query; the service-role lookup is limited to the
+    // user ids already returned for the caller's active account.
+    const userIds = Array.from(new Set(rows.map((row) => row.user_id)));
+    const profileIds = new Map<string, string>();
+    if (
+      userIds.length > 0 &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    ) {
+      try {
+        const admin = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL,
+          process.env.SUPABASE_SERVICE_ROLE_KEY,
+          { auth: { persistSession: false, autoRefreshToken: false } },
+        );
+        const { data: profileRows, error: profileError } = await admin
+          .from("profiles")
+          .select("id, user_id")
+          .in("user_id", userIds);
+        if (profileError) {
+          console.error(
+            "[GET /api/account/members] profile id lookup error:",
+            profileError,
+          );
+        } else {
+          for (const profileRow of profileRows ?? []) {
+            if (profileRow.user_id && profileRow.id) {
+              profileIds.set(profileRow.user_id, profileRow.id);
+            }
+          }
+        }
+      } catch (lookupError) {
+        console.error(
+          "[GET /api/account/members] profile id lookup failed:",
+          lookupError,
+        );
+      }
+    }
+
     const members: AccountMember[] = rows.flatMap((row) => {
       // Defensive: the DB enum should never let an unknown role
       // through, but if a migration ever broadens the enum without
@@ -111,6 +154,7 @@ export async function GET() {
       return [
         {
           user_id: row.user_id,
+          profile_id: profileIds.get(row.user_id) ?? null,
           full_name: row.full_name ?? "",
           display_name: row.display_name ?? null,
           email: canSeeEmails ? row.email : null,

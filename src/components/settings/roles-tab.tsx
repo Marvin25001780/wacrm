@@ -3,8 +3,8 @@
 // ============================================================
 // RolesTab — Configuración → Gestión de equipos → Roles.
 //
-// Vista de solo lectura de los cuatro roles de la cuenta y lo que
-// cada uno puede hacer. La fuente de verdad es
+// Vista de solo lectura de los cinco roles oficiales de la cuenta y lo
+// que cada uno puede hacer. La fuente de verdad es
 // `src/lib/auth/roles.ts` (los mismos predicados que usan las rutas
 // de API y los gates de UI), de modo que esta matriz no puede
 // desincronizarse del comportamiento real.
@@ -39,7 +39,6 @@ const COLUMN_ORDER: AccountRole[] = [
   'admin',
   'supervisor',
   'agent',
-  'seller',
   'viewer',
 ];
 
@@ -83,11 +82,6 @@ const CAPABILITIES: {
     hint: 'Borrar el espacio de trabajo por completo.',
     has: (role) => role === 'owner',
   },
-  {
-    label: 'Vender en el POS de mostrador',
-    hint: 'El vendedor solo accede al POS de mostrador, sin clientes, costos ni CRM.',
-    has: (role) => role !== 'viewer',
-  },
 ];
 
 function CapabilityMark({ enabled }: { enabled: boolean }) {
@@ -124,7 +118,6 @@ export function RolesTab() {
         admin: 0,
         supervisor: 0,
         agent: 0,
-        seller: 0,
         viewer: 0,
       };
       for (const m of data.members) {
@@ -150,7 +143,7 @@ export function RolesTab() {
         description="Los roles definen lo que cada persona puede hacer. Son fijos: para cambiar el rol de alguien, edítalo en «Equipo y permisos»."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {COLUMN_ORDER.map((role) => {
           const meta = ROLE_META[role];
           const Icon = meta.icon;
