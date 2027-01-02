@@ -38,7 +38,7 @@ export function CustomFieldsManager({
           <DialogTitle className="text-popover-foreground">Campos personalizados</DialogTitle>
           <DialogDescription className="text-muted-foreground">
             Define campos de contacto adicionales (ej. código postal, fuente de clientes potenciales). Aparecen
-            en cada contacto y en la acción de automatización "Actualizar campo de contacto".
+            en cada contacto y en la acción de automatización &quot;Actualizar campo de contacto&quot;.
           </DialogDescription>
         </DialogHeader>
         <CustomFieldsPanel />

@@ -126,12 +126,12 @@ export function moduleKeyForPath(pathname: string): string | null {
   const clean = pathname.split("?")[0].split("#")[0];
   let best: { key: string; length: number } | null = null;
 
-  for (const module of MODULE_CATALOG) {
-    for (const href of module.hrefs) {
+  for (const mod of MODULE_CATALOG) {
+    for (const href of mod.hrefs) {
       const matches = clean === href || clean.startsWith(`${href}/`);
       if (!matches) continue;
       if (!best || href.length > best.length) {
-        best = { key: module.key, length: href.length };
+        best = { key: mod.key, length: href.length };
       }
     }
   }
@@ -156,8 +156,8 @@ export function isModuleEnabled(
 export function firstEnabledHref(
   enabled: readonly string[] | null | undefined,
 ): string {
-  for (const module of MODULE_CATALOG) {
-    if (isModuleEnabled(enabled, module.key)) return module.hrefs[0];
+  for (const mod of MODULE_CATALOG) {
+    if (isModuleEnabled(enabled, mod.key)) return mod.hrefs[0];
   }
   return "/settings";
 }

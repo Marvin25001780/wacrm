@@ -6,16 +6,15 @@ export interface PromiseInput {
   balance: number;
 }
 
-export interface PolicyLike
-  extends Pick<
-    CollectionPolicy,
-    | "ptp_max_days"
-    | "min_down_payment_pct"
-    | "max_discount_pct"
-    | "max_attempts_per_day"
-    | "allowed_start"
-    | "allowed_end"
-  > {}
+export type PolicyLike = Pick<
+  CollectionPolicy,
+  | "ptp_max_days"
+  | "min_down_payment_pct"
+  | "max_discount_pct"
+  | "max_attempts_per_day"
+  | "allowed_start"
+  | "allowed_end"
+>;
 
 function utcDay(value: string): number {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
